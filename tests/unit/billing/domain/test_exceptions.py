@@ -1,0 +1,94 @@
+"""Tests for billing domain exceptions."""
+
+from src.billing.domain.exceptions import (
+    PaymentGatewayError,
+    PlanNotChangeableError,
+    QuotaExceededException,
+)
+from src.common.infrastructure.presentation.middlewares.exceptions_handlers.domain_errors import (
+    domain_exception_handler,
+)
+
+
+class TestQuotaExceededException:
+    """Task 1.10: QuotaExceededException."""
+
+    def test_construct_with_message_and_params(self) -> None:
+        exc = QuotaExceededException(
+            resource_name="animals",
+            limit=50,
+            current_usage=60,
+        )
+        assert exc.resource_name == "animals"
+        assert exc.limit == 50
+        assert exc.current_usage == 60
+        assert str(exc) == "Cuota 'animals' excedida: 60 en uso, límite 50"
+
+    def test_is_exception(self) -> None:
+        exc = QuotaExceededException(
+            resource_name="animals",
+            limit=50,
+            current_usage=60,
+        )
+        assert isinstance(exc, Exception)
+
+    def test_default_message_format(self) -> None:
+        exc = QuotaExceededException(
+            resource_name="users",
+            limit=5,
+            current_usage=10,
+        )
+        assert str(exc) == "Cuota 'users' excedida: 10 en uso, límite 5"
+
+
+class TestPaymentGatewayErrorStatusSplit:
+    """F2-4 map #6 (odd/tasks/billing-refactor.md): one status concept per attribute.
+
+    ``status_code`` is the RESPONSE-mapping attribute consumed by the standard
+    domain-error handler (the same role ``PlanNotChangeableError.status_code``
+    plays); ``upstream_status`` carries the gateway's HTTP status; the ``0``
+    sentinel marks transport failures with no upstream response.
+    """
+
+    def test_response_and_upstream_status_are_independent(self) -> None:
+        exc = PaymentGatewayError(message="boom", status_code=401, upstream_status=504)
+        assert exc.status_code == 401
+        assert exc.upstream_status == 504
+
+    def test_defaults_leave_both_statuses_unset(self) -> None:
+        exc = PaymentGatewayError(message="boom")
+        assert exc.status_code is None
+        assert exc.upstream_status is None
+
+    def test_transport_sentinel_is_named_zero_and_falsy(self) -> None:
+        """The historical ``status_code=0`` sentinel has a name and stays falsy,
+        so the handler keeps falling back to the error-code mapping (502)."""
+        assert PaymentGatewayError.NO_RESPONSE_STATUS == 0
+        exc = PaymentGatewayError(
+            message="timeout",
+            status_code=PaymentGatewayError.NO_RESPONSE_STATUS,
+        )
+        assert not exc.status_code
+
+    def test_handler_uses_response_status_when_set(self) -> None:
+        exc = PaymentGatewayError(message="bad signature", status_code=401)
+        response = domain_exception_handler(None, exc)  # type: ignore[arg-type]
+        assert response.status_code == 401
+
+    def test_handler_falls_back_to_error_code_mapping_for_sentinel(self) -> None:
+        exc = PaymentGatewayError(
+            message="timeout",
+            status_code=PaymentGatewayError.NO_RESPONSE_STATUS,
+        )
+        response = domain_exception_handler(None, exc)  # type: ignore[arg-type]
+        assert response.status_code == 502  # payment_gateway_error -> 502
+
+    def test_handler_falls_back_when_no_status(self) -> None:
+        exc = PaymentGatewayError(message="no exchange happened")
+        response = domain_exception_handler(None, exc)  # type: ignore[arg-type]
+        assert response.status_code == 502
+
+    def test_plan_not_changeable_keeps_class_level_422(self) -> None:
+        """PRESERVE: PlanNotChangeableError.status_code stays a class attribute."""
+        assert PlanNotChangeableError.status_code == 422
+        assert PlanNotChangeableError("nope").status_code == 422

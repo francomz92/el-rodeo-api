@@ -18,15 +18,15 @@ backlog.md
 # Logs
 *.log
 
-.atl/
-.coverage
+# .atl/
+# .coverage
 
-tests
+# tests
 errors.json
 logs/*
 openspec
 sdd
 odd
 fronend_doc
-.codegraph
+# .codegraph
 celerybeat-schedule
