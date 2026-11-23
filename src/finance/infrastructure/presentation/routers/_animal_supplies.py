@@ -8,6 +8,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.finance.domain.value_objects.animal_supplies_value_objects import (
     AnimalSuppliesCreateValueObject,
     AnimalSuppliesListQueryParamsValueObject,
@@ -33,7 +36,7 @@ from src.finance.infrastructure.presentation.dependencies.animal_supplies_depend
 animal_supplies_router = APIRouter(
     prefix="/animal-supplies",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("finance.read")],
 )
 
 
@@ -42,7 +45,7 @@ animal_supplies_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create an animal supply in data base",
     response_model=AnimalSupplySchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
 async def create_animal_supply(
     current_user: GetCurrentUser,
@@ -61,7 +64,7 @@ async def create_animal_supply(
     status_code=status.HTTP_200_OK,
     summary="Update an animal supply in data base",
     response_model=AnimalSupplySchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
 async def update_animal_supply(
     current_user: GetCurrentUser,
@@ -82,7 +85,7 @@ async def update_animal_supply(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete an animal supply in data base",
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
 async def delete_animal_supply(
     current_user: GetCurrentUser,

@@ -9,6 +9,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.common.application.pagination.cursor import encode_cursor
 from src.common.infrastructure.adapters.http.output.cursor_page import CursorPage
 from src.finance.domain.constants.purchases import PurchaseStatus
@@ -32,7 +35,7 @@ from src.finance.infrastructure.presentation.dependencies.purchase_dependencies 
 purchase_router = APIRouter(
     prefix="/purchases",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("finance.read")],
 )
 
 
@@ -41,7 +44,7 @@ purchase_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new user purchase in database",
     response_model=PurchaseSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
 async def create_purchase(
     current_user: GetCurrentUser,
@@ -61,7 +64,7 @@ async def create_purchase(
     status_code=status.HTTP_200_OK,
     summary="Confirm a pending purchase, adding its amount to the supply stock",
     response_model=PurchaseSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
 async def confirm_purchase(
     id: UUID,
@@ -75,7 +78,7 @@ async def confirm_purchase(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a user purchase from database",
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
 async def delete_purchase(
     id: UUID,

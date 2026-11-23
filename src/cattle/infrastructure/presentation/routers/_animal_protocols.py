@@ -7,6 +7,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.cattle.domain.value_objects.animal_protocol_value_object import (
     AnimalProtocolUpdateValueObject,
 )
@@ -23,7 +26,7 @@ from src.cattle.infrastructure.presentation.dependencies.animal_protocols import
 protocols_router = APIRouter(
     prefix="/animals/{animal_id}/protocols",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("cattle.read")],
 )
 
 
@@ -32,7 +35,7 @@ protocols_router = APIRouter(
     response_model=AnimalProtocolSchema,
     summary="Update animal protocol by id",
     responses={404: {}},
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("cattle.write")],
 )
 async def update_animal_protocol(
     animal_id: UUID,
@@ -95,7 +98,7 @@ async def get_animal_protocol(
     summary="Delete animal protocol by id",
     responses={404: {}},
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],
 )
 async def delete_animal_protocol(
     id: UUID,

@@ -21,6 +21,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     is_authenticated_current_user,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.reports.infrastructure.adapters.http.input.report_schemas import (
     SalesSummaryQuery,
 )
@@ -42,9 +45,11 @@ CACHE_TTL = 300
 router = APIRouter(
     prefix="/reports",
     tags=["Reports"],
+    responses={401: {}, 403: {}},
     dependencies=[
         is_authenticated_current_user,
         require_role(UserRole.ADMIN),
+        require_feature("reports.read"),
     ],
 )
 
@@ -93,7 +98,7 @@ async def sales_summary(
     )
 
 
-@router.get("/export/sales-summary")
+@router.get("/export/sales-summary", dependencies=[require_feature("reports.export")])
 async def export_sales_summary(
     query: Annotated[SalesSummaryQuery, Query()],
     current_user: GetCurrentUser,

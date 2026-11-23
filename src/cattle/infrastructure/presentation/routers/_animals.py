@@ -9,6 +9,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.cattle.domain.value_objects.animal_value_object import (
     AnimalCreateValueObject,
     AnimalsListQueryParamsValueObject,
@@ -33,7 +36,7 @@ from src.common.infrastructure.adapters.http.output.cursor_page import CursorPag
 animals_router = APIRouter(
     prefix="/animals",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("cattle.read")],
 )
 
 
@@ -42,7 +45,7 @@ animals_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Creates a new animal in the database",
     response_model=AnimalSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("cattle.write")],
 )
 async def register_animal(
     data: AnimalCreationSchema,
@@ -62,7 +65,7 @@ async def register_animal(
     status_code=status.HTTP_200_OK,
     summary="Update an animal in the database",
     response_model=AnimalSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("cattle.write")],
 )
 async def update_animal(
     id: UUID,
@@ -85,7 +88,7 @@ async def update_animal(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete an animal in the database",
     responses={404: {}, 409: {}},
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],
 )
 async def delete_animal(
     id: UUID,

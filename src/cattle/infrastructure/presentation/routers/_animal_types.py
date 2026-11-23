@@ -7,6 +7,9 @@ from src.auth.domain.entities._user_role import UserRole
 from src.auth.infrastructure.presentation.dependencies.auth_dependencies import (
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.cattle.domain.value_objects.animal_type_value_object import (
     AnimalTypeCreateValueObject,
     AnimalTypeListQueryParamsValueObject,
@@ -28,7 +31,7 @@ animal_type_router = APIRouter(
     prefix="/animal-types",
     responses={401: {}, 403: {}},
     # Router-level VIEWER + endpoint-level ADMIN is defense-in-depth
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("cattle.read")],
 )
 
 
@@ -37,7 +40,7 @@ animal_type_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new animal type in the database, only for administrators",
     response_model=AnimalTypeSchema,
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],
 )
 async def create_animal_type(
     data: AnimalTypeCreateSchema,
@@ -53,7 +56,7 @@ async def create_animal_type(
     responses={404: {}},
     summary="Update an animal type in the database, only for administrators",
     response_model=AnimalTypeSchema,
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],
 )
 async def update_animal_type(
     id: UUID,

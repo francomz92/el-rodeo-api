@@ -8,6 +8,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.market.domain.value_objects.sale_value_objects import (
     SaleCreateValueObject,
     SaleListQueryParamsValueObject,
@@ -30,7 +33,7 @@ from src.market.infrastructure.presentation.dependencies.sale_dependencies impor
 sale_router = APIRouter(
     prefix="/sales",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("market.read")],
 )
 
 
@@ -39,7 +42,7 @@ sale_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new sale in the database",
     response_model=SaleSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
 )
 async def create_sale(
     current_user: GetCurrentUser,
@@ -58,7 +61,7 @@ async def create_sale(
     status_code=status.HTTP_200_OK,
     summary="Update a sale in the database",
     response_model=SaleSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
 )
 async def update_sale(
     id: UUID,
@@ -76,7 +79,7 @@ async def update_sale(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a sale from the database",
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("market.write")],
 )
 async def delete_sale(
     id: UUID,

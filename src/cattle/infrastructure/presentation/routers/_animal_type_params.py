@@ -2,6 +2,9 @@ from fastapi import APIRouter, status
 
 from src.auth.domain.entities._user_role import UserRole
 from src.auth.infrastructure.presentation.dependencies.auth_dependencies import require_role
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.cattle.infrastructure.adapters.http.output.animal_type_schemas import AnimalTypeSchema
 from src.cattle.infrastructure.presentation.dependencies.animal_type import GetListAnimalTypeParamsCase
 
@@ -9,7 +12,7 @@ animal_type_params_router = APIRouter(
     prefix="/params",
     responses={401: {}, 403: {}},
     # Router-level VIEWER keeps parity with the animal-types list endpoint
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("cattle.read")],
 )
 
 

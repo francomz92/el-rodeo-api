@@ -2,6 +2,9 @@ from fastapi import APIRouter, status
 
 from src.auth.domain.entities._user_role import UserRole
 from src.auth.infrastructure.presentation.dependencies.auth_dependencies import require_role
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.finance.infrastructure.adapters.http.output.animal_supplies_schemas import (
     AnimalSupplyParamSchema,
 )
@@ -17,7 +20,7 @@ supplies_params_router = APIRouter(
     prefix="/params",
     responses={401: {}, 403: {}},
     # Router-level VIEWER keeps parity with the sibling list endpoints
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("finance.read")],
 )
 
 

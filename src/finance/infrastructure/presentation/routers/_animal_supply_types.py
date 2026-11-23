@@ -5,6 +5,9 @@ from fastapi import APIRouter, Query, status
 
 from src.auth.domain.entities._user_role import UserRole
 from src.auth.infrastructure.presentation.dependencies.auth_dependencies import require_role
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.finance.domain.value_objects.animal_supply_type_value_objects import (
     AnimalSupplyTypeCreateValueObject,
     AnimalSupplyTypeListQueryParamsValueObject,
@@ -26,7 +29,7 @@ from src.finance.infrastructure.presentation.dependencies.animal_supply_type_dep
 supply_type_router = APIRouter(
     prefix="/animal-supply-types",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("finance.read")],
 )
 
 
@@ -35,7 +38,7 @@ supply_type_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new supply type in the database",
     response_model=SupplyTypeSchema,
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
 async def create_supply_type(
     data: AnimalSupplyTypeCreateSchema,
@@ -52,7 +55,7 @@ async def create_supply_type(
     status_code=status.HTTP_200_OK,
     summary="Update a supply type in the database",
     response_model=SupplyTypeSchema,
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
 async def update_supply_type(
     id: UUID,
@@ -69,7 +72,7 @@ async def update_supply_type(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a supply type from the database",
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
 async def delete_supply_type(
     id: UUID,

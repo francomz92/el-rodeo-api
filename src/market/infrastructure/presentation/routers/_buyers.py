@@ -8,6 +8,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.market.domain.value_objects.buyer_value_objects import (
     BuyerCreateValueObject,
     BuyerListQueryParamsValueObject,
@@ -26,7 +29,7 @@ from src.market.infrastructure.presentation.dependencies.buyer_dependencies impo
 buyer_router = APIRouter(
     prefix="/buyers",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("market.read")],
 )
 
 
@@ -35,7 +38,7 @@ buyer_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new buyer for a user in the database",
     response_model=BuyerSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
 )
 async def create_buyer(
     current_user: GetCurrentUser,
@@ -54,7 +57,7 @@ async def create_buyer(
     status_code=status.HTTP_200_OK,
     summary="Update a buyer in the database",
     response_model=BuyerSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
 )
 async def update_buyer(
     id: UUID,
@@ -72,7 +75,7 @@ async def update_buyer(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a buyer from the database",
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("market.write")],
 )
 async def delete_buyer(
     id: UUID,

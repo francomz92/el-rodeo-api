@@ -8,6 +8,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
+    require_feature,
+)
 from src.calendar.domain.value_objects.calendar_event_value_object import (
     CalendarEventCreationValueObject,
     CalendarEventsListQueryParamsValueObject,
@@ -40,7 +43,7 @@ GetCalendarTenantId = Annotated[UUID, Depends(_get_calendar_tenant_id)]
 events_router = APIRouter(
     prefix="/events",
     responses={401: {}, 403: {}},
-    dependencies=[require_role(UserRole.VIEWER)],
+    dependencies=[require_role(UserRole.VIEWER), require_feature("calendar.read")],
 )
 
 
@@ -49,7 +52,7 @@ events_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Register a new user calendar event in the database",
     response_model=CalendarEventSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("calendar.write")],
 )
 async def create_calendar_event(
     current_user: GetCurrentUser,
@@ -69,7 +72,7 @@ async def create_calendar_event(
     status_code=status.HTTP_200_OK,
     summary="Update an event data in the database",
     response_model=CalendarEventSchema,
-    dependencies=[require_role(UserRole.EDITOR)],
+    dependencies=[require_role(UserRole.EDITOR), require_feature("calendar.write")],
 )
 async def update_event(
     id: UUID,
@@ -93,7 +96,7 @@ async def update_event(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a calendar event in the database",
-    dependencies=[require_role(UserRole.ADMIN)],
+    dependencies=[require_role(UserRole.ADMIN), require_feature("calendar.write")],
 )
 async def delete_event(
     id: UUID,
