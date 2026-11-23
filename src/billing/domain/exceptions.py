@@ -68,3 +68,39 @@ class PlanNotChangeableError(BillingError):
 
     def __init__(self, message: str) -> None:
         super().__init__(message, [])
+
+
+class PlanRequiredError(BillingError):
+    """The tenant's plan does not entitle the requested feature.
+
+    Raised by the feature-entitlement gate (see
+    ``odd/tasks/pro-feature-gate.md`` S3). The gate fails closed: a feature
+    flagged ``enabled: false`` and an absent feature are both denied, and so
+    is a tenant whose plan cannot be resolved.
+
+    Attributes:
+        feature: The feature key that was required (e.g. ````reports.export````).
+        plan_name: Human-readable name of the plan that would grant the
+            feature, when the caller knows it.
+        current_plan: The plan the tenant is on, when known.
+    """
+
+    error_code = "plan_required_error"
+
+    def __init__(
+        self,
+        feature: str,
+        plan_name: str | None = None,
+        current_plan: str | None = None,
+    ) -> None:
+        self.feature = feature
+        self.plan_name = plan_name
+        self.current_plan = current_plan
+        message = f"Esta funcionalidad requiere el plan {plan_name}" if plan_name else "Esta funcionalidad requiere un plan superior"
+        details: list[dict] = []
+        if plan_name:
+            detail = f"requerido: {plan_name.lower()}"
+            if current_plan:
+                detail = f"actual: {current_plan.lower()}, {detail}"
+            details = [{"field": "plan_type", "message": detail}]
+        super().__init__(message, details)

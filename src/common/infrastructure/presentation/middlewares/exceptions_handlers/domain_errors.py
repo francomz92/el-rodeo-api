@@ -26,6 +26,7 @@ _status_code_errors: dict[ErrorCode, int] = {
     "billing_error": status.HTTP_400_BAD_REQUEST,
     "quota_exceeded_error": status.HTTP_429_TOO_MANY_REQUESTS,
     "plan_change_error": status.HTTP_400_BAD_REQUEST,
+    "plan_required_error": status.HTTP_403_FORBIDDEN,
 }
 
 

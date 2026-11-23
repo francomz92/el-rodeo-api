@@ -1,8 +1,11 @@
 """Tests for billing domain exceptions."""
 
+from fastapi.responses import JSONResponse
+
 from src.billing.domain.exceptions import (
     PaymentGatewayError,
     PlanNotChangeableError,
+    PlanRequiredError,
     QuotaExceededException,
 )
 from src.common.infrastructure.presentation.middlewares.exceptions_handlers.domain_errors import (
@@ -92,3 +95,43 @@ class TestPaymentGatewayErrorStatusSplit:
         """PRESERVE: PlanNotChangeableError.status_code stays a class attribute."""
         assert PlanNotChangeableError.status_code == 422
         assert PlanNotChangeableError("nope").status_code == 422
+
+
+class TestPlanRequiredError:
+    """S3 (odd/tasks/pro-feature-gate.md): 403 + distinguishable error code."""
+
+    def test_error_code_is_plan_required(self) -> None:
+        assert PlanRequiredError("report lab").error_code == "plan_required_error"
+
+    def test_default_message_names_the_required_plan(self) -> None:
+        exc = PlanRequiredError("report lab", plan_name="PRO")
+        assert str(exc) == "Esta funcionalidad requiere el plan PRO"
+
+    def test_details_carry_actual_and_required_plan_on_plan_type_field(self) -> None:
+        exc = PlanRequiredError("report lab", plan_name="PRO", current_plan="free")
+        assert exc.details == [
+            {"field": "plan_type", "message": "actual: free, requerido: pro"}
+        ]
+
+    def test_details_omit_actual_plan_when_current_plan_is_unknown(self) -> None:
+        exc = PlanRequiredError("report lab", plan_name="PRO")
+        assert exc.details == [
+            {"field": "plan_type", "message": "requerido: pro"}
+        ]
+
+    def test_handler_maps_it_to_403(self) -> None:
+        response = domain_exception_handler(None, PlanRequiredError("report lab"))  # type: ignore[arg-type]
+        assert response.status_code == 403
+
+    def test_handler_serializes_the_plan_required_envelope(self) -> None:
+        import json
+
+        response = domain_exception_handler(None, PlanRequiredError("report lab", plan_name="PRO", current_plan="free"))  # type: ignore[arg-type]
+        assert isinstance(response, JSONResponse)
+        payload = json.loads(bytes(response.body).decode())
+        assert payload["success"] is False
+        assert payload["error"]["code"] == "plan_required_error"
+        assert payload["error"]["message"] == "Esta funcionalidad requiere el plan PRO"
+        assert payload["error"]["details"] == [
+            {"field": "plan_type", "message": "actual: free, requerido: pro"}
+        ]

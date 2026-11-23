@@ -14,6 +14,7 @@ ErrorCode = Literal[
     "quota_exceeded_error",
     "mercadopago_error",
     "plan_change_error",
+    "plan_required_error",
 ]
 
 
