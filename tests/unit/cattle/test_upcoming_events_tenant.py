@@ -7,14 +7,22 @@ Verifies:
   - CalendarEventsReminderService passes tenant_id to repository
   - NotifyUpcomingEventsCase passes tenant_id through the call chain
   - NotifyUpcomingEventsCase notifies and marks pending events as notified
+  - NotifyUpcomingEventsCase fails closed unless the tenant is entitled to
+    ``calendar.write`` (PRO feature gate), so these tests inject an entitled
+    reader stub for the behaviour they actually assert
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from tests.mocks import MockUoW
 
+from src.billing.application.ports.tenant_entitlements import TenantEntitlements
+from src.billing.domain.constants.plans import PlanTypeEntity
+from src.billing.domain.constants.subscriptions import SubscriptionStatus
+from src.billing.domain.entities.plans import FeatureEntity, PlanEntity
+from src.billing.domain.entities.subscriptions import SubscriptionEntity
 from src.calendar.application.services.notifications.calendar_events_reminder_service import (
     CalendarEventsReminderService,
 )
@@ -46,6 +54,42 @@ def make_calendar_event_reminded_entity(**overrides: object) -> CalendarEventRem
     )
     defaults.update(overrides)
     return CalendarEventRemindedEntity(**defaults)
+
+
+class _EntitledReader:
+    """Entitlement reader double: every tenant is ACTIVE on a PRO plan.
+
+    The plan and the subscription are real domain entities (not ``Mock``s) on
+    purpose: the gate calls ``subscription.is_active()``, and a ``Mock`` would
+    return a coroutine (truthy) or a ``Mock`` instead of a bool, so the tenant
+    would be denied or allowed for the wrong reason and these assertions would
+    pass by accident.
+    """
+
+    def __init__(self) -> None:
+        self.queried_tenant_ids: list[UUID] = []
+
+    async def get_entitlements_for_tenant(self, tenant_id: UUID) -> TenantEntitlements:
+        self.queried_tenant_ids.append(tenant_id)
+        now = datetime.now(tz=timezone.utc)
+        return TenantEntitlements(
+            plan=PlanEntity(
+                id=uuid4(),
+                plan_type=PlanTypeEntity.PRO,
+                name="Pro",
+                description="plan PRO",
+                features=[FeatureEntity("calendar.write", enabled=True)],
+                quotas=[],
+            ),
+            subscription=SubscriptionEntity(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                plan_id=uuid4(),
+                status=SubscriptionStatus.ACTIVE,
+                current_period_start=now - timedelta(days=1),
+                current_period_end=now + timedelta(days=30),
+            ),
+        )
 
 
 class TestScheduledEventsReminderServiceTenant:
@@ -91,10 +135,12 @@ class TestNotifyUpcomingEventsCaseTenant:
         self.service = MagicMock()
         self.service.get_pending_events = AsyncMock(return_value=[])
         self.notifier = MagicMock()
+        self.entitlements_reader = _EntitledReader()
         self.case = NotifyUpcomingEventsCase(
             uow=self.uow,
             service=self.service,
             notifier=self.notifier,
+            entitlements_reader=self.entitlements_reader,
         )
         self.repository = self.uow.get_repository(ICalendarEventRepository)
         self.user_reader = self.uow.get_repository(ICalendarUserProjectionReader)

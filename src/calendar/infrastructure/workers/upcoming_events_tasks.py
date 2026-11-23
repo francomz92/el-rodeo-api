@@ -4,6 +4,7 @@ from uuid import UUID
 from celery import Task, shared_task
 
 from src.auth.domain.repositories.tenant_repository_port import ITenantRepository
+from src.billing.application.ports.tenant_entitlements import ITenantEntitlementsReader
 from src.calendar.application.services.notifications.calendar_events_reminder_service import CalendarEventsReminderService
 from src.calendar.application.uses_cases.calendar_event_cases.notify_upcoming_events_case import (
     NotifyUpcomingEventsCase,
@@ -32,10 +33,15 @@ def notify_upcoming_events(self: Task, tenant_id: str | None = None) -> None:
 
     async def _run_single_tenant(tid: UUID | None) -> None:
         async with UnitOfWork(session=WorkerSessionMaker(), tenant_id=tid) as uow:
+            # The case is the single enforcement point for the PRO feature gate
+            # (odd/tasks/pro-feature-gate.md S1/S6/S9), so it receives the
+            # entitlements reader of this tenant's own unit of work.
+            entitlements_reader: ITenantEntitlementsReader = uow.get_repository(ITenantEntitlementsReader)
             case = NotifyUpcomingEventsCase(
                 uow=uow,
                 notifier=EmailNotifier(),
                 service=CalendarEventsReminderService(),
+                entitlements_reader=entitlements_reader,
             )
             await case.execute(tenant_id=tid)
 
