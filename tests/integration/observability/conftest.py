@@ -24,5 +24,5 @@ async def client() -> AsyncGenerator[AsyncClient, Any]:
     do not require authentication.
     """
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+    async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
         yield ac

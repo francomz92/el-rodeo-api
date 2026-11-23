@@ -34,7 +34,7 @@ class TestMetricsEndpoint:
         """Client against a minimal app with PROMETHEUS_ENABLED=true."""
         app = _make_app(with_prometheus=True)
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
 
     @pytest_asyncio.fixture(scope="function")
@@ -42,7 +42,7 @@ class TestMetricsEndpoint:
         """Client against a minimal app with Prometheus disabled."""
         app = _make_app(with_prometheus=False)
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
 
     async def test_metrics_returns_200_when_enabled(self, prometheus_client: AsyncClient) -> None:

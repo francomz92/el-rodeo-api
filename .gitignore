@@ -26,7 +26,7 @@ errors.json
 logs/*
 openspec
 sdd
-odd
+# odd
 fronend_doc
 # .codegraph
 celerybeat-schedule

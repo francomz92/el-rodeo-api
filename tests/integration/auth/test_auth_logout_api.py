@@ -13,10 +13,10 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from main import app
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from main import app
 from src.common.infrastructure.adapters.security.hashers import SecurityService
 from src.common.infrastructure.core import settings
 from src.common.infrastructure.presentation.dependencies.redis import (
@@ -74,7 +74,7 @@ async def auth_client(password_user: dict[str, Any]) -> AsyncClient:
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             # Login
             resp = await ac.post(
                 "/auth/login",
@@ -113,7 +113,7 @@ async def cookie_auth_client(password_user: dict[str, Any]) -> AsyncClient:
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.post(
                 "/auth/login",
                 json={
@@ -173,7 +173,7 @@ class TestLogoutAPI:
     async def test_protected_endpoint_without_token(self, password_user):
         """Calling a protected endpoint without a token returns 401."""
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.get("/cattle/animals/00000000-0000-0000-0000-000000000000")
             assert resp.status_code == 401
 
@@ -199,7 +199,7 @@ class TestLogoutAPI:
 
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
                 resp = await ac.post(
                     "/auth/logout",
                     headers={"X-Requested-With": "XMLHttpRequest"},
@@ -232,7 +232,7 @@ class TestLogoutAPI:
 
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
                 resp = await ac.post(
                     "/auth/login",
                     json={
@@ -271,7 +271,7 @@ class TestLogoutAPI:
 
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
                 resp = await ac.post(
                     "/auth/login",
                     json={
@@ -311,7 +311,7 @@ class TestLogoutAPI:
 
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
                 resp = await ac.post(
                     "/auth/login",
                     json={
@@ -393,7 +393,7 @@ class TestLogoutAPI:
 
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
                 # Login
                 resp = await ac.post(
                     "/auth/login",

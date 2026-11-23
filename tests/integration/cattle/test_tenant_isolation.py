@@ -19,8 +19,8 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from main import app
 
+from main import app
 from src.auth.domain.entities import UserEntity, UserRole
 from src.auth.infrastructure.presentation.dependencies.auth_dependencies import (
     _get_current_user,
@@ -103,7 +103,7 @@ class TestCrossTenantReadIsolation:
         app.dependency_overrides[_get_current_user] = b_override
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as b_client:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as b_client:
                 create_resp = await b_client.post(
                     "/cattle/animals",
                     json={
@@ -152,7 +152,7 @@ class TestCrossTenantWriteIsolation:
         app.dependency_overrides[_get_current_user] = b_override
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as b_client:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as b_client:
                 create_resp = await b_client.post(
                     "/cattle/animals",
                     json={
@@ -207,7 +207,7 @@ class TestCrossTenantWriteIsolation:
         app.dependency_overrides[_get_current_user] = b_override
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as b_client:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as b_client:
                 create_resp = await b_client.post(
                     "/cattle/animals",
                     json={
@@ -287,7 +287,7 @@ class TestAdminCrossTenantAccess:
         app.dependency_overrides[_get_current_user] = _override_super_admin
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as sa_client:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as sa_client:
                 read_resp = await sa_client.get(f"/cattle/animals/{a_animal_id}")
                 assert read_resp.status_code == 200
         finally:

@@ -58,7 +58,7 @@ class TestRateLimitingAPI:
     async def test_exceeding_rate_limit_returns_429(self, rate_limited_app: FastAPI) -> None:
         """More requests than the limit within the window return 429."""
         transport = ASGITransport(app=rate_limited_app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             # First 3 requests should succeed (limit is 3/minute)
             for i in range(3):
                 resp = await ac.get("/test-rate-limit")
@@ -71,7 +71,7 @@ class TestRateLimitingAPI:
     async def test_retry_after_header_present(self, rate_limited_app: FastAPI) -> None:
         """Rate limited responses include the Retry-After header."""
         transport = ASGITransport(app=rate_limited_app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             # Exhaust the limit
             for _ in range(3):
                 await ac.get("/test-rate-limit")
@@ -88,7 +88,7 @@ class TestRateLimitingAPI:
     async def test_unlimited_endpoint_not_affected(self, rate_limited_app: FastAPI) -> None:
         """Endpoints without rate limits are not affected by other limits."""
         transport = ASGITransport(app=rate_limited_app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             # Make 10 requests to the unlimited endpoint
             for i in range(10):
                 resp = await ac.get("/unlimited")

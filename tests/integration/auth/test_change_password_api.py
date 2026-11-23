@@ -10,10 +10,10 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from main import app
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from main import app
 from src.common.infrastructure.adapters.security.hashers import SecurityService
 from src.common.infrastructure.core import settings
 from src.common.infrastructure.presentation.dependencies.redis import (
@@ -71,7 +71,7 @@ async def auth_client(password_user: dict[str, Any]) -> AsyncClient:
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             # Login
             resp = await ac.post(
                 "/auth/login",
@@ -118,7 +118,7 @@ class TestChangePasswordAPI:
 
         transport = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
                 resp = await ac.post(
                     "/auth/password-change",
                     json={

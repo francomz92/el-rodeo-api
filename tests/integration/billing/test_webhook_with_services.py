@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import AsyncClient
-from main import app
 
+from main import app
 from src.billing.application.uses_cases.webhook_cases.handle_ipn_case import (
     HandleIpnCase,
 )
@@ -20,6 +20,7 @@ from src.billing.infrastructure.adapters.payment_gateway.client import MercadoPa
 from src.billing.infrastructure.presentation.dependencies.subscription_dependencies import (
     _get_mercadopago_http_client,
 )
+from tests.integration.billing.entitlements_seed import point_tenant_subscription
 from tests.integration.billing.plan_stub import StaticPlanRepository
 
 pytestmark = [
@@ -120,15 +121,11 @@ class TestWebhookWithServices:
         both endpoints respond correctly.
         """
         # First, seed a plan + subscription for the tenant
-        from datetime import datetime, timedelta, timezone
         from decimal import Decimal
 
         from src.billing.domain.constants.plans import PlanTypeEntity
         from src.billing.infrastructure.persistence.models._plans import (
             Plan as PlanModel,
-        )
-        from src.billing.infrastructure.persistence.models._subscriptions import (
-            Subscription as SubscriptionModel,
         )
 
         plan_repo = StaticPlanRepository()
@@ -154,17 +151,9 @@ class TestWebhookWithServices:
             seed_session.add(plan)
             await seed_session.flush()
 
-        now = datetime.now(tz=timezone.utc)
-        sub = SubscriptionModel(
-            id=__import__("uuid").uuid4(),
-            tenant_id=test_tenant_id,
-            plan_id=pro_plan.id,
-            status="active",
-            current_period_start=now - timedelta(days=10),
-            current_period_end=now + timedelta(days=20),
-        )
-        seed_session.add(sub)
-        await seed_session.commit()
+        # Upsert: the suite-wide autouse fixture may already have entitled
+        # this tenant, and ``subscriptions.tenant_id`` is UNIQUE.
+        await point_tenant_subscription(seed_session, test_tenant_id, pro_plan.id)
 
         # Verify plan change endpoint works
         plan_change_response = await client.put(

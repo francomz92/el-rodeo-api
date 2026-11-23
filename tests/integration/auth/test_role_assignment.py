@@ -106,7 +106,7 @@ class TestRoleAssignment:
         app.dependency_overrides[_get_current_user] = o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.put(f"/auth/users/{viewer}/role", json={"role": "editor"})
             assert r.status_code == 200, r.text
             assert r.json()["role"] == "editor"
@@ -125,7 +125,7 @@ class TestRoleAssignment:
         app.dependency_overrides[_get_current_user] = o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.put(f"/auth/users/{own}/role", json={"role": "viewer"})
             assert r.status_code == 403, r.text
             assert "propio rol" in r.text
@@ -145,7 +145,7 @@ class TestRoleAssignment:
         app.dependency_overrides[_get_current_user] = o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.put(f"/auth/users/{own}/role", json={"role": "editor"})
             assert r.status_code == 403, r.text
         finally:

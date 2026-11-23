@@ -13,14 +13,14 @@ from src.billing.domain.value_objects import MoneyVO
 
 # Deterministic plan IDs (the entity fixtures the old in-memory PlanRepository used to serve).
 BILLING_PLAN_IDS = {
-    PlanTypeEntity.FREE: UUID("00000000-0000-0000-0000-000000000001"),
-    PlanTypeEntity.PRO: UUID("00000000-0000-0000-0000-000000000002"),
-    PlanTypeEntity.ENTERPRISE: UUID("00000000-0000-0000-0000-000000000003"),
+    PlanTypeEntity.FREE: UUID("86562067-bd9c-46b3-940c-efb00b051b54"),
+    PlanTypeEntity.PRO: UUID("b466e7e4-bcbe-42ec-9b11-126ae8a8e69c"),
+    PlanTypeEntity.ENTERPRISE: UUID("a2277a25-eeaf-40b9-9ff4-cdff37d0b53a"),
 }
 _BILLING_PLAN_PRICES = {
     PlanTypeEntity.FREE: None,
-    PlanTypeEntity.PRO: Decimal("15.00"),
-    PlanTypeEntity.ENTERPRISE: Decimal("50.00"),
+    PlanTypeEntity.PRO: Decimal("15000.00"),
+    PlanTypeEntity.ENTERPRISE: Decimal("150000.00"),
 }
 
 

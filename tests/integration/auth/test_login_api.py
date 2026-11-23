@@ -11,10 +11,10 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from main import app
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from main import app
 from src.common.infrastructure.adapters.security.hashers import SecurityService
 from src.common.infrastructure.core import settings
 from src.common.infrastructure.presentation.dependencies.redis import (
@@ -78,7 +78,7 @@ class TestLoginCookieAPI:
     async def test_login_sets_cookie_for_xhr(self, password_user: dict[str, Any], clean_redis: None) -> None:
         """Login with X-Requested-With: XMLHttpRequest sets Set-Cookie headers."""
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.post(
                 "/auth/login",
                 json={
@@ -99,7 +99,7 @@ class TestLoginCookieAPI:
     async def test_login_returns_message_only_body_with_cookies(self, password_user: dict[str, Any], clean_redis: None) -> None:
         """Login returns a message-only JSON body; tokens travel in cookies."""
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.post(
                 "/auth/login",
                 json={
@@ -119,7 +119,7 @@ class TestLoginCookieAPI:
     async def test_login_without_xhr_no_cookies(self, password_user: dict[str, Any], clean_redis: None) -> None:
         """Login without X-Requested-With header does NOT set cookies (Bearer-only mode)."""
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.post(
                 "/auth/login",
                 json={

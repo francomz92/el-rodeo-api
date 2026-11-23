@@ -55,7 +55,7 @@ class TestAuthRateLimits:
         """POST /auth/register returns 429 after 3 requests."""
         app = self._make_app()
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             for i in range(3):
                 resp = await ac.post("/auth/register")
                 assert resp.status_code == 200, f"Request {i + 1} should succeed, got {resp.status_code}"
@@ -67,7 +67,7 @@ class TestAuthRateLimits:
         """POST /auth/invite returns 429 after 5 requests."""
         app = self._make_app()
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             for i in range(5):
                 resp = await ac.post("/auth/invite")
                 assert resp.status_code == 200, f"Request {i + 1} should succeed, got {resp.status_code}"

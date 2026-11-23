@@ -35,7 +35,6 @@ os.environ.setdefault("ENABLE_RATE_LIMIT", "false")
 os.environ.setdefault("CSP_DIRECTIVES_ENABLED", "true")
 
 from main import app  # noqa: E402
-
 from src.auth.domain.entities import UserEntity  # noqa: E402
 from src.auth.domain.entities._user_role import UserRole  # noqa: E402
 from src.auth.infrastructure.persistence.models._tenant_model import Tenant  # noqa: E402
@@ -50,6 +49,9 @@ from src.common.infrastructure.adapters.workers.email_workers import EmailNotifi
 from src.common.infrastructure.persistence.models import Model  # noqa: E402
 from src.common.infrastructure.presentation.dependencies.uow import GetUnitOfWork as _GetUnitOfWork  # noqa: E402
 from src.market.infrastructure.persistence.models._buyers import Buyer  # noqa: E402
+from tests.integration.billing.entitlements_seed import (  # noqa: E402
+    ensure_tenant_entitlements,
+)
 
 TEST_DB_URL = os.environ["DB_URL"]
 
@@ -216,13 +218,55 @@ async def test_tenant_id(seed_session: AsyncSession) -> UUID:
 
 @pytest_asyncio.fixture(scope="function")
 async def test_tenant_id_b(seed_session: AsyncSession) -> UUID:
-    """Insert a different tenant for cross-tenant isolation tests."""
+    """Insert a different tenant for cross-tenant isolation tests.
+
+    Tenant B is only ever created on demand, so its plan entitlements are
+    ensured here rather than in the suite-wide seed below: the cross-tenant
+    isolation suites write through the gated cattle routers as Tenant B, and
+    the gate fails closed (odd/tasks/pro-feature-gate.md S9).
+    """
     uid = uuid4()
     slug = f"test-tenant-b-{uid.hex[:8]}"
     tenant = Tenant(id=uid, name="Test Tenant B", slug=slug)
     seed_session.add(tenant)
     await seed_session.commit()
+    await ensure_tenant_entitlements(seed_session, uid)
     return uid
+
+
+# ── Plan entitlements — the suite's single seed ───────────────────────
+# The PRO feature gate denies by default (odd/tasks/pro-feature-gate.md S9),
+# so every test that reaches a gated router needs real entitlements: an active
+# ENTERPRISE plan over the ten-key catalog of S1/S2, seeded through the ORM
+# because ``data/plans_data.sql`` is never applied to the test database.
+# This replaced the four per-directory copies that used to live in cattle/,
+# finance/, market/ and reports/.
+@pytest_asyncio.fixture(scope="function", autouse=True)
+async def _ensure_tenant_entitlements(
+    seed_session: AsyncSession,
+    test_tenant_id: UUID,
+) -> None:
+    """ENSURE (never force) an ENTERPRISE plan for the default tenant.
+
+    Contract — this fixture must never fight a suite that owns plan state:
+
+    * it acts only when the tenant has **no subscription row at all**;
+    * when a subscription already exists it is a complete no-op: plan,
+      status and billing period are left exactly as the test set them. That
+      is what keeps the billing suites working (``test_plan_change_api``
+      moves a tenant FREE -> ENTERPRISE and asserts on the resulting
+      checkout, ``test_webhook_with_services`` does the same, gate tests pin
+      a plan, and the trial-expiry tests change the stored status);
+    * a suite that needs a specific plan keeps seeding it itself through
+      ``seed_tenant_entitlements`` (force) — this fixture never re-imposes
+      ENTERPRISE afterwards, because the seed runs first and the suite's
+      own upsert moves the same single row.
+
+    Gate-behaviour tests therefore only need to say which plan they want;
+    everything else gets the plan that lets the pre-existing tests exercise
+    the behaviour they were written for.
+    """
+    await ensure_tenant_entitlements(seed_session, test_tenant_id)
 
 
 @pytest_asyncio.fixture(scope="function")
@@ -459,7 +503,7 @@ async def client(
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -497,7 +541,7 @@ async def tenant_client(
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -535,7 +579,7 @@ async def tenant_b_client(
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -575,7 +619,7 @@ async def super_admin_client(
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -606,7 +650,7 @@ async def editor_client(
     app.dependency_overrides[_get_current_user] = _override
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -637,7 +681,7 @@ async def admin_role_client(
     app.dependency_overrides[_get_current_user] = _override
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -668,7 +712,7 @@ async def viewer_client(
     app.dependency_overrides[_get_current_user] = _override
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()

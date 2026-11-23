@@ -14,10 +14,10 @@ import jwt as pyjwt
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from main import app
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from main import app
 from src.common.infrastructure.adapters.security.hashers import SecurityService
 from src.common.infrastructure.core import settings as app_settings
 from src.common.infrastructure.presentation.dependencies.redis import (
@@ -81,7 +81,7 @@ async def token_pair(password_user: dict[str, Any]) -> dict[str, str]:
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.post(
                 "/auth/login",
                 json={
@@ -115,7 +115,7 @@ class TestRefreshTokenAPI:
 
         app.dependency_overrides[_get_redis_client] = _test_redis
         transport = ASGITransport(app=app)
-        return AsyncClient(transport=transport, base_url="http://test")
+        return AsyncClient(transport=transport, base_url="http://localhost")
 
     async def test_full_refresh_cycle(self, token_pair: dict[str, str]) -> None:
         """Login → refresh → old token rejected (rotation)."""

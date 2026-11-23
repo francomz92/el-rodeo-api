@@ -9,7 +9,6 @@ per test (function-scoped), so every seeded payment only ever affects
 its own test's totals.
 """
 
-from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -20,10 +19,8 @@ from src.billing.domain.constants.payments import PaymentStatus
 from src.billing.infrastructure.persistence.models._payments import (
     Payment as PaymentModel,
 )
-from src.billing.infrastructure.persistence.models._subscriptions import (
-    Subscription as SubscriptionModel,
-)
 from src.common.application.pagination.cursor import encode_cursor
+from tests.integration.billing.entitlements_seed import point_tenant_subscription
 from tests.integration.billing.plan_stub import StaticPlanRepository
 
 pytestmark = [
@@ -38,6 +35,8 @@ async def _seed_plan_and_subscription(
     """Create a plan + subscription row and return the subscription ID.
 
     Uses PlanRepository's deterministic plan IDs so cross-test lookups work.
+    The subscription is upserted through the shared seed helper because the
+    suite-wide autouse fixture may already have entitled this tenant.
     """
     from sqlalchemy import select
 
@@ -45,9 +44,6 @@ async def _seed_plan_and_subscription(
     from src.billing.infrastructure.persistence.models._plans import (
         Plan as PlanModel,
     )
-
-    sub_id = uuid4()
-    now = datetime.now(tz=timezone.utc)
 
     # Use stable plan ID from the PlanRepository seed data
     plan_repo = StaticPlanRepository()
@@ -67,16 +63,7 @@ async def _seed_plan_and_subscription(
         seed_session.add(plan)
         await seed_session.flush()
 
-    sub = SubscriptionModel(
-        id=sub_id,
-        tenant_id=tenant_id,
-        plan_id=plan_id,
-        status="active",
-        current_period_start=now - timedelta(days=10),
-        current_period_end=now + timedelta(days=20),
-    )
-    seed_session.add(sub)
-    await seed_session.commit()
+    sub_id = await point_tenant_subscription(seed_session, tenant_id, plan_id)
     return sub_id
 
 
@@ -149,7 +136,7 @@ class TestPaymentHistoryApi:
         from tests.integration.conftest import app as _test_app
 
         transport = __import__("httpx").ASGITransport(app=_test_app)
-        async with __import__("httpx").AsyncClient(transport=transport, base_url="http://test") as anon_client:
+        async with __import__("httpx").AsyncClient(transport=transport, base_url="http://localhost") as anon_client:
             response = await anon_client.get("/billing/payments")
             assert response.status_code in (401, 403)
 

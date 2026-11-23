@@ -6,6 +6,7 @@ as defined in the SecurityHeadersMiddleware.
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+
 from main import app
 
 # Expected security headers and their expected values (substring match for CSP).
@@ -28,7 +29,7 @@ class TestSecurityHeaders:
     async def _get_headers(self, path: str = "/health") -> dict[str, str]:
         """Make a GET request and return response headers."""
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.get(path)
             return dict(resp.headers)
 

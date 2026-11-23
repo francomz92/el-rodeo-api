@@ -13,8 +13,8 @@ from uuid import UUID, uuid4
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from main import app as _app
 
+from main import app as _app
 from src.auth.domain.entities import UserEntity, UserRole
 from src.auth.infrastructure.persistence.models._user_models import User
 from src.auth.infrastructure.presentation.dependencies.auth_dependencies import (
@@ -91,7 +91,7 @@ class TestProfileEndpoints:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.get("/auth/users/me")
             assert r.status_code == 200, r.text
             data = r.json()
@@ -118,7 +118,7 @@ class TestProfileEndpoints:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.put("/auth/users/me", json={"name": "New Name"})
             assert r.status_code == 200, r.text
             data = r.json()
@@ -142,7 +142,7 @@ class TestProfileEndpoints:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.get("/auth/users/me")
             assert r.status_code == 200, r.text
         finally:
@@ -166,7 +166,7 @@ class TestAdminListEndpoints:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.get("/auth/users?page=1&per_page=10")
             assert r.status_code == 200, r.text
             data = r.json()
@@ -192,7 +192,7 @@ class TestAdminListEndpoints:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.get("/auth/users")
             assert r.status_code == 403, r.text
         finally:
@@ -212,7 +212,7 @@ class TestAdminListEndpoints:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.get(f"/auth/users/{extra_viewer}")
             assert r.status_code == 200, r.text
             data = r.json()
@@ -240,7 +240,7 @@ class TestAdminDeleteEndpoint:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.delete(f"/auth/users/{extra_viewer}")
             assert r.status_code == 200, r.text
             data = r.json()
@@ -261,7 +261,7 @@ class TestAdminDeleteEndpoint:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.delete(f"/auth/users/{uid}")
             assert r.status_code == 403, r.text
             assert "desactivarte" in r.text
@@ -282,7 +282,7 @@ class TestAdminDeleteEndpoint:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.delete(f"/auth/users/{extra_viewer}")
             assert r.status_code == 403, r.text
         finally:
@@ -320,7 +320,7 @@ class TestInactiveUserLogin:
     ) -> None:
         """Login with an inactive user returns 401."""
         transport = ASGITransport(app=_app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             resp = await ac.post(
                 "/auth/login",
                 json={
@@ -351,7 +351,7 @@ class TestCrossTenantIsolation:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.get("/auth/users?per_page=100")
             assert r.status_code == 200, r.text
             data = r.json()
@@ -374,7 +374,7 @@ class TestCrossTenantIsolation:
         app.dependency_overrides[_get_current_user] = lambda uow=None: o
         t = ASGITransport(app=app)
         try:
-            async with AsyncClient(transport=t, base_url="http://t") as c:
+            async with AsyncClient(transport=t, base_url="http://localhost") as c:
                 r = await c.get(f"/auth/users/{extra_viewer_b}")
             assert r.status_code == 404, f"Tenant B user should not be found by Tenant A admin: {r.text}"
         finally:

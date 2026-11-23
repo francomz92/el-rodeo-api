@@ -64,7 +64,7 @@ class TestSubscriptionRateLimits:
         """PUT /subscriptions/plan returns 429 after 5 requests."""
         app = self._make_mutation_app()
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             for i in range(5):
                 resp = await ac.put("/subscriptions/plan")
                 assert resp.status_code == 200, f"Request {i + 1} should succeed"
@@ -76,7 +76,7 @@ class TestSubscriptionRateLimits:
         """POST /subscriptions returns 429 after 5 requests."""
         app = self._make_mutation_app()
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             for i in range(5):
                 resp = await ac.post("/subscriptions")
                 assert resp.status_code == 200, f"Request {i + 1} should succeed"
@@ -88,7 +88,7 @@ class TestSubscriptionRateLimits:
         """POST /subscriptions/{id}/cancel returns 429 after 5 requests."""
         app = self._make_mutation_app()
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             for i in range(5):
                 resp = await ac.post("/subscriptions/some-id/cancel")
                 assert resp.status_code == 200, f"Request {i + 1} should succeed"
@@ -100,7 +100,7 @@ class TestSubscriptionRateLimits:
         """POST /subscriptions/{id}/payment-method returns 429 after 5 requests."""
         app = self._make_mutation_app()
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             for i in range(5):
                 resp = await ac.post("/subscriptions/some-id/payment-method")
                 assert resp.status_code == 200, f"Request {i + 1} should succeed"

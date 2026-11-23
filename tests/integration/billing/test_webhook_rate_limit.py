@@ -50,7 +50,7 @@ class TestWebhookRateLimit:
         """POST /billing/webhooks/mercadopago returns 429 after 20 requests."""
         app = self._make_app()
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
             for i in range(20):
                 resp = await ac.post("/billing/webhooks/mercadopago")
                 assert resp.status_code == 200, f"Request {i + 1} should succeed, got {resp.status_code}"

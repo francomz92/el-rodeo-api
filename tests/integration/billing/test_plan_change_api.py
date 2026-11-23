@@ -7,23 +7,19 @@ and provides a tenant, user, and DB connection.
 Env: MP_ACCESS_TOKEN must be configured (or gateway must be overridden).
 """
 
-from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from main import app
 
+from main import app
 from src.billing.domain.constants.plans import PlanTypeEntity
 from src.billing.domain.constants.subscriptions import SubscriptionStatus
 from src.billing.domain.repositories._payment_gateway_port import (
     PreferenceResult,
 )
 from src.billing.infrastructure.adapters.payment_gateway.client import MercadoPagoHttpClient
-from src.billing.infrastructure.persistence.models._subscriptions import (
-    Subscription as SubscriptionModel,
-)
 from src.billing.infrastructure.persistence.repositories.plans import (
     PlanRepository,
 )
@@ -33,6 +29,7 @@ from src.billing.infrastructure.presentation.dependencies.subscription_dependenc
 from src.billing.infrastructure.presentation.dependencies.webhook_dependencies import (
     _get_plan_repository,
 )
+from tests.integration.billing.entitlements_seed import point_tenant_subscription
 from tests.integration.billing.plan_stub import StaticPlanRepository
 
 pytestmark = [
@@ -103,23 +100,18 @@ async def _seed_subscription(
     plan_repo: PlanRepository,
     status: SubscriptionStatus = SubscriptionStatus.ACTIVE,
 ):
-    """Insert a subscription row for integration tests."""
+    """Put the tenant on PRO and return its subscription id plus the PRO plan.
+
+    Upserted through the shared seed helper: the suite-wide autouse fixture
+    may already have entitled this tenant, and ``subscriptions.tenant_id`` is
+    UNIQUE.
+    """
     plan_id = await _seed_plan(seed_session, plan_repo)
     # The plan-change flow resolves the target plan from the DB-backed repo.
     await _seed_plan(seed_session, plan_repo, PlanTypeEntity.ENTERPRISE)
     pro_plan = await plan_repo.get_by_plan_type(PlanTypeEntity.PRO)
-    now = datetime.now(tz=timezone.utc)
-    sub = SubscriptionModel(
-        id=uuid4(),
-        tenant_id=tenant_id,
-        plan_id=plan_id,
-        status=status.value,
-        current_period_start=now - timedelta(days=10),
-        current_period_end=now + timedelta(days=20),
-    )
-    seed_session.add(sub)
-    await seed_session.commit()
-    return sub, pro_plan
+    sub_id = await point_tenant_subscription(seed_session, tenant_id, plan_id, status)
+    return sub_id, pro_plan
 
 
 class TestPlanChangeApi:
@@ -177,7 +169,7 @@ class TestPlanChangeApi:
         from tests.integration.conftest import app as _test_app
 
         transport = __import__("httpx").ASGITransport(app=_test_app)
-        async with __import__("httpx").AsyncClient(transport=transport, base_url="http://test") as anon_client:
+        async with __import__("httpx").AsyncClient(transport=transport, base_url="http://localhost") as anon_client:
             await _seed_subscription(seed_session, test_tenant_id, _override_plan_repo)
             response = await anon_client.put(
                 "/billing/subscriptions/plan",
