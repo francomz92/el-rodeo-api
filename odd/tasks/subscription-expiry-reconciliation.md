@@ -60,12 +60,12 @@ lote (integración).
 
 | ID | Specs | Tarea | Ruta | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S3 | `list_expired_active()` en el puerto y en el repositorio SQL | inline | sí |
-| T2 | S2 S4 | `ReconcileExpiredSubscriptionsBatchCase` | inline | sí |
-| T3 | S5 | Task periódica y entrada de beat | inline | sí |
-| T4 | S6 | `is_expired()` en la decisión del gate | inline | sí |
-| T5 | S7 | `trial_end` en `is_expired()` para `TRIAL` | inline | sí |
-| T6 | S9 | Cobertura unitaria y de integración | inline | sí |
+| T1 | S3 | `list_expired_active()` en el puerto y en el repositorio SQL | inline | c0e479a |
+| T2 | S2 S4 | `ReconcileExpiredSubscriptionsBatchCase` | inline | 50e8885 |
+| T3 | S5 | Task periódica y entrada de beat | inline | f86c804 |
+| T4 | S6 | `is_expired()` en la decisión del gate | inline | 53ae6b2 |
+| T5 | S7 | `trial_end` en `is_expired()` para `TRIAL` | inline | 53ae6b2 |
+| T6 | S9 | Cobertura unitaria y de integración | inline | c0e479a..53ae6b2 |
 
 ## Log
 
@@ -93,3 +93,28 @@ vencimiento, sin ventana de acceso al plan anterior.
 L5. Verificación del patrón antes de escribir specs: el lote de trials no llama métodos de
 dominio, muta con `replace` y `update` (`expire_trials_batch_case.py:65-70`); `mark_as_canceled()`
 sigue sin llamadores y no se usa aquí.
+
+L6. Autorización del usuario, verbatim:
+
+> Hueco 1: expiración de suscripciones
+
+L7. Corrección de estado antes de implementar: la tabla de tareas marcaba `Commit: sí` en
+T1–T6 sin que exista ningún commit de esta feature (verificado: `git log --oneline`, solo
+`4fae057` la menciona como planificación). Se corrige a `no`; las tareas quedan cerradas
+únicamente cuando su commit exista en la rama.
+
+L8. Commits por unidad de trabajo en `feat/subscription-expiry-reconciliation`: `c0e479a`
+(T1), `50e8885` (T2), `f86c804` (T3), `53ae6b2` (T4+T5). La cobertura de T6 viaja con la
+unidad que la hace pasar, no como commit aparte. Frontera de revisión: 628 líneas autoradas
+en 4 commits, por encima del corte de ~400; al publicar conviene PR encadenado, no un único
+bloque. El commit `53ae6b2` es el único que cambia comportamiento observable en request-time
+y es el candidato natural para la revisión nativa del rango.
+
+L9. Evidencia de verificación del padre, tras los commits: `pytest tests/unit` 1163 passed
+(base 1148, +15 tests nuevos), `pytest tests/integration/billing/test_feature_gate_api.py`
+6 passed con PostgreSQL accesible en localhost:5432, y `scripts/check_architecture.py` en
+17 violaciones / 31 seams permitidos — idéntico al conteo base, con el seam nuevo del worker
+registrado en `cron_tasks_register.py`. S1 y S8 se cumplen estructuralmente: no hay periodo de
+gracia, estado intermedio, notificación, ni cambios a webhooks, `PAST_DUE`, `CANCELED`, flujo
+de pago o matriz de planes. Fuera de alcance por decisión: nada de esto se empuja ni se publica
+sin orden explícita del usuario.
