@@ -43,6 +43,7 @@ ALLOWED_CROSS_CONTEXT_SEAMS: dict[str, frozenset[str]] = {
         {
             "src.billing.infrastructure.workers._expire_trials_task",
             "src.billing.infrastructure.workers._monthly_billing_task",
+            "src.billing.infrastructure.workers._reconcile_expired_subscriptions_task",
             "src.calendar.infrastructure.workers.upcoming_events_tasks",
         }
     ),

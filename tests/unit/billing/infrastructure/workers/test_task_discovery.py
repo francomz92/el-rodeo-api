@@ -66,3 +66,8 @@ class TestCeleryTaskDiscovery:
         """_monthly_billing_task module is importable and has the task."""
         mod = import_module("src.billing.infrastructure.workers._monthly_billing_task")
         assert hasattr(mod, "monthly_billing_task")
+
+    def test_reconcile_expired_subscriptions_task_module_has_task(self) -> None:
+        """_reconcile_expired_subscriptions_task module is importable and has the task."""
+        mod = import_module("src.billing.infrastructure.workers._reconcile_expired_subscriptions_task")
+        assert hasattr(mod, "reconcile_expired_subscriptions_task")
