@@ -1,0 +1,125 @@
+# Enforcement de cuotas por plan
+
+Cierra el hueco 2 del feature gate: la política de cuota, el puerto de uso por recurso y los
+contadores existen y están probados, pero ningún camino de producción construye
+`CheckQuotaCase`, así que los límites del catálogo de planes no se aplican en ningún
+endpoint.
+
+Decisión cerrada: 409 como contrato de rechazo, límites del seed actual, y modo solo-lectura
+por encima del límite. Estado inicial: `quota_dependencies.py` solo lo importa su test;
+`CheckQuotaCase` lanza `ValueError` cuando no hay suscripción.
+
+## Specs
+
+S1. Puntos de enforcement iniciales, limitados a los recursos que ya tienen contador: alta de
+animales (`POST /animals`) cuenta `animals` con `AnimalUsageCounter` (animales no vendidos) y
+alta de usuarios (`POST /auth/invite`) cuenta `users` con `UserUsageCounter` (usuarios
+activos). No se inventan contadores nuevos en esta rama.
+
+S2. Solo-lectura por encima del límite, verbatim del usuario:
+
+> Forzar solo-lectura por encima del límite
+
+Derivado obligatorio para que la regla no deje al tenant atrapado: **las operaciones que
+reducen el uso se permiten siempre** — vender un animal (pasa a `SOLD`, baja el conteo) y
+desactivar un usuario —, y se bloquean las que mantienen o aumentan el uso. Sin esta
+excepción, un tenant sobre el límite no podría regularizarse, porque vender también es una
+escritura.
+
+S3. Contrato de rechazo, verbatim del usuario:
+
+> 409 quota_exceeded_error
+
+`QuotaExceededException` (`src/billing/domain/exceptions.py:10-18`) pasa a mapearse a 409 en
+`src/common/infrastructure/presentation/middlewares/exceptions_handlers/domain_errors.py:15-30`,
+separando el límite de negocio del 429 de slowapi. El `error.code` sigue siendo
+`quota_exceeded_error` y el payload conserva recurso, límite y uso actual.
+
+S4. Límites vigentes, verbatim del usuario:
+
+> Los del seed actual
+
+`FREE animals=15 users=2`, `PRO animals=100 users=5`, `ENTERPRISE -1/-1`
+(`data/plans_data.sql:103-106,134-137,164-167`). Se corrigen las specs S4 del feature anterior
+(`odd/tasks/pro-feature-gate.md`) para que no contradigan el seed.
+
+S5. Fail-closed sin 500: la ausencia de suscripción o de plan resoluble responde
+`PlanRequiredError` (403 `plan_required_error`), nunca `ValueError`
+(`check_quota_case.py:68-74`). Un error de base de datos durante el chequeo propaga, no
+permite.
+
+S6. Atomicidad: el conteo y el alta se resuelven en la misma transacción con exclusión mutua
+por `(tenant, recurso)`, para que dos altas concurrentes no pasen ambas. El lock se toma sobre
+la transacción del request y se libera al confirmar; no se introduce caché de uso.
+
+S7. `-1` es ilimitado y no consulta el contador (`quota_policy.py:44-46` ya lo implementa;
+la dependencia no debe gastar la query).
+
+S8. Orden y forma de las dependencias: `require_role` → `require_feature` → `require_quota`,
+y el gate de cuota no entra ni sale de `async with uow` porque comparte el UoW del request
+(S7 del feature anterior).
+
+S9. Clasificación explícita del eje crecimiento/reducción. Este documento mantiene la tabla
+de endpoints de escritura de los agregados gateados, cada uno como `grow`, `shrink` o `neutral`:
+
+| Agregado | `grow` | `shrink` | `neutral` |
+| --- | --- | --- | --- |
+| animales | alta, reactivación | venta, eliminación | edición de datos del animal |
+| usuarios | invitación, asignación de rol | desactivación | edición de datos del usuario |
+
+En modo solo-lectura se bloquean `grow` y `neutral`, y se permiten `shrink` y toda lectura.
+Un test de inventario verifica que todo endpoint de escritura del agregado esté clasificado:
+un endpoint sin clasificar rompe el test, no queda silenciosamente abierto.
+
+S10. Observabilidad: cada rechazo deja un log con `tenant_id`, `resource`, `limit` y `usage`.
+
+S11. Fuera de alcance: contadores nuevos para otros recursos, migración del esquema de planes,
+facturación por exceso y cuotas por usuario individual.
+
+## Tasks
+
+| ID | Specs | Tarea | Ruta | Commit |
+| --- | --- | --- | --- | --- |
+| T1 | S3 | Remapear `QuotaExceededException` a 409 y fijar el payload | inline | sí |
+| T2 | S5 | `CheckQuotaCase` sin `ValueError`: sin suscripción → `PlanRequiredError` | inline | sí |
+| T3 | S6 | Exclusión mutua por `(tenant, recurso)` alrededor de conteo + alta | writer | sí |
+| T4 | S1 S8 | Dependencia `require_quota` sin poseer el UoW | writer | sí |
+| T5 | S1 | Cableado en `POST /animals` y `POST /auth/invite` | writer | sí |
+| T6 | S2 S9 | Modo solo-lectura por encima del límite y tabla de clasificación | writer | sí |
+| T7 | S9 | Test de inventario contra los routers | inline | sí |
+| T8 | S4 | Alinear S4 del feature anterior con el seed | inline | sí |
+| T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | sí |
+
+## Log
+
+L1. Pedido del usuario, verbatim:
+
+> Ok, lleva todo a main y luego empezamos a planificar el tema de los huecos
+
+L2. Punto de partida: hueco 2 documentado en `odd/tasks/pro-feature-gate.md` L5 y L7. Evidencia
+confirmada en la planificación: `quota_dependencies.py:25-42` no tiene importadores de
+producción; `AnimalUsageCounter` (`src/cattle/infrastructure/adapters/animal_usage_counter.py:17,27-38`)
+y `UserUsageCounter` (`src/auth/infrastructure/adapters/user_usage_counter.py:16,26-37`)
+cuentan contra la tabla dueña, como exige S5 del feature anterior.
+
+L3. Decisiones del usuario en la planificación, verbatim:
+
+> Forzar solo-lectura por encima del límite
+
+> 409 quota_exceeded_error
+
+> Los del seed actual
+
+L4. Interpretación registrada de S2, sujeta a corrección del usuario: la elección literal
+(solo-lectura) es inaplicable sin excepción porque la única forma de bajar el conteo de
+animales es vender, y vender es escritura. Se resolvió permitiendo las operaciones que
+reducen el uso. Si el usuario prefiere la lectura estricta (bloquear también la venta), el
+tenant queda sin vía de regularización y S2 cambia.
+
+L5. Divergencia detectada entre documentos: S4 de `pro-feature-gate.md` declaraba
+`FREE animals=50 users=2` y `PRO animals=-1 users=10`, mientras el seed commiteado tiene
+`15/2` y `100/5`. Decisión: vale el seed; el documento anterior se corrige en T8.
+
+L6. Riesgo señalado antes de empezar: la rama B toca el camino de alta de animales y de
+usuarios, que es el camino de escritura más usado del producto. El cableado va con T1–T5
+antes que el modo solo-lectura (T6), para que cada paso sea revisable por separado.
