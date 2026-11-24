@@ -204,3 +204,24 @@ volumen de tests de integración). Excede el slice de ~400 líneas, así que la 
 publica como rama con historia por unidad, no como un único diff. No se empujó nada.
 Fuera de los commits, por decisión del usuario: `pyproject.toml`, `ruff.toml`, `odd/` y el
 borrado de `pyrightconfig.json`, que no pertenecen a este feature.
+
+L9. Pedido del usuario, verbatim:
+
+> Commitea lo que falta tambien
+
+Se commitearon los pendientes como tres unidades separadas, encima de `1742bcc` en la
+misma rama, sin tocar los hashes del feature:
+
+| Commit | Contenido |
+| --- | --- |
+| `3ec4a80` | chore(tooling): config de pyrefly en `pyproject.toml` + borrado de `pyrightconfig.json` |
+| `f16cac5` | chore(ruff): `ignore = ["EXE", "BLE"]` |
+| `1d7dd79` | docs(odd): `architecture/conventions.md` y los 8 documentos de tareas |
+
+Verificación: los tres TOML parsean (`tomllib`), `ruff check src` sale 0 sin violaciones con
+la nueva config, `tests/unit/billing` 254 passed. Nota: `pyrefly` aparece solo como tabla
+`[tool.pyrefly]`, no está declarado como dependencia de desarrollo.
+
+Límite de slice acumulado: 10 commits y ~4789 líneas desde `main`. Si la entrega se publica
+como PR, los tres commits de tooling y docs van primero y separados del gate; conviene
+decidir si salen como PR propio.
