@@ -88,6 +88,36 @@ class TestFeatureGateDecision:
 
         assert is_feature_entitled(entitlements, FEATURE) is False
 
+    def test_denies_when_active_subscription_passed_its_period_end(self) -> None:
+        """S6: ACTIVE is not enough — the current period must still be running."""
+        entitlements = TenantEntitlements(
+            plan=_plan([FeatureEntity(FEATURE, enabled=True)]),
+            subscription=_subscription(
+                SubscriptionStatus.ACTIVE,
+                current_period_end=datetime.now(tz=timezone.utc) - timedelta(days=1),
+            ),
+        )
+
+        assert is_feature_entitled(entitlements, FEATURE) is False
+
+    def test_denies_when_trial_passed_its_trial_end(self) -> None:
+        """S7: TRIAL rows need no current_period_end — trial_end decides."""
+        now = datetime.now(tz=timezone.utc)
+        entitlements = TenantEntitlements(
+            plan=_plan([FeatureEntity(FEATURE, enabled=True)]),
+            subscription=SubscriptionEntity(
+                id=uuid4(),
+                tenant_id=uuid4(),
+                plan_id=uuid4(),
+                status=SubscriptionStatus.TRIAL,
+                current_period_start=now - timedelta(days=20),
+                current_period_end=None,
+                trial_end=now - timedelta(days=1),
+            ),
+        )
+
+        assert is_feature_entitled(entitlements, FEATURE) is False
+
     def test_denies_when_feature_is_absent_from_the_plan(self) -> None:
         entitlements = _entitlements([FeatureEntity("cattle.read", enabled=True)])
 

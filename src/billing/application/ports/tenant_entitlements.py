@@ -52,6 +52,9 @@ def is_feature_entitled(entitlements: TenantEntitlements | None, feature: str) -
 
     - unknown entitlements (no subscription / no resolvable plan) -> deny;
     - subscription not active -> deny (S6: read at request time);
+    - subscription past its vigencia -> deny even while its status still reads
+      active (``ACTIVE`` after ``current_period_end``, ``TRIAL`` after
+      ``trial_end``), independent of the nightly reconciliation batch;
     - feature absent from the plan -> deny;
     - feature present with ``enabled == False`` -> deny, identical to absent;
     - feature present with ``enabled == True`` -> allow.
@@ -59,6 +62,8 @@ def is_feature_entitled(entitlements: TenantEntitlements | None, feature: str) -
     if entitlements is None:
         return False
     if not entitlements.subscription.is_active():
+        return False
+    if entitlements.subscription.is_expired():
         return False
     return any(feature_entity.name == feature and feature_entity.enabled for feature_entity in entitlements.plan.features)
 

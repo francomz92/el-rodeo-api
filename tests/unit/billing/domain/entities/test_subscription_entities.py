@@ -32,6 +32,39 @@ class TestSubscriptionStatus:
         assert SubscriptionStatus("past_due") is SubscriptionStatus.PAST_DUE
 
 
+class TestSubscriptionIsExpired:
+    """S7: a TRIAL closes on ``trial_end``, which it is not required to mirror
+    in ``current_period_end``."""
+
+    def test_trial_is_expired_when_trial_end_passed_without_period_end(self) -> None:
+        now = datetime.now(timezone.utc)
+        sub = SubscriptionEntity(
+            id=uuid4(),
+            tenant_id=uuid4(),
+            plan_id=uuid4(),
+            status=SubscriptionStatus.TRIAL,
+            current_period_start=now - timedelta(days=20),
+            current_period_end=None,
+            trial_end=now - timedelta(days=1),
+        )
+
+        assert sub.is_expired() is True
+
+    def test_running_trial_is_not_expired(self) -> None:
+        now = datetime.now(timezone.utc)
+        sub = SubscriptionEntity(
+            id=uuid4(),
+            tenant_id=uuid4(),
+            plan_id=uuid4(),
+            status=SubscriptionStatus.TRIAL,
+            current_period_start=now - timedelta(days=1),
+            current_period_end=None,
+            trial_end=now + timedelta(days=13),
+        )
+
+        assert sub.is_expired() is False
+
+
 class TestSubscription:
     """Task 1.7: SubscriptionEntity dataclass."""
 

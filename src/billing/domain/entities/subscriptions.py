@@ -32,10 +32,19 @@ class SubscriptionEntity:
         return self.status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIAL)
 
     def is_expired(self) -> bool:
-        """Return True if the subscription is expired or past its period end."""
+        """Return True if the subscription is expired or past its period end.
+
+        A ``TRIAL`` row is not required to carry ``current_period_end``
+        (``__post_init__`` only enforces it for ACTIVE/PAST_DUE), so its
+        ``trial_end`` decides — otherwise a lapsed trial keeps granting the
+        plan until the nightly batch runs.
+        """
+        now = datetime.now(tz=timezone.utc)
         if self.status in (SubscriptionStatus.EXPIRED, SubscriptionStatus.CANCELED):
             return True
-        if self.current_period_end is not None and datetime.now(tz=timezone.utc) > self.current_period_end:
+        if self.status == SubscriptionStatus.TRIAL and self.trial_end is not None and now > self.trial_end:
+            return True
+        if self.current_period_end is not None and now > self.current_period_end:
             return True
         return False
 

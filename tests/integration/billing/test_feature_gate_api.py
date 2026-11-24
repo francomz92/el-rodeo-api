@@ -7,6 +7,7 @@ over HTTP without touching the real routers (that wiring is task T5).
 Requires a reachable PostgreSQL test database.
 """
 
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
@@ -125,6 +126,20 @@ async def _set_subscription_status(
         update(SubscriptionModel)
         .where(SubscriptionModel.tenant_id == tenant_id)
         .values(status=status.value),
+    )
+    await seed_session.commit()
+
+
+async def _set_current_period_end(
+    seed_session,
+    tenant_id: UUID,
+    current_period_end: datetime,
+) -> None:
+    """Move the stored subscription's current period end (no batch runs here)."""
+    await seed_session.execute(
+        update(SubscriptionModel)
+        .where(SubscriptionModel.tenant_id == tenant_id)
+        .values(current_period_end=current_period_end),
     )
     await seed_session.commit()
 
@@ -248,3 +263,45 @@ class TestFeatureGateApi:
         denied = await client.get(f"{GATE_PREFIX}/cattle-read")
         assert denied.status_code == 403
         assert denied.json()["error"]["code"] == "plan_required_error"
+
+    async def test_expired_active_subscription_is_denied_without_the_batch(
+        self,
+        client: AsyncClient,
+        seed_session,
+        test_tenant_id: UUID,
+    ) -> None:
+        """S6/S9: an ACTIVE row past ``current_period_end`` is denied at request time.
+
+        The reconciliation batch never runs here: the gate must close the gap
+        on its own, and the row must still read ACTIVE afterwards (the gate is
+        a read-only decision).
+        """
+        plan_id = await _seed_plan(
+            seed_session,
+            PlanTypeEntity.FREE,
+            features=[{"name": "cattle.read", "enabled": True}],
+        )
+        await _seed_subscription(seed_session, test_tenant_id, plan_id, SubscriptionStatus.ACTIVE)
+        await _set_current_period_end(
+            seed_session,
+            test_tenant_id,
+            datetime.now(tz=timezone.utc) - timedelta(days=1),
+        )
+
+        response = await client.get(f"{GATE_PREFIX}/cattle-read")
+
+        assert response.status_code == 403
+        body = response.json()
+        assert body["success"] is False
+        assert body["error"]["code"] == "plan_required_error"
+
+        stored = (
+            await seed_session.execute(
+                select(SubscriptionModel).where(SubscriptionModel.tenant_id == test_tenant_id),
+            )
+        ).scalar_one()
+        assert stored.status == SubscriptionStatus.ACTIVE.value
+        assert stored.current_period_end < datetime.now(tz=timezone.utc)
+        # The read above opens a transaction; end it here so the fixture session
+        # is clean when its teardown closes it (every other helper commits).
+        await seed_session.rollback()
