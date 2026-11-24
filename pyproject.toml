@@ -52,3 +52,7 @@ asyncio_default_fixture_loop_scope = "session"
 [tool.coverage.run]
 source = ["src"]
 omit = ["src/**/__init__.py", "src/**/tests/*"]
+
+[tool.pyrefly]
+search-path = ["."]
+project-includes = ["."]
