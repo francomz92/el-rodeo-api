@@ -11,6 +11,7 @@ line-ending = "auto"
 
 [lint]
 extend-select = ["I", "TID"]
+ignore = ["EXE", "BLE"]
 
 [lint.isort]
 force-wrap-aliases = true
