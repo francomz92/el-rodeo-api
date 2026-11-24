@@ -37,6 +37,16 @@ class ISubscriptionRepository(IRepository):
         raise NotImplementedError
 
     @abstractmethod
+    async def list_expired_active(self) -> list[SubscriptionEntity]:
+        """Return all ACTIVE subscriptions whose current period has ended.
+
+        Eligibility is decided by state, not by the entity: the ``ACTIVE``
+        filter also makes this query idempotent, because a row already
+        reconciled to ``EXPIRED`` can never be returned again.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     async def list_active_near_period_end(self, days_ahead: int) -> list[SubscriptionEntity]:
         """Return ACTIVE subscriptions whose current_period_end is within the
         given number of days from now (and still in the future).

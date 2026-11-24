@@ -128,6 +128,17 @@ class SubscriptionRepository(ISubscriptionRepository):
         result = await self.db.execute(stmt)
         return [build_subscription(row) for row in result.mappings().all()]
 
+    async def list_expired_active(self) -> list[SubscriptionEntity]:
+        stmt = select(*self._SELECT_COLS).where(
+            and_(
+                SubscriptionModel.status == SubscriptionStatus.ACTIVE.value,
+                SubscriptionModel.current_period_end.isnot(None),
+                SubscriptionModel.current_period_end < func.now(),
+            )
+        )
+        result = await self.db.execute(stmt)
+        return [build_subscription(row) for row in result.mappings().all()]
+
     async def list_active_near_period_end(self, days_ahead: int) -> list[SubscriptionEntity]:
         stmt = select(*self._SELECT_COLS).where(
             and_(

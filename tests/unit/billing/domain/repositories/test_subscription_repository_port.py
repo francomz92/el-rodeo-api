@@ -41,6 +41,9 @@ class TestISubscriptionRepository:
             async def list_expired_trials(self) -> list[SubscriptionEntity]:
                 raise NotImplementedError
 
+            async def list_expired_active(self) -> list[SubscriptionEntity]:
+                raise NotImplementedError
+
             async def list_active_near_period_end(self, days_ahead: int) -> list[SubscriptionEntity]:
                 raise NotImplementedError
 

@@ -288,6 +288,28 @@ class TestSubscriptionRepository:
         assert entity is None
 
     @pytest.mark.asyncio
+    async def test_list_expired_active_filters_status_and_period_end(self) -> None:
+        """S3: eligibility is a SQL query — ACTIVE rows past current_period_end.
+
+        The status filter is what makes the query idempotent by state: a row
+        already reconciled to EXPIRED can never be returned again.
+        """
+        from sqlalchemy.dialects import postgresql
+
+        result_mock = MagicMock()
+        result_mock.mappings.return_value.all.return_value = []
+        self.session.execute.return_value = result_mock
+
+        assert await self.repo.list_expired_active() == []
+
+        stmt = self.session.execute.await_args.args[0]
+        compiled = stmt.compile(dialect=postgresql.dialect())
+        sql = str(compiled)
+        assert "subscriptions.status" in sql
+        assert "subscriptions.current_period_end < now()" in sql
+        assert SubscriptionStatus.ACTIVE.value in compiled.params.values()
+
+    @pytest.mark.asyncio
     async def test_get_current_by_tenant_is_deterministic_latest(self) -> None:
         """Fase 4 #1 (L14): several rows per tenant must not raise MultipleResultsFound.
 
