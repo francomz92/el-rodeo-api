@@ -15,9 +15,10 @@ S1. Sin gracia, downgrade directo, verbatim del usuario:
 > Downgrade directo a FREE, sin gracia
 
 S2. Transición exacta y única: `ACTIVE` con `current_period_end < now()` → `status = EXPIRED`
-y `plan_id = FREE` en la misma escritura, con el patrón del caso de trials
-(`dataclasses.replace(...)` + `sub_repo.update`). No se introduce estado intermedio, columna
-de gracia ni notificación.
+y `plan_id = FREE` en la misma escritura. La escritura es un `UPDATE` condicional único
+(`expire_if_still_lapsed`) que lleva la elegibilidad en el `WHERE`, no un read-then-write: una
+suscripción renovada entre la consulta y la escritura queda intacta. No se introduce estado
+intermedio, columna de gracia ni notificación.
 
 S3. Elegibilidad por SQL, no por entidad: nuevo método de puerto `list_expired_active()` que
 filtra `status == ACTIVE` y `current_period_end < now()`, espejo de `list_expired_trials()`
@@ -26,7 +27,9 @@ idempotente por estado: una fila ya reconciliada no vuelve a entrar.
 
 S4. Patrón de lote heredado, sin inventar: `uow_factory()`, `uow.bypass_filter = True`,
 `commit` por fila, `rollback` + `log.exception` por fila sin abortar el lote, y retorno
-`{"processed", "succeeded", "failed"}`. Si no existe el plan FREE, no-op con `log.warning`.
+`{"processed", "succeeded", "failed", "skipped"}`. Una fila que ya no cumple la elegibilidad
+se registra como `skipped`, sin commit, sin rollback y sin contar como fallo. Si no existe el
+plan FREE, no-op con `log.warning`.
 Referencia: `src/billing/application/uses_cases/trial_cases/expire_trials_batch_case.py:43-93`.
 
 S5. Ejecución periódica con la convención existente: task delgada `@shared_task` en
@@ -118,3 +121,13 @@ registrado en `cron_tasks_register.py`. S1 y S8 se cumplen estructuralmente: no 
 gracia, estado intermedio, notificación, ni cambios a webhooks, `PAST_DUE`, `CANCELED`, flujo
 de pago o matriz de planes. Fuera de alcance por decisión: nada de esto se empuja ni se publica
 sin orden explícita del usuario.
+
+L10. Revisión nativa del rango `4fae057..HEAD`, lineage `review-1ae7d38e59d9062d`: tres lentes
+(risk, resilience, reliability) y el refuter devolvieron un único hallazgo severo, `R4-lost-update`
+(CRITICAL, inferencial, introducido): el lote escribía la fila completa desde una foto tomada por
+la consulta, así que una renovación concurrente quedaba pisada por el `EXPIRED/FREE` obsoleto.
+Corrección en `c1a5b6d` (191 líneas de diff, dentro del presupuesto de 200): escritura condicional
+única `expire_if_still_lapsed` con la elegibilidad en el `WHERE`, contador `skipped` y test que
+fija que una suscripción renovada no se degrada. S2 y S4 se reescriben para reflejar el mecanismo
+vigente; el resto de specs no cambia. Verificación tras la corrección: unit 1167, integración del
+gate 6, arquitectura 17 violaciones / 31 seams.
