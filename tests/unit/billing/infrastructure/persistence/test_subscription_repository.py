@@ -313,23 +313,14 @@ class TestSubscriptionRepository:
     async def test_expire_if_still_lapsed_emits_one_guarded_update(self) -> None:
         """R4-lost-update: SET + WHERE predicate in ONE statement; no row matched → False."""
         from sqlalchemy.dialects import postgresql
-
         sub_id, free_plan_id = uuid4(), uuid4()
-        result_mock = MagicMock(rowcount=1)
-        self.session.execute.return_value = result_mock
-
+        self.session.execute.return_value = result_mock = MagicMock(rowcount=1)
         assert await self.repo.expire_if_still_lapsed(sub_id, free_plan_id) is True
-
         compiled = self.session.execute.await_args.args[0].compile(dialect=postgresql.dialect())
         set_clause, where_clause = str(compiled).split("WHERE", 1)
         assert "status=%(status)s" in set_clause and "plan_id=%(plan_id)s" in set_clause
-        assert "subscriptions.id = " in where_clause
-        assert "subscriptions.current_period_end IS NOT NULL" in where_clause
-        assert "subscriptions.current_period_end < now()" in where_clause
-        params = compiled.params.values()
-        assert {sub_id, free_plan_id, SubscriptionStatus.ACTIVE.value, SubscriptionStatus.EXPIRED.value} <= set(params)
-
-        # Zero affected rows (renewed or already reconciled) is not an error.
+        assert all(s in where_clause for s in ("subscriptions.id = ", "current_period_end IS NOT NULL", "current_period_end < now()"))
+        assert {sub_id, free_plan_id, SubscriptionStatus.ACTIVE.value, SubscriptionStatus.EXPIRED.value} <= set(compiled.params.values())
         result_mock.rowcount = 0
         assert await self.repo.expire_if_still_lapsed(uuid4(), uuid4()) is False
 

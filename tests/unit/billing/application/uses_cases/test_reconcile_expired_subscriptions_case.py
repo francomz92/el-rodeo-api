@@ -6,8 +6,7 @@ failing row is logged and counted without aborting the batch, and a missing
 FREE plan turns the run into a no-op. Eligibility is a repository query —
 ``list_expired_active()`` — never an entity scan.
 
-R4-lost-update: the downgrade is one guarded write
-(``expire_if_still_lapsed``); a row renewed after the query is skipped, not overwritten.
+R4-lost-update: the downgrade is one guarded write (``expire_if_still_lapsed``); a row renewed after the query is skipped, not overwritten.
 """
 
 from __future__ import annotations
@@ -132,8 +131,7 @@ class TestReconcileExpiredSubscriptionsBatchCase:
 
         assert result == {"processed": 1, "succeeded": 1, "failed": 0, "skipped": 0}
         sub_repo.expire_if_still_lapsed.assert_awaited_once_with(expired.id, free_plan.id)
-        # The downgrade is one guarded write, never a full-row update (R4).
-        sub_repo.update.assert_not_called()
+        sub_repo.update.assert_not_called()  # one guarded write, never a full-row update (R4)
         assert factory.uow.commit_calls == 1
         assert factory.uow.rollback_calls == 0
         # System worker iterates every tenant (S4).
@@ -152,8 +150,7 @@ class TestReconcileExpiredSubscriptionsBatchCase:
         result = await ReconcileExpiredSubscriptionsBatchCase(uow_factory=factory).execute()
 
         assert result == {"processed": 3, "succeeded": 3, "failed": 0, "skipped": 0}
-        written = [call.args for call in sub_repo.expire_if_still_lapsed.await_args_list]
-        assert written == [(sub.id, free_plan.id) for sub in expired]
+        assert [call.args for call in sub_repo.expire_if_still_lapsed.await_args_list] == [(sub.id, free_plan.id) for sub in expired]
         sub_repo.update.assert_not_called()
         assert factory.uow.commit_calls == 3
         assert factory.uow.rollback_calls == 0
@@ -199,12 +196,7 @@ class TestReconcileExpiredSubscriptionsBatchCase:
         second = _expired_active_sub(-1)
         sub_repo.list_expired_active = AsyncMock(return_value=[first, second])
 
-        async def _expire(sub_id, free_plan_id: object) -> bool:
-            if sub_id == first.id:
-                raise ValueError("DB error")
-            return True
-
-        sub_repo.expire_if_still_lapsed = AsyncMock(side_effect=_expire)
+        sub_repo.expire_if_still_lapsed = AsyncMock(side_effect=[ValueError("DB error"), True])
 
         result = await ReconcileExpiredSubscriptionsBatchCase(uow_factory=factory).execute()
 
@@ -214,21 +206,18 @@ class TestReconcileExpiredSubscriptionsBatchCase:
 
     @pytest.mark.asyncio
     async def test_renewed_subscription_is_not_downgraded(self, free_plan: PlanEntity) -> None:
-        """R4-lost-update: a renewal after the query must survive the batch (no commit, no full-row update)."""
+        """R4-lost-update: a renewal after the query must survive (no commit, no full-row update)."""
         repos, sub_repo, plan_repo = _repos()
         factory = _FakeUoWFactory(repos)
         plan_repo.get_by_plan_type = AsyncMock(return_value=free_plan)
         stale = _expired_active_sub()
         sub_repo.list_expired_active = AsyncMock(return_value=[stale])
         sub_repo.expire_if_still_lapsed = AsyncMock(return_value=False)
-
         result = await ReconcileExpiredSubscriptionsBatchCase(uow_factory=factory).execute()
-
         assert result == {"processed": 1, "succeeded": 0, "failed": 0, "skipped": 1}
         sub_repo.expire_if_still_lapsed.assert_awaited_once_with(stale.id, free_plan.id)
         sub_repo.update.assert_not_called()
-        assert factory.uow.commit_calls == 0
-        assert factory.uow.rollback_calls == 0
+        assert (factory.uow.commit_calls, factory.uow.rollback_calls) == (0, 0)
 
     @pytest.mark.asyncio
     async def test_skipped_rows_are_counted_separately(self, free_plan: PlanEntity) -> None:
@@ -237,12 +226,8 @@ class TestReconcileExpiredSubscriptionsBatchCase:
         factory = _FakeUoWFactory(repos)
         plan_repo.get_by_plan_type = AsyncMock(return_value=free_plan)
         renewed = _expired_active_sub(-2)
-        lapsed = [_expired_active_sub(-3), renewed, _expired_active_sub(-1)]
-        sub_repo.list_expired_active = AsyncMock(return_value=lapsed)
+        sub_repo.list_expired_active = AsyncMock(return_value=[_expired_active_sub(-3), renewed, _expired_active_sub(-1)])
         sub_repo.expire_if_still_lapsed = AsyncMock(side_effect=lambda sub_id, _free: sub_id != renewed.id)
-
         result = await ReconcileExpiredSubscriptionsBatchCase(uow_factory=factory).execute()
-
         assert result == {"processed": 3, "succeeded": 2, "failed": 0, "skipped": 1}
-        assert factory.uow.commit_calls == 2
-        assert factory.uow.rollback_calls == 0
+        assert (factory.uow.commit_calls, factory.uow.rollback_calls) == (2, 0)
