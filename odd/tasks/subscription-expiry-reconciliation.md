@@ -122,12 +122,9 @@ gracia, estado intermedio, notificación, ni cambios a webhooks, `PAST_DUE`, `CA
 de pago o matriz de planes. Fuera de alcance por decisión: nada de esto se empuja ni se publica
 sin orden explícita del usuario.
 
-L10. Revisión nativa del rango `4fae057..HEAD`, lineage `review-1ae7d38e59d9062d`: tres lentes
-(risk, resilience, reliability) y el refuter devolvieron un único hallazgo severo, `R4-lost-update`
-(CRITICAL, inferencial, introducido): el lote escribía la fila completa desde una foto tomada por
-la consulta, así que una renovación concurrente quedaba pisada por el `EXPIRED/FREE` obsoleto.
-Corrección en `c1a5b6d` (191 líneas de diff, dentro del presupuesto de 200): escritura condicional
-única `expire_if_still_lapsed` con la elegibilidad en el `WHERE`, contador `skipped` y test que
-fija que una suscripción renovada no se degrada. S2 y S4 se reescriben para reflejar el mecanismo
-vigente; el resto de specs no cambia. Verificación tras la corrección: unit 1167, integración del
-gate 6, arquitectura 17 violaciones / 31 seams.
+L10. Revisión nativa (`review-1ae7d38e59d9062d`, rango `4fae057..HEAD`): tres lentes y el refuter
+devolvieron un único hallazgo severo, `R4-lost-update` (CRITICAL, inferencial, introducido) — el
+lote escribía la fila completa desde una foto de la consulta, así que una renovación concurrente
+quedaba pisada. Corrección en `baa7083` con escritura condicional única `expire_if_still_lapsed`
+(elegibilidad en el `WHERE`), contador `skipped` y test de no-degradación; S2 y S4 se reescriben y
+el resto de specs no cambia. Verificación: unit 1167, integración 6, arquitectura 17/31.
