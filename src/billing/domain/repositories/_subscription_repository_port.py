@@ -47,6 +47,16 @@ class ISubscriptionRepository(IRepository):
         raise NotImplementedError
 
     @abstractmethod
+    async def expire_if_still_lapsed(self, subscription_id: UUID, free_plan_id: UUID) -> bool:
+        """Downgrade one lapsed subscription, or report that it moved on.
+
+        Predicate and write are ONE statement, so a renewal between the batch
+        query and this call cannot be overwritten. Returns True when the row
+        was downgraded, False when it no longer matched.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     async def list_active_near_period_end(self, days_ahead: int) -> list[SubscriptionEntity]:
         """Return ACTIVE subscriptions whose current_period_end is within the
         given number of days from now (and still in the future).

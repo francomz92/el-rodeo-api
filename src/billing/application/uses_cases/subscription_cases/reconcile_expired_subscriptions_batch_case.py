@@ -10,15 +10,16 @@ errors are logged per subscription without crashing the batch.
 Decision (odd/tasks/subscription-expiry-reconciliation.md S1/S2): no grace
 period. An ``ACTIVE`` row whose ``current_period_end`` already passed moves to
 ``status = EXPIRED`` and ``plan_id = FREE`` in the same write, mirroring
-``ExpireTrialsBatchCase`` exactly.
+``ExpireTrialsBatchCase``.
+
+R4-lost-update: the transition is ONE guarded statement
+(``expire_if_still_lapsed``), so a row renewed after the point-in-time query is
+left untouched and counted as ``skipped`` instead of overwritten.
 """
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 from src.billing.domain.constants.plans import PlanTypeEntity
-from src.billing.domain.constants.subscriptions import SubscriptionStatus
 from src.billing.domain.repositories import IPlanRepository, ISubscriptionRepository
 from src.common.application.ports.uow import IUoWFactory
 from src.common.utils import log
@@ -39,9 +40,13 @@ class ReconcileExpiredSubscriptionsBatchCase:
         feature gate reads the state at request time, so a reconciled tenant
         loses the paid plan on its next request.
 
+        Each row is downgraded by a single guarded write: a row that stopped
+        matching (renewed, or already reconciled) is left untouched and counted
+        as ``skipped``.
+
         Returns:
-            A summary dict with ``processed``, ``succeeded``, and ``failed``
-            counts for monitoring.
+            A summary dict with ``processed``, ``succeeded``, ``failed``, and
+            ``skipped`` counts for monitoring.
         """
         uow = self.uow_factory()
         # System worker iterating every tenant. No-op for the billing repos
@@ -56,25 +61,30 @@ class ReconcileExpiredSubscriptionsBatchCase:
             free_plan = await plan_repo.get_by_plan_type(PlanTypeEntity.FREE)
             if free_plan is None:
                 log.warning("reconcile_expired_subscriptions_batch — FREE plan not found, skipping expired subscription reconciliation")
-                return {"processed": 0, "succeeded": 0, "failed": 0}
+                return {"processed": 0, "succeeded": 0, "failed": 0, "skipped": 0}
 
             subs = await sub_repo.list_expired_active()
 
             if not subs:
                 log.info("reconcile_expired_subscriptions_batch — no expired subscriptions to process")
-                return {"processed": 0, "succeeded": 0, "failed": 0}
+                return {"processed": 0, "succeeded": 0, "failed": 0, "skipped": 0}
 
             succeeded = 0
             failed = 0
+            skipped = 0
 
             for sub in subs:
                 try:
-                    updated = replace(
-                        sub,
-                        status=SubscriptionStatus.EXPIRED,
-                        plan_id=free_plan.id,
-                    )
-                    await sub_repo.update(updated)
+                    downgraded = await sub_repo.expire_if_still_lapsed(sub.id, free_plan.id)
+                    if not downgraded:
+                        # Renewed after the batch query — not a failure.
+                        log.info(
+                            "reconcile_expired_subscriptions_batch — no longer lapsed, skipped",
+                            tenant_id=str(sub.tenant_id),
+                            sub_id=str(sub.id),
+                        )
+                        skipped += 1
+                        continue
                     await uow.commit()
                     log.info(
                         "reconcile_expired_subscriptions_batch — reconciled expired subscription",
@@ -96,5 +106,6 @@ class ReconcileExpiredSubscriptionsBatchCase:
                 processed=len(subs),
                 succeeded=succeeded,
                 failed=failed,
+                skipped=skipped,
             )
-            return {"processed": len(subs), "succeeded": succeeded, "failed": failed}
+            return {"processed": len(subs), "succeeded": succeeded, "failed": failed, "skipped": skipped}

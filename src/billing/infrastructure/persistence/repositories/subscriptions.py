@@ -151,6 +151,27 @@ class SubscriptionRepository(ISubscriptionRepository):
         result = await self.db.execute(stmt)
         return [build_subscription(row) for row in result.mappings().all()]
 
+    async def expire_if_still_lapsed(self, subscription_id: UUID, free_plan_id: UUID) -> bool:
+        """Single guarded UPDATE: downgrade only while the row is still lapsed.
+
+        Predicate and write are one statement, so a concurrent renewal cannot be
+        overwritten by this stale snapshot.
+        """
+        stmt = (
+            update(SubscriptionModel)
+            .where(
+                and_(
+                    SubscriptionModel.id == subscription_id,
+                    SubscriptionModel.status == SubscriptionStatus.ACTIVE.value,
+                    SubscriptionModel.current_period_end.isnot(None),
+                    SubscriptionModel.current_period_end < func.now(),
+                )
+            )
+            .values(status=SubscriptionStatus.EXPIRED.value, plan_id=free_plan_id, updated_at=func.now())
+        )
+        result = await self.db.execute(stmt)
+        return result.rowcount > 0
+
     async def list_by_tenant(
         self,
         tenant_id: UUID,

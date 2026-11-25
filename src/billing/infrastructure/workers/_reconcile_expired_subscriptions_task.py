@@ -23,8 +23,8 @@ def reconcile_expired_subscriptions_task() -> dict:
     """Downgrade ACTIVE subscriptions whose current period has ended.
 
     Returns:
-        A summary dict with ``processed``, ``succeeded``, and ``failed``
-        counts for monitoring.
+        A summary dict with ``processed``, ``succeeded``, ``failed``, and
+        ``skipped`` counts for monitoring.
     """
     log.info("reconcile_expired_subscriptions_task started")
 
@@ -36,4 +36,4 @@ def reconcile_expired_subscriptions_task() -> dict:
         return asyncio.run(_run())
     except Exception:
         log.exception("reconcile_expired_subscriptions_task — unexpected failure")
-        return {"processed": 0, "succeeded": 0, "failed": 0}
+        return {"processed": 0, "succeeded": 0, "failed": 0, "skipped": 0}

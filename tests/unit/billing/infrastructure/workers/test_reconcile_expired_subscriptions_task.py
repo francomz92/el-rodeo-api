@@ -28,7 +28,7 @@ class TestReconcileExpiredSubscriptionsTask:
             reconcile_expired_subscriptions_task,
         )
 
-        summary = {"processed": 3, "succeeded": 2, "failed": 1}
+        summary = {"processed": 3, "succeeded": 2, "failed": 1, "skipped": 0}
         mock_case_cls.return_value.execute = AsyncMock(return_value=summary)
 
         result = reconcile_expired_subscriptions_task()
@@ -48,7 +48,7 @@ class TestReconcileExpiredSubscriptionsTask:
 
         result = reconcile_expired_subscriptions_task()
 
-        assert result == {"processed": 0, "succeeded": 0, "failed": 0}
+        assert result == {"processed": 0, "succeeded": 0, "failed": 0, "skipped": 0}
 
 
 class TestReconcileExpiredSubscriptionsBeatRegistration:

@@ -40,6 +40,9 @@ class TestISubscriptionRepositoryGetByGatewayId:
             async def list_expired_active(self) -> list[SubscriptionEntity]:
                 raise NotImplementedError
 
+            async def expire_if_still_lapsed(self, subscription_id: UUID, free_plan_id: UUID) -> bool:
+                raise NotImplementedError
+
             async def list_active_near_period_end(self, days: int) -> list[SubscriptionEntity]:
                 raise NotImplementedError
 

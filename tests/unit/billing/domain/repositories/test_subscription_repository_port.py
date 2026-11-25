@@ -22,6 +22,10 @@ class TestISubscriptionRepository:
         with pytest.raises(TypeError):
             ISubscriptionRepository()  # type: ignore[abstract]
 
+    def test_expire_if_still_lapsed_is_abstract(self) -> None:
+        """R4-lost-update: the guarded downgrade is part of the port contract."""
+        assert getattr(ISubscriptionRepository.expire_if_still_lapsed, "__isabstractmethod__", False)
+
     def test_can_be_implemented(self) -> None:
         """A concrete class should be able to implement ISubscriptionRepository."""
 
@@ -42,6 +46,9 @@ class TestISubscriptionRepository:
                 raise NotImplementedError
 
             async def list_expired_active(self) -> list[SubscriptionEntity]:
+                raise NotImplementedError
+
+            async def expire_if_still_lapsed(self, subscription_id: UUID, free_plan_id: UUID) -> bool:
                 raise NotImplementedError
 
             async def list_active_near_period_end(self, days_ahead: int) -> list[SubscriptionEntity]:
