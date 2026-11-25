@@ -80,15 +80,15 @@ facturación por exceso y cuotas por usuario individual.
 
 | ID | Specs | Tarea | Ruta | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S3 | Remapear `QuotaExceededException` a 409 y fijar el payload | inline | sí |
-| T2 | S5 | `CheckQuotaCase` sin `ValueError`: sin suscripción → `PlanRequiredError` | inline | sí |
-| T3 | S6 | Exclusión mutua por `(tenant, recurso)` alrededor de conteo + alta | writer | sí |
-| T4 | S1 S8 | Dependencia `require_quota` sin poseer el UoW | writer | sí |
-| T5 | S1 | Cableado en `POST /animals` y `POST /auth/invite` | writer | sí |
-| T6 | S2 S9 | Modo solo-lectura por encima del límite y tabla de clasificación | writer | sí |
-| T7 | S9 | Test de inventario contra los routers | inline | sí |
-| T8 | S4 | Alinear S4 del feature anterior con el seed | inline | sí |
-| T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | sí |
+| T1 | S3 | Remapear `QuotaExceededException` a 409 y fijar el payload | inline | no |
+| T2 | S5 | `CheckQuotaCase` sin `ValueError`: sin suscripción → `PlanRequiredError` | inline | no |
+| T3 | S6 | Exclusión mutua por `(tenant, recurso)` alrededor de conteo + alta | writer | no |
+| T4 | S1 S8 | Dependencia `require_quota` sin poseer el UoW | writer | no |
+| T5 | S1 | Cableado en `POST /animals` y `POST /auth/invite` | writer | no |
+| T6 | S2 S9 | Modo solo-lectura por encima del límite y tabla de clasificación | writer | no |
+| T7 | S9 | Test de inventario contra los routers | inline | no |
+| T8 | S4 | Alinear S4 del feature anterior con el seed | inline | no |
+| T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | no |
 
 ## Log
 
@@ -123,3 +123,13 @@ L5. Divergencia detectada entre documentos: S4 de `pro-feature-gate.md` declarab
 L6. Riesgo señalado antes de empezar: la rama B toca el camino de alta de animales y de
 usuarios, que es el camino de escritura más usado del producto. El cableado va con T1–T5
 antes que el modo solo-lectura (T6), para que cada paso sea revisable por separado.
+
+L7. Autorización de implementación, verbatim:
+
+> Primero mergeemos esto a main, despues quiero que abordemos los huecos faltantes, tambien
+> recopilemos y guardemos los riesgos que encontraste para resolverlos luego
+
+L8. Corrección de estado antes de la primera escritura: la columna `Commit` de la tabla de
+tareas decía `sí` sin que existiera un solo commit de este feature (la rama no se había
+creado). Se corrige a `no`; se actualizará commit a commit, verificando contra git y no
+contra la intención.
