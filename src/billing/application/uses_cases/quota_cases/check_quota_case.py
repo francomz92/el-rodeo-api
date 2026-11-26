@@ -5,16 +5,27 @@ Raises QuotaExceededException when a tenant exceeds their plan quota.
 Supports skip_check flag for admin/internal bypass and -1 (unlimited)
 quota values.
 
-Two rules from odd/tasks/pro-feature-gate.md shape this case:
+Rules that shape this case:
 
-* S7 — the case must never own the unit of work. ``UnitOfWork`` is
-  request-scoped and shared by every use case in the request, and leaving an
-  ``async with`` block disposes the session, so this case operates on the
-  injected UoW directly and the quota math lives in the pure
-  ``domain/services/quota_policy.py``.
-* S5 — current usage comes from the table that owns the resource, through an
-  ``IResourceUsageCounter`` resolver. ``subscription.metadata`` is never read
-  as a counter.
+* S7 of ``odd/tasks/pro-feature-gate.md`` — the case must never own the unit
+  of work. ``UnitOfWork`` is request-scoped and shared by every use case in
+  the request, and leaving an ``async with`` block disposes the session, so
+  this case operates on the injected UoW directly and the quota math lives in
+  the pure ``domain/services/quota_policy.py``.
+* S5 of the same document — current usage comes from the table that owns the
+  resource, through an ``IResourceUsageCounter`` resolver.
+  ``subscription.metadata`` is never read as a counter.
+* S5 of ``odd/tasks/quota-enforcement.md`` — an absent subscription or an
+  unresolvable plan fails closed as ``PlanRequiredError`` (HTTP 403), never as
+  a bare ``ValueError`` that would surface as a 500. A database error during
+  the check propagates: it never silently allows.
+* S6 — counting and the caller's insert are serialized per ``(tenant,
+  resource)`` through an ``IQuotaUsageLock`` taken on the request's
+  transaction. PostgreSQL releases it on commit, so this case never releases
+  it and never opens a second unit of work.
+* S7 of ``odd/tasks/quota-enforcement.md`` — ``-1`` is unlimited, and a
+  resource the plan does not limit is unrestricted, so neither spends the
+  counter query nor the mutex.
 """
 
 from uuid import UUID
@@ -22,6 +33,10 @@ from uuid import UUID
 from src.billing.application.ports.resource_usage_counter import (
     ResourceUsageCounterResolver,
 )
+from src.billing.application.uses_cases.quota_cases.quota_usage_lock import (
+    IQuotaUsageLock,
+)
+from src.billing.domain.exceptions import PlanRequiredError
 from src.billing.domain.repositories import IPlanRepository, ISubscriptionRepository
 from src.billing.domain.services.quota_policy import enforce_quota
 from src.common.application.ports.uow import IUoW
@@ -34,9 +49,11 @@ class CheckQuotaCase:
         self,
         uow: IUoW,
         usage_counter_resolver: ResourceUsageCounterResolver,
+        usage_lock: IQuotaUsageLock | None = None,
     ) -> None:
         self.uow = uow
         self._resolve_usage_counter = usage_counter_resolver
+        self._usage_lock = usage_lock
 
     async def execute(
         self,
@@ -54,6 +71,8 @@ class CheckQuotaCase:
             skip_check: If True, bypass enforcement entirely.
 
         Raises:
+            PlanRequiredError: If the tenant has no subscription or its plan
+                cannot be resolved (S5).
             QuotaExceededException: If current_usage + delta > limit.
 
         Returns:
@@ -67,14 +86,24 @@ class CheckQuotaCase:
 
         subscription = await subscription_repo.get_current_by_tenant(tenant_id)
         if subscription is None:
-            raise ValueError(f"No existe una suscripción para el tenant {tenant_id}")
+            raise PlanRequiredError(resource)
 
         plan = await plan_repo.get_by_id(subscription.plan_id)
         if plan is None:
-            raise ValueError(f"No existe el plan {subscription.plan_id}")
+            raise PlanRequiredError(resource)
 
         # Find matching quota by resource name
         quota = next((q for q in plan.quotas if q.name == resource), None)
+
+        # S7: an unlimited (-1) or absent quota never blocks, so it must not
+        # spend the usage query nor the mutex.
+        if quota is None or quota.limit == -1:
+            return
+
+        # S6: serialize the count below with the caller's insert. The lock is
+        # held by the request's transaction until it commits or rolls back.
+        if self._usage_lock is not None:
+            await self._usage_lock.acquire(tenant_id, resource)
 
         # S5: usage is counted on the resource's owning table. A resource with
         # no registered counter has unknown usage, reported as 0.

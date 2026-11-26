@@ -23,7 +23,7 @@ from src.billing.domain.constants.plans import PlanTypeEntity
 from src.billing.domain.constants.subscriptions import SubscriptionStatus
 from src.billing.domain.entities.plans import FeatureEntity, PlanEntity, QuotaEntity
 from src.billing.domain.entities.subscriptions import SubscriptionEntity
-from src.billing.domain.exceptions import QuotaExceededException
+from src.billing.domain.exceptions import PlanRequiredError, QuotaExceededException
 from src.billing.domain.repositories import IPlanRepository, ISubscriptionRepository
 from src.common.application.ports.uow import IUoW
 
@@ -31,14 +31,51 @@ from src.common.application.ports.uow import IUoW
 class _FakeUsageCounter:
     """Counter double: reports a fixed usage and records who was asked."""
 
-    def __init__(self, resource: str, usage: int) -> None:
+    def __init__(self, resource: str, usage: int, events: list[str] | None = None) -> None:
         self.resource = resource
         self.usage = usage
         self.calls: list[UUID] = []
+        self.events = events
 
     async def count_for_tenant(self, tenant_id: UUID) -> int:
         self.calls.append(tenant_id)
+        if self.events is not None:
+            self.events.append(f"count:{self.resource}")
         return self.usage
+
+
+class _FakeUsageLock:
+    """Lock double that records acquisition order and any explicit release.
+
+    A real PostgreSQL advisory *transaction* lock is released by the database
+    on commit/rollback, so the case must never release it itself: every
+    ``release`` call recorded here is a defect.
+    """
+
+    def __init__(self, events: list[str]) -> None:
+        self.events = events
+        self.acquired: list[tuple[UUID, str]] = []
+        self.released: list[tuple[UUID, str]] = []
+
+    async def acquire(self, tenant_id: UUID, resource: str) -> None:
+        self.acquired.append((tenant_id, resource))
+        self.events.append(f"lock:{resource}")
+
+    async def release(self, tenant_id: UUID, resource: str) -> None:
+        self.released.append((tenant_id, resource))
+        self.events.append(f"unlock:{resource}")
+
+
+def _active_subscription(tenant_id: UUID, plan_id: UUID) -> SubscriptionEntity:
+    """An ACTIVE subscription for ``tenant_id`` pointing at ``plan_id``."""
+    return SubscriptionEntity(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        plan_id=plan_id,
+        status=SubscriptionStatus.ACTIVE,
+        current_period_start=datetime.now(timezone.utc),
+        current_period_end=datetime.now(timezone.utc) + timedelta(days=30),
+    )
 
 
 class _FakeUoW(IUoW):
@@ -83,6 +120,26 @@ class _FakeUoW(IUoW):
 
     def add_outbox_event(self, event):
         pass
+
+
+def _case_with(
+    plan: PlanEntity | None,
+    subscription: SubscriptionEntity | None,
+    counters: dict[str, _FakeUsageCounter],
+    lock: _FakeUsageLock | None = None,
+) -> tuple[CheckQuotaCase, _FakeUoW]:
+    """Build a case over a fake UoW serving ``plan``/``subscription``."""
+    subscription_repo = MagicMock()
+    subscription_repo.get_current_by_tenant = AsyncMock(return_value=subscription)
+    plan_repo = MagicMock()
+    plan_repo.get_by_id = AsyncMock(return_value=plan)
+    uow = _FakeUoW({IPlanRepository: plan_repo, ISubscriptionRepository: subscription_repo})
+    case = CheckQuotaCase(
+        uow=uow,
+        usage_counter_resolver=counters.get,
+        usage_lock=lock,
+    )
+    return case, uow
 
 
 class TestCheckQuotaCase:
@@ -223,29 +280,35 @@ class TestCheckQuotaCase:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_missing_subscription_raises(self) -> None:
-        """No subscription for the tenant fails loudly."""
+    async def test_missing_subscription_raises_plan_required(self) -> None:
+        """S5: no subscription fails closed as 403, never ValueError/500."""
         self.subscription_repo.get_current_by_tenant = AsyncMock(return_value=None)
 
-        with pytest.raises(ValueError, match="No existe una suscripción"):
+        with pytest.raises(PlanRequiredError) as exc_info:
             await self.case.execute(
                 tenant_id=self.tenant_id,
                 resource="animals",
                 delta=1,
             )
 
+        assert exc_info.value.error_code == "plan_required_error"
+        assert self.animals.calls == []
+
     @pytest.mark.asyncio
-    async def test_missing_plan_raises(self) -> None:
-        """A subscription pointing at an absent plan fails loudly."""
+    async def test_missing_plan_raises_plan_required(self) -> None:
+        """S5: a subscription pointing at an absent plan fails closed as 403."""
         self.subscription_repo.get_current_by_tenant = AsyncMock(return_value=self.active_subscription)
         self.plan_repo.get_by_id = AsyncMock(return_value=None)
 
-        with pytest.raises(ValueError, match="No existe el plan"):
+        with pytest.raises(PlanRequiredError) as exc_info:
             await self.case.execute(
                 tenant_id=self.tenant_id,
                 resource="animals",
                 delta=1,
             )
+
+        assert exc_info.value.error_code == "plan_required_error"
+        assert self.animals.calls == []
 
 
 class TestUsageSourceOwningTable:
@@ -396,3 +459,211 @@ class TestSharedUoWIsNotOwned:
         assert uow.disposed is False
         assert uow.committed is False
         assert uow.rolled_back is False
+
+
+class _FailingCounter:
+    """Counter double whose query fails like a dropped database connection."""
+
+    resource = "animals"
+
+    async def count_for_tenant(self, tenant_id: UUID) -> int:
+        raise RuntimeError("connection lost while counting")
+
+
+class TestDatabaseErrorsPropagate:
+    """S5: a database error during the check propagates — it never allows."""
+
+    @pytest.mark.asyncio
+    async def test_error_while_reading_the_subscription_propagates(self) -> None:
+        tenant_id = uuid4()
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.PRO,
+            name="Pro",
+            description="Pro plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=10)],
+        )
+        subscription_repo = MagicMock()
+        subscription_repo.get_current_by_tenant = AsyncMock(side_effect=RuntimeError("connection lost"))
+        plan_repo = MagicMock()
+        uow = _FakeUoW({IPlanRepository: plan_repo, ISubscriptionRepository: subscription_repo})
+        counter = _FakeUsageCounter("animals", usage=0)
+        case = CheckQuotaCase(uow=uow, usage_counter_resolver={"animals": counter}.get)
+
+        with pytest.raises(RuntimeError, match="connection lost"):
+            await case.execute(tenant_id=tenant_id, resource="animals", delta=1)
+
+        assert plan.quotas is not None
+        assert counter.calls == []
+        assert uow.committed is False
+
+    @pytest.mark.asyncio
+    async def test_error_while_counting_usage_propagates(self) -> None:
+        tenant_id = uuid4()
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.PRO,
+            name="Pro",
+            description="Pro plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=10)],
+        )
+        case, uow = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {},  # type: ignore[arg-type]
+        )
+        case._resolve_usage_counter = lambda resource: _FailingCounter()
+
+        with pytest.raises(RuntimeError, match="connection lost while counting"):
+            await case.execute(tenant_id=tenant_id, resource="animals", delta=1)
+
+        assert uow.committed is False
+
+
+class TestMutualExclusionLock:
+    """S6: counting and inserting are serialized per (tenant, resource).
+
+    The lock is a transaction lock taken before the count; PostgreSQL releases
+    it when the request's transaction commits or rolls back, so the case must
+    never release it itself.
+    """
+
+    @pytest.mark.asyncio
+    async def test_lock_is_acquired_before_the_counter_query(self) -> None:
+        tenant_id = uuid4()
+        events: list[str] = []
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.PRO,
+            name="Pro",
+            description="Pro plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=10)],
+        )
+        counter = _FakeUsageCounter("animals", usage=1, events=events)
+        lock = _FakeUsageLock(events)
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"animals": counter},
+            lock,
+        )
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", delta=1) is None
+
+        assert events == ["lock:animals", "count:animals"]
+        assert lock.acquired == [(tenant_id, "animals")]
+
+    @pytest.mark.asyncio
+    async def test_lock_is_scoped_by_resource(self) -> None:
+        """The mutex axis is (tenant, resource), not the tenant alone."""
+        tenant_id = uuid4()
+        events: list[str] = []
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.PRO,
+            name="Pro",
+            description="Pro plan",
+            features=[],
+            quotas=[
+                QuotaEntity(name="animals", limit=10),
+                QuotaEntity(name="users", limit=10),
+            ],
+        )
+        counters = {
+            "animals": _FakeUsageCounter("animals", usage=0, events=events),
+            "users": _FakeUsageCounter("users", usage=0, events=events),
+        }
+        lock = _FakeUsageLock(events)
+        case, _ = _case_with(plan, _active_subscription(tenant_id, plan.id), counters, lock)
+
+        await case.execute(tenant_id=tenant_id, resource="animals", delta=1)
+        await case.execute(tenant_id=tenant_id, resource="users", delta=1)
+
+        assert lock.acquired == [(tenant_id, "animals"), (tenant_id, "users")]
+        assert events == ["lock:animals", "count:animals", "lock:users", "count:users"]
+
+    @pytest.mark.asyncio
+    async def test_lock_is_not_released_by_the_case(self) -> None:
+        """The transaction lock is released on commit, not by the rejection."""
+        tenant_id = uuid4()
+        events: list[str] = []
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.PRO,
+            name="Pro",
+            description="Pro plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=10)],
+        )
+        counter = _FakeUsageCounter("animals", usage=10, events=events)
+        lock = _FakeUsageLock(events)
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"animals": counter},
+            lock,
+        )
+
+        with pytest.raises(QuotaExceededException):
+            await case.execute(tenant_id=tenant_id, resource="animals", delta=1)
+
+        assert lock.released == []
+        assert events == ["lock:animals", "count:animals"]
+
+    @pytest.mark.asyncio
+    async def test_unlimited_quota_skips_lock_and_counter(self) -> None:
+        """S7: -1 is unlimited, so it spends neither the lock nor the query."""
+        tenant_id = uuid4()
+        events: list[str] = []
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.ENTERPRISE,
+            name="Enterprise",
+            description="Enterprise plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=-1)],
+        )
+        counter = _FakeUsageCounter("animals", usage=999_999, events=events)
+        lock = _FakeUsageLock(events)
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"animals": counter},
+            lock,
+        )
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", delta=999_999) is None
+
+        assert events == []
+        assert counter.calls == []
+        assert lock.acquired == []
+
+    @pytest.mark.asyncio
+    async def test_resource_without_a_quota_skips_lock_and_counter(self) -> None:
+        """A resource the plan does not limit has nothing to serialize."""
+        tenant_id = uuid4()
+        events: list[str] = []
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.PRO,
+            name="Pro",
+            description="Pro plan",
+            features=[],
+            quotas=[QuotaEntity(name="users", limit=5)],
+        )
+        counter = _FakeUsageCounter("animals", usage=999_999, events=events)
+        lock = _FakeUsageLock(events)
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"animals": counter},
+            lock,
+        )
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", delta=1) is None
+
+        assert events == []
+        assert counter.calls == []
