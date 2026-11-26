@@ -80,11 +80,11 @@ facturación por exceso y cuotas por usuario individual.
 
 | ID | Specs | Tarea | Ruta | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S3 | Remapear `QuotaExceededException` a 409 y fijar el payload | inline | no |
-| T2 | S5 | `CheckQuotaCase` sin `ValueError`: sin suscripción → `PlanRequiredError` | inline | no |
-| T3 | S6 | Exclusión mutua por `(tenant, recurso)` alrededor de conteo + alta | writer | no |
-| T4 | S1 S8 | Dependencia `require_quota` sin poseer el UoW | writer | no |
-| T5 | S1 | Cableado en `POST /animals` y `POST /auth/invite` | writer | no |
+| T1 | S3 | Remapear `QuotaExceededException` a 409 y fijar el payload | inline | bda1203 |
+| T2 | S5 | `CheckQuotaCase` sin `ValueError`: sin suscripción → `PlanRequiredError` | inline | 76dc140 |
+| T3 | S6 | Exclusión mutua por `(tenant, recurso)` alrededor de conteo + alta | writer | 76dc140 |
+| T4 | S1 S8 | Dependencia `require_quota` sin poseer el UoW | writer | 60561bc |
+| T5 | S1 | Cableado en `POST /animals` y `POST /auth/invite` | writer | 60561bc |
 | T6 | S2 S9 | Modo solo-lectura por encima del límite y tabla de clasificación | writer | no |
 | T7 | S9 | Test de inventario contra los routers | inline | no |
 | T8 | S4 | Alinear S4 del feature anterior con el seed | inline | no |
@@ -133,3 +133,29 @@ L8. Corrección de estado antes de la primera escritura: la columna `Commit` de 
 tareas decía `sí` sin que existiera un solo commit de este feature (la rama no se había
 creado). Se corrige a `no`; se actualizará commit a commit, verificando contra git y no
 contra la intención.
+
+L9. Rutas reales verificadas antes de cablear: el alta de animales vive en
+`src/cattle/infrastructure/presentation/routers/_animals.py` (`POST /cattle/animals`), no en
+el path que suponía la planificación; la invitación, en
+`src/auth/infrastructure/presentation/routers/_tenants.py` (`POST /auth/invite`).
+
+L10. Decisión sobre los seams de arquitectura (T4/T5 los introducen; el script es del padre):
+se añaden tres entradas a `ALLOWED_CROSS_CONTEXT_SEAMS` —`_animals.py` y `_tenants.py` hacia
+`quota_dependencies`, y `quota_dependencies` hacia `auth_dependencies`—, por la misma razón
+que el seam del lote de vencimientos: son la consecuencia mecánica de un import que S1 y S8
+exigen, no un debilitamiento del guardián. Resultado: 17 violaciones / 34 seams / 0
+diagnósticos, la misma cuenta de violaciones que la base.
+
+L11. Evidencia de T1–T5: unit 1192 passed (base 1167, +25), integración del enforcement 7
+passed incluida la concurrencia real, arquitectura 17/34/0, ruff limpio. La suite de
+integración completa da 1 fallo en `test_create_animal_type_returns_422_on_missing_name`,
+reproducido también en la base con el mismo par de archivos
+(`test_animals_api.py` y luego `test_animal_types_api.py`): es contaminación de orden
+preexistente —un test deja un tipo de animal con nombre vacío y el siguiente recibe 409—
+que no introduce este feature. Queda como deuda de tests.
+
+L12. Riesgos que T1–T5 dejan abiertos, para T6 y T9: `pg_advisory_xact_lock` no tiene
+timeout, así que un request que se cuelgue retiene el mutex hasta cerrar su transacción;
+S10 (log de cada rechazo) no tiene tarea asignada en la tabla; y un tenant sin suscripción
+pasa a recibir 403 donde antes la escritura sucedía, cambio de contrato que conviene
+confirmar con el usuario.
