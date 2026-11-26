@@ -89,6 +89,7 @@ facturación por exceso y cuotas por usuario individual.
 | T7 | S9 | Test de inventario contra los routers | inline | no |
 | T8 | S4 | Alinear S4 del feature anterior con el seed | inline | no |
 | T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | no |
+| T10 | S10 | Log de cada rechazo con `tenant_id`, `resource`, `limit` y `usage` | writer | no |
 
 ## Log
 
@@ -159,3 +160,8 @@ timeout, así que un request que se cuelgue retiene el mutex hasta cerrar su tra
 S10 (log de cada rechazo) no tiene tarea asignada en la tabla; y un tenant sin suscripción
 pasa a recibir 403 donde antes la escritura sucedía, cambio de contrato que conviene
 confirmar con el usuario.
+
+L13. S10 pasa a tener tarea propia, T10, dentro de la misma unidad que T6/T7/T9: era una
+spec sin dueño en la tabla, y una spec sin tarea es una spec que no se cumple. El cambio de
+contrato del 403 no se consulta: S5 ya lo decidió (fail-closed) y este documento lo
+ejecuta.
