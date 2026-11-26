@@ -18,6 +18,9 @@ from src.auth.infrastructure.presentation.dependencies.role_dependencies import 
     GetInviteUserCase,
 )
 from src.auth.infrastructure.presentation.dependencies.tenant_dependencies import GetTenantCaseDep
+from src.billing.infrastructure.presentation.dependencies.quota_dependencies import (
+    require_quota,
+)
 from src.common.infrastructure.core import settings
 from src.common.infrastructure.presentation.middlewares.rate_limiter import rate_limit
 
@@ -54,7 +57,11 @@ async def register_user(
     summary="Invite a user to the tenant",
     description="ADMIN or higher. Creates a user with role ≤ inviter's rank in the inviter's tenant.",
     response_model=UserSchema,
-    dependencies=[require_role(UserRole.ADMIN)],
+    responses={409: {}},
+    # S1/S8 (odd/tasks/quota-enforcement.md): an invitation adds an active user,
+    # so it counts against the plan's ``users`` quota. Role first, then the
+    # quota gate; there is no feature key for user management to gate here.
+    dependencies=[require_role(UserRole.ADMIN), require_quota("users")],
 )
 @rate_limit("5/minute")
 async def invite_user(

@@ -98,6 +98,25 @@ async def set_plan_features(
     return plan.id
 
 
+async def set_plan_quotas(
+    session: AsyncSession,
+    plan_type: PlanTypeEntity,
+    quotas: list[dict[str, object]],
+) -> UUID:
+    """Replace the stored quota list of ``plan_type`` (must already exist).
+
+    ``upsert_plan`` never rewrites quotas (the catalog is owned by
+    ``data/plans_data.sql``), so a quota-enforcement test states the limits it
+    needs here and restores them afterwards.
+    """
+    plan = await _get_plan(session, plan_type)
+    if plan is None:
+        raise AssertionError(f"plan '{plan_type.value}' is not seeded")
+    plan.quotas = quotas
+    await session.commit()
+    return plan.id
+
+
 async def upsert_plan(session: AsyncSession, plan_type: PlanTypeEntity) -> UUID:
     """Insert the plan row for ``plan_type`` or refresh its stored features."""
     entity = static_plan(plan_type)
@@ -210,5 +229,6 @@ __all__ = [
     "point_tenant_subscription",
     "seed_tenant_entitlements",
     "set_plan_features",
+    "set_plan_quotas",
     "upsert_plan",
 ]

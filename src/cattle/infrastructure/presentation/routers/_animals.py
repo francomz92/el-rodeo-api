@@ -12,6 +12,9 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
 from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
     require_feature,
 )
+from src.billing.infrastructure.presentation.dependencies.quota_dependencies import (
+    require_quota,
+)
 from src.cattle.domain.value_objects.animal_value_object import (
     AnimalCreateValueObject,
     AnimalsListQueryParamsValueObject,
@@ -45,7 +48,12 @@ animals_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Creates a new animal in the database",
     response_model=AnimalSchema,
-    dependencies=[require_role(UserRole.EDITOR), require_feature("cattle.write")],
+    responses={409: {}},
+    dependencies=[
+        require_role(UserRole.EDITOR),
+        require_feature("cattle.write"),
+        require_quota("animals"),
+    ],
 )
 async def register_animal(
     data: AnimalCreationSchema,
