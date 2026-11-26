@@ -1,5 +1,7 @@
 """Tests for billing domain exceptions."""
 
+import json
+
 from fastapi.responses import JSONResponse
 
 from src.billing.domain.exceptions import (
@@ -8,6 +10,7 @@ from src.billing.domain.exceptions import (
     PlanRequiredError,
     QuotaExceededException,
 )
+from src.common.domain.exceptions import NotFoundError
 from src.common.infrastructure.presentation.middlewares.exceptions_handlers.domain_errors import (
     domain_exception_handler,
 )
@@ -42,6 +45,45 @@ class TestQuotaExceededException:
             current_usage=10,
         )
         assert str(exc) == "Cuota 'users' excedida: 10 en uso, límite 5"
+
+
+class TestQuotaExceededStatusMapping:
+    """S3 (odd/tasks/quota-enforcement.md): the quota rejection is 409.
+
+    The plan limit is a business contract with the client (read-only mode over
+    the limit), not a transient throttle, so it must not share slowapi's 429.
+    """
+
+    def test_handler_maps_quota_exceeded_to_409(self) -> None:
+        exc = QuotaExceededException(
+            resource_name="animals",
+            limit=15,
+            current_usage=15,
+        )
+
+        response = domain_exception_handler(None, exc)  # type: ignore[arg-type]
+
+        assert response.status_code == 409
+
+    def test_handler_payload_keeps_resource_limit_and_usage(self) -> None:
+        exc = QuotaExceededException(
+            resource_name="animals",
+            limit=15,
+            current_usage=15,
+        )
+
+        response = domain_exception_handler(None, exc)  # type: ignore[arg-type]
+
+        payload = json.loads(bytes(response.body).decode())
+        assert payload["success"] is False
+        assert payload["error"]["code"] == "quota_exceeded_error"
+        assert payload["error"]["message"] == "Cuota 'animals' excedida: 15 en uso, límite 15"
+        assert payload["error"]["details"] == []
+
+    def test_handler_keeps_the_other_domain_statuses(self) -> None:
+        """PRESERVE: the status mapping shared with every domain error holds."""
+        assert domain_exception_handler(None, NotFoundError("missing")).status_code == 404  # type: ignore[arg-type]
+        assert domain_exception_handler(None, PlanRequiredError("reports.export")).status_code == 403  # type: ignore[arg-type]
 
 
 class TestPaymentGatewayErrorStatusSplit:

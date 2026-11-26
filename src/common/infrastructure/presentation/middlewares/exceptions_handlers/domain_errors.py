@@ -24,7 +24,10 @@ _status_code_errors: dict[ErrorCode, int] = {
     "payment_gateway_error": status.HTTP_502_BAD_GATEWAY,
     "mercadopago_error": status.HTTP_502_BAD_GATEWAY,
     "billing_error": status.HTTP_400_BAD_REQUEST,
-    "quota_exceeded_error": status.HTTP_429_TOO_MANY_REQUESTS,
+    # S3 (odd/tasks/quota-enforcement.md): a plan limit is a business contract
+    # (the tenant is put in read-only mode over it), not a transient throttle,
+    # so it must not share slowapi's 429.
+    "quota_exceeded_error": status.HTTP_409_CONFLICT,
     "plan_change_error": status.HTTP_400_BAD_REQUEST,
     "plan_required_error": status.HTTP_403_FORBIDDEN,
 }
