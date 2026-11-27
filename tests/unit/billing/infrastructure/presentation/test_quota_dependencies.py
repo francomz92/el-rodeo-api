@@ -21,6 +21,7 @@ from src.billing.application.uses_cases.quota_cases.check_quota_case import (
     CheckQuotaCase,
 )
 from src.billing.domain.exceptions import PlanRequiredError
+from src.billing.domain.services.quota_policy import QuotaOperation
 from src.billing.infrastructure.presentation.dependencies import quota_dependencies
 from src.billing.infrastructure.presentation.dependencies.quota_dependencies import (
     PostgresQuotaUsageLock,
@@ -33,10 +34,10 @@ from src.cattle.infrastructure.adapters.animal_usage_counter import AnimalUsageC
 
 
 class _RecordingCase:
-    """Case double that records the (tenant, resource) pairs it was asked for."""
+    """Case double that records the (tenant, resource, operation) it was asked for."""
 
     def __init__(self) -> None:
-        self.calls: list[tuple[UUID, str]] = []
+        self.calls: list[tuple[UUID, str, QuotaOperation]] = []
 
     async def execute(
         self,
@@ -44,8 +45,9 @@ class _RecordingCase:
         resource: str,
         delta: int = 1,
         skip_check: bool = False,
+        operation: QuotaOperation = QuotaOperation.GROW,
     ) -> None:
-        self.calls.append((tenant_id, resource))
+        self.calls.append((tenant_id, resource, operation))
 
 
 class _RecordingUoW:
@@ -145,6 +147,38 @@ class TestPostgresQuotaUsageLock:
         assert "pg_advisory_lock" not in PostgresQuotaUsageLock.LOCK_STATEMENT
 
 
+class TestQuotaLockTimeout:
+    """A stalled mutex holder must not hold the waiter until its own timeout.
+
+    ``pg_advisory_xact_lock`` waits without a bound by default, so a request
+    that stalls while holding the lock would keep every other request of the
+    same ``(tenant, resource)`` waiting until the HTTP client gave up. The
+    bound is a transaction-local ``lock_timeout`` set before the lock is
+    taken: PostgreSQL aborts the wait (``55P03``) and the request fails
+    closed instead of hanging.
+    """
+
+    def test_the_bound_is_finite_and_documented(self) -> None:
+        assert PostgresQuotaUsageLock.LOCK_TIMEOUT_MS == 5_000
+
+    @pytest.mark.asyncio
+    async def test_sets_a_transaction_local_timeout_before_taking_the_lock(self) -> None:
+        session = AsyncMock()
+        lock = PostgresQuotaUsageLock(session)
+
+        await lock.acquire(uuid4(), "animals")
+
+        calls = session.execute.await_args_list
+        assert len(calls) == 2
+        timeout_statement, timeout_parameters = calls[0].args
+        assert "set_config" in str(timeout_statement)
+        assert "lock_timeout" in str(timeout_statement)
+        # ``true`` is SET LOCAL: the bound dies with the request transaction.
+        assert str(timeout_statement).rstrip().endswith("true)")
+        assert timeout_parameters == {"lock_timeout": "5000ms"}
+        assert "pg_advisory_xact_lock" in str(calls[1].args[0])
+
+
 class TestRequireQuotaGuard:
     """T4/S8: the gate shares the request UoW and runs after role/feature."""
 
@@ -153,6 +187,19 @@ class TestRequireQuotaGuard:
 
         assert isinstance(guard, params.Depends)
         assert guard.dependency.resource == "animals"  # type: ignore[attr-defined]
+
+    def test_guard_defaults_to_the_growth_operation(self) -> None:
+        """PRESERVE: T5 wiring named no operation and keeps counting as growth."""
+        guard = require_quota("animals")
+
+        assert guard.dependency.operation is QuotaOperation.GROW  # type: ignore[attr-defined]
+
+    def test_guard_exposes_the_operation_it_enforces(self) -> None:
+        """S9: the classification is readable from the mounted dependency."""
+        guard = require_quota("animals", QuotaOperation.NEUTRAL)
+
+        assert guard.dependency.resource == "animals"  # type: ignore[attr-defined]
+        assert guard.dependency.operation is QuotaOperation.NEUTRAL  # type: ignore[attr-defined]
 
     @pytest.mark.asyncio
     async def test_guard_checks_the_declared_resource_for_the_current_tenant(
@@ -169,10 +216,42 @@ class TestRequireQuotaGuard:
             uow,
         )
 
-        assert case.calls == [(tenant_id, "animals")]
+        assert case.calls == [(tenant_id, "animals", QuotaOperation.GROW)]
         assert uow.entered == 0
         assert uow.exited == 0
         assert uow.disposed == 0
+
+    @pytest.mark.asyncio
+    async def test_guard_forwards_the_operation_to_the_case(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        case = _RecordingCase()
+        monkeypatch.setattr(quota_dependencies, "_get_check_quota_case", lambda uow: case)
+        tenant_id = uuid4()
+
+        await require_quota("animals", QuotaOperation.NEUTRAL).dependency(  # type: ignore[attr-defined]
+            MagicMock(tenant_id=tenant_id),
+            _RecordingUoW(),
+        )
+
+        assert case.calls == [(tenant_id, "animals", QuotaOperation.NEUTRAL)]
+
+    @pytest.mark.asyncio
+    async def test_a_shrink_guard_never_blocks_a_write(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """S2: a reduction is always allowed, so the guard never even checks."""
+        case = _RecordingCase()
+        monkeypatch.setattr(quota_dependencies, "_get_check_quota_case", lambda uow: case)
+
+        await require_quota("animals", QuotaOperation.SHRINK).dependency(  # type: ignore[attr-defined]
+            MagicMock(tenant_id=None),
+            _RecordingUoW(),
+        )
+
+        assert case.calls == []
 
     @pytest.mark.asyncio
     async def test_guard_fails_closed_when_the_tenant_is_unknown(

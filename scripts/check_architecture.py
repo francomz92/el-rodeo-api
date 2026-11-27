@@ -91,7 +91,13 @@ ALLOWED_CROSS_CONTEXT_SEAMS: dict[str, frozenset[str]] = {
         {"src.auth.infrastructure.presentation.dependencies.auth_dependencies"}
     ),
     "src/market/infrastructure/presentation/routers/_sales.py": frozenset(
-        {"src.auth.infrastructure.presentation.dependencies.auth_dependencies"}
+        {
+            "src.auth.infrastructure.presentation.dependencies.auth_dependencies",
+            "src.billing.infrastructure.presentation.dependencies.quota_dependencies",
+        }
+    ),
+    "src/auth/infrastructure/presentation/routers/_users.py": frozenset(
+        {"src.billing.infrastructure.presentation.dependencies.quota_dependencies"}
     ),
     "src/reports/infrastructure/presentation/routers/_reports.py": frozenset(
         {"src.auth.infrastructure.presentation.dependencies.auth_dependencies"}

@@ -31,6 +31,10 @@ from src.auth.infrastructure.presentation.dependencies.user_dependencies import 
     GetUserByIdCaseDep,
     GetUserProfileCaseDep,
 )
+from src.billing.domain.services.quota_policy import QuotaOperation
+from src.billing.infrastructure.presentation.dependencies.quota_dependencies import (
+    require_quota,
+)
 from src.common.application.pagination.cursor import encode_cursor
 from src.common.infrastructure.adapters.http.output.cursor_page import CursorPage
 from src.common.infrastructure.adapters.http.output.gdpr_schemas import (
@@ -76,6 +80,10 @@ async def get_current_user_profile(
     status_code=status.HTTP_200_OK,
     summary="Update current user profile",
     response_model=UserSchema,
+    responses={409: {}},
+    # S9: editing user data keeps the counted usage unchanged (``neutral``), so
+    # it is blocked only while the tenant is above its ``users`` limit.
+    dependencies=[require_quota("users", QuotaOperation.NEUTRAL)],
     tags=["Authentication"],
 )
 async def update_current_user_profile(
@@ -107,7 +115,10 @@ async def update_current_user_profile(
     summary="Update a user's role",
     description="Only OWNER-level users can change roles. Self-escalation and last-OWNER demotion are blocked.",
     response_model=UserRoleResponseSchema,
-    dependencies=[require_role(UserRole.OWNER)],
+    responses={409: {}},
+    # S9: assigning a role is one of the two growth operations of the users
+    # aggregate, so it is rejected once the plan limit is reached.
+    dependencies=[require_role(UserRole.OWNER), require_quota("users", QuotaOperation.GROW)],
     tags=["Role Management"],
 )
 async def update_user_role(
@@ -249,7 +260,9 @@ async def get_user_by_id(
     summary="Deactivate a user (admin)",
     description="Requires ADMIN or higher role. Cannot deactivate self or last OWNER.",
     response_model=SimpleMessageSchema,
-    dependencies=[require_role(UserRole.ADMIN)],
+    # S9/S2: deactivation frees a seat (``shrink``), so it is the users escape
+    # hatch out of read-only mode and is never blocked by the quota.
+    dependencies=[require_role(UserRole.ADMIN), require_quota("users", QuotaOperation.SHRINK)],
     tags=["Role Management"],
 )
 async def deactivate_user(

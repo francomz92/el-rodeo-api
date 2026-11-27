@@ -8,8 +8,12 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.domain.services.quota_policy import QuotaOperation
 from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
     require_feature,
+)
+from src.billing.infrastructure.presentation.dependencies.quota_dependencies import (
+    require_quota,
 )
 from src.market.domain.value_objects.sale_value_objects import (
     SaleCreateValueObject,
@@ -42,7 +46,17 @@ sale_router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new sale in the database",
     response_model=SaleSchema,
-    dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
+    responses={409: {}},
+    # S9: selling an animal moves it to SOLD, which is the ``shrink``
+    # operation of the ``animals`` aggregate. It is the escape hatch out of
+    # read-only mode (S2), so its quota gate never blocks; the classification
+    # is mounted here so the inventory can prove that this write is a
+    # reduction and not a silently open growth path.
+    dependencies=[
+        require_role(UserRole.EDITOR),
+        require_feature("market.write"),
+        require_quota("animals", QuotaOperation.SHRINK),
+    ],
 )
 async def create_sale(
     current_user: GetCurrentUser,

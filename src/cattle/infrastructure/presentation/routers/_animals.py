@@ -9,6 +9,7 @@ from src.auth.infrastructure.presentation.dependencies.auth_dependencies import 
     GetCurrentUser,
     require_role,
 )
+from src.billing.domain.services.quota_policy import QuotaOperation
 from src.billing.infrastructure.presentation.dependencies.entitlement_dependencies import (
     require_feature,
 )
@@ -52,7 +53,7 @@ animals_router = APIRouter(
     dependencies=[
         require_role(UserRole.EDITOR),
         require_feature("cattle.write"),
-        require_quota("animals"),
+        require_quota("animals", QuotaOperation.GROW),
     ],
 )
 async def register_animal(
@@ -73,7 +74,16 @@ async def register_animal(
     status_code=status.HTTP_200_OK,
     summary="Update an animal in the database",
     response_model=AnimalSchema,
-    dependencies=[require_role(UserRole.EDITOR), require_feature("cattle.write")],
+    responses={409: {}},
+    # S9: editing animal data keeps the counted usage unchanged (``neutral``),
+    # so it is blocked only while the tenant is above its plan limit. A SOLD
+    # animal cannot be reactivated here: ``AnimalEntity.can_update`` is false
+    # for it, so this endpoint can never grow the count.
+    dependencies=[
+        require_role(UserRole.EDITOR),
+        require_feature("cattle.write"),
+        require_quota("animals", QuotaOperation.NEUTRAL),
+    ],
 )
 async def update_animal(
     id: UUID,
@@ -96,7 +106,13 @@ async def update_animal(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete an animal in the database",
     responses={404: {}, 409: {}},
-    dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],
+    # S9/S2: deleting an animal frees a slot (``shrink``), so this is the
+    # escape hatch out of read-only mode and is never blocked by the quota.
+    dependencies=[
+        require_role(UserRole.ADMIN),
+        require_feature("cattle.write"),
+        require_quota("animals", QuotaOperation.SHRINK),
+    ],
 )
 async def delete_animal(
     id: UUID,
