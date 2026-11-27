@@ -101,7 +101,7 @@ VALUES
         {"name": "reports.export",  "enabled": false}
     ]'::jsonb,
     '[
-        {"name": "animals", "limit": 15, "description": "Cantidad máxima de animales registrados"},
+        {"name": "animals", "limit": 50, "description": "Cantidad máxima de animales registrados"},
         {"name": "users",   "limit": 2,  "description": "Cantidad máxima de usuarios activos"}
     ]'::jsonb,
     NULL,
@@ -117,8 +117,8 @@ VALUES
     'b466e7e4-bcbe-42ec-9b11-126ae8a8e69c'::uuid,
     'pro'::plan_type,
     'Pro',
-    'Operación completa: rodeo sin límite, calendario con notificaciones y alertas, '
-    || 'finanzas, comercialización y reportes. Hasta 10 usuarios.',
+    'Operación completa: hasta 100 animales y 10 usuarios, calendario con notificaciones y '
+    || 'alertas, finanzas, comercialización y reportes.',
     '[
         {"name": "cattle.read",     "enabled": true},
         {"name": "cattle.write",    "enabled": true},
@@ -133,7 +133,7 @@ VALUES
     ]'::jsonb,
     '[
         {"name": "animals", "limit": 100, "description": "Cantidad máxima de animales registrados"},
-        {"name": "users",   "limit": 5, "description": "Cantidad máxima de usuarios activos"}
+        {"name": "users",   "limit": 10, "description": "Cantidad máxima de usuarios activos"}
     ]'::jsonb,
     15000.00,
     150000.00,
