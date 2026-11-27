@@ -1,8 +1,8 @@
 """Structural wiring of the quota gate on the enforcement routes (T5/T6/S1/S8/S9).
 
 The gate is attached as an explicit FastAPI dependency on every write route of
-a gated aggregate, with the operation it performs (S9): ``grow`` for a create,
-invite or role assignment, ``neutral`` for an edit, ``shrink`` for a sale,
+a gated aggregate, with the operation it performs (S9): ``grow`` for a create or
+invite, ``neutral`` for an edit or a role change, ``shrink`` for a sale,
 deletion or deactivation. These tests read the mounted dependency graph
 instead of issuing requests, so the wiring is pinned without a database; the
 HTTP behaviour of the same routes is covered by
@@ -124,13 +124,17 @@ class TestInviteQuotaWiring:
 
 
 class TestUserWriteQuotaWiring:
-    """S9: the users aggregate is gated on edit, role assignment and deactivation."""
+    """S9: the users aggregate is gated on edit, role change and deactivation."""
 
     def test_profile_edit_is_classified_neutral(self) -> None:
         assert _classification(_route(user_router, "/users/me", "PUT")) == ("users", QuotaOperation.NEUTRAL)
 
-    def test_role_assignment_is_classified_growth(self) -> None:
-        assert _classification(_route(user_router, "/users/{user_id}/role", "PUT")) == ("users", QuotaOperation.GROW)
+    def test_role_change_is_classified_neutral(self) -> None:
+        """A role change moves no user in or out, so it never adds usage (S9)."""
+        assert _classification(_route(user_router, "/users/{user_id}/role", "PUT")) == (
+            "users",
+            QuotaOperation.NEUTRAL,
+        )
 
     def test_deactivation_is_classified_shrink(self) -> None:
         """S9: deactivating a user frees a seat, so it is never blocked."""

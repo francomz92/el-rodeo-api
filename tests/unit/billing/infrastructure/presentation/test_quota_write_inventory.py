@@ -82,10 +82,10 @@ EXPECTED_CLASSIFICATION: dict[str, tuple[str, QuotaOperation]] = {
     "PUT /cattle/animals/{id}": ("animals", QuotaOperation.NEUTRAL),
     "DELETE /cattle/animals/{id}": ("animals", QuotaOperation.SHRINK),
     "POST /market/sales": ("animals", QuotaOperation.SHRINK),
-    # users: grow = invite/role assignment, shrink = deactivation,
+    # users: grow = invite, shrink = deactivation, neutral = role change/edit,
     # neutral = editing user data
     "POST /auth/invite": ("users", QuotaOperation.GROW),
-    "PUT /auth/users/{user_id}/role": ("users", QuotaOperation.GROW),
+    "PUT /auth/users/{user_id}/role": ("users", QuotaOperation.NEUTRAL),
     "PUT /auth/users/me": ("users", QuotaOperation.NEUTRAL),
     "DELETE /auth/users/{user_id}": ("users", QuotaOperation.SHRINK),
 }

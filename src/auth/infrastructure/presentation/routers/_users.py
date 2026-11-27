@@ -118,7 +118,7 @@ async def update_current_user_profile(
     responses={409: {}},
     # S9: assigning a role is one of the two growth operations of the users
     # aggregate, so it is rejected once the plan limit is reached.
-    dependencies=[require_role(UserRole.OWNER), require_quota("users", QuotaOperation.GROW)],
+    dependencies=[require_role(UserRole.OWNER), require_quota("users", QuotaOperation.NEUTRAL)],
     tags=["Role Management"],
 )
 async def update_user_role(

@@ -65,7 +65,11 @@ de endpoints de escritura de los agregados gateados, cada uno como `grow`, `shri
 | Agregado | `grow` | `shrink` | `neutral` |
 | --- | --- | --- | --- |
 | animales | alta, reactivación | venta, eliminación | edición de datos del animal |
-| usuarios | invitación, asignación de rol | desactivación | edición de datos del usuario |
+| usuarios | invitación | desactivación | asignación de rol, edición de datos del usuario |
+
+Corrección de L18: la asignación de rol estaba agrupada con la invitación en `grow`, y no
+lo es — un cambio de rol no mueve a ningún usuario dentro ni fuera del conteo. Va a
+`neutral`.
 
 En modo solo-lectura se bloquean `grow` y `neutral`, y se permiten `shrink` y toda lectura.
 Un test de inventario verifica que todo endpoint de escritura del agregado esté clasificado:
@@ -192,3 +196,13 @@ L17. Estado de T9 en el momento de commitear: los 12 tests de integración del m
 solo-lectura están escritos, recogen e importan limpio, pero **no se ejecutaron** porque
 PostgreSQL volvió a caerse. No cuentan como verificación hasta que corran; el padre los
 ejecuta antes de dar el feature por cerrado.
+
+L18. Corrección de la clasificación del rol. `enforce_quota` decide así: en `SHRINK` permite
+siempre; en `GROW` rechaza si `uso + delta > límite`; en `NEUTRAL` rechaza solo si
+`uso > límite`. Con el rol clasificado como `GROW` y `delta=1`, un tenant con el cupo de
+usuarios exactamente lleno recibe un rechazo por aritmética falsa: el cambio de rol no añade
+ningún usuario, pero el guardián suma uno. Clasificarlo `NEUTRAL` da la conducta correcta:
+en el límite pasa (no altera el conteo) y por encima del límite sigue bloqueado, que es lo
+que manda S2 —solo pasan las operaciones que reducen uso, y degradar un rol no lo reduce—.
+No hace falta una cuarta operación. Aplicado en `_users.py`, en el inventario y en el test
+de cableado; unit 1229, arquitectura 17/36.
