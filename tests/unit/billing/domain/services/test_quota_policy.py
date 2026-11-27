@@ -9,7 +9,7 @@ import pytest
 
 from src.billing.domain.entities.plans import QuotaEntity
 from src.billing.domain.exceptions import QuotaExceededException
-from src.billing.domain.services.quota_policy import enforce_quota
+from src.billing.domain.services.quota_policy import QuotaOperation, enforce_quota
 
 
 class TestEnforceQuotaBoundaries:
@@ -56,4 +56,89 @@ class TestEnforceQuotaBoundaries:
             current_usage=10_000,
             delta=10_000,
             resource_name="vet_visits",
+        )
+
+    def test_growth_is_the_default_operation(self) -> None:
+        """PRESERVE: a caller that names no operation keeps the grow rule."""
+        with pytest.raises(QuotaExceededException):
+            enforce_quota(
+                quota=QuotaEntity(name="animals", limit=15),
+                current_usage=15,
+                delta=1,
+                resource_name="animals",
+            )
+
+
+class TestReadOnlyModeAboveTheLimit:
+    """S2/S9 (odd/tasks/quota-enforcement.md): only reductions survive the limit.
+
+    Read-only mode starts *above* the limit: at the limit a growth is still
+    rejected (it would exceed it) but an edit that changes nothing is not.
+    """
+
+    def test_growth_at_the_limit_is_rejected(self) -> None:
+        """One more animal on a full plan does not fit."""
+        with pytest.raises(QuotaExceededException):
+            enforce_quota(
+                quota=QuotaEntity(name="animals", limit=15),
+                current_usage=15,
+                delta=1,
+                resource_name="animals",
+                operation=QuotaOperation.GROW,
+            )
+
+    def test_neutral_write_at_the_limit_is_allowed(self) -> None:
+        """Editing animal data at the limit is not read-only mode yet."""
+        enforce_quota(
+            quota=QuotaEntity(name="animals", limit=15),
+            current_usage=15,
+            delta=0,
+            resource_name="animals",
+            operation=QuotaOperation.NEUTRAL,
+        )
+
+    def test_neutral_write_above_the_limit_is_rejected(self) -> None:
+        """Above the limit every write that does not reduce usage is blocked."""
+        with pytest.raises(QuotaExceededException) as exc_info:
+            enforce_quota(
+                quota=QuotaEntity(name="animals", limit=15),
+                current_usage=16,
+                delta=0,
+                resource_name="animals",
+                operation=QuotaOperation.NEUTRAL,
+            )
+
+        error = exc_info.value
+        assert error.limit == 15
+        assert error.current_usage == 16
+
+    def test_neutral_write_ignores_the_requested_delta(self) -> None:
+        """An edit never changes usage, so a stray delta cannot re-open the gate."""
+        with pytest.raises(QuotaExceededException):
+            enforce_quota(
+                quota=QuotaEntity(name="animals", limit=15),
+                current_usage=16,
+                delta=5,
+                resource_name="animals",
+                operation=QuotaOperation.NEUTRAL,
+            )
+
+    def test_shrink_above_the_limit_is_allowed(self) -> None:
+        """S2: without this exception a tenant above the limit cannot regularise itself."""
+        enforce_quota(
+            quota=QuotaEntity(name="animals", limit=15),
+            current_usage=100,
+            delta=-1,
+            resource_name="animals",
+            operation=QuotaOperation.SHRINK,
+        )
+
+    def test_shrink_is_allowed_even_with_a_positive_delta(self) -> None:
+        """The operation, not the caller's delta, decides that a reduction passes."""
+        enforce_quota(
+            quota=QuotaEntity(name="animals", limit=15),
+            current_usage=100,
+            delta=1,
+            resource_name="animals",
+            operation=QuotaOperation.SHRINK,
         )

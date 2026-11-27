@@ -16,6 +16,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from src.billing.application.uses_cases.quota_cases import (
+    check_quota_case as check_quota_case_module,
+)
 from src.billing.application.uses_cases.quota_cases.check_quota_case import (
     CheckQuotaCase,
 )
@@ -25,6 +28,7 @@ from src.billing.domain.entities.plans import FeatureEntity, PlanEntity, QuotaEn
 from src.billing.domain.entities.subscriptions import SubscriptionEntity
 from src.billing.domain.exceptions import PlanRequiredError, QuotaExceededException
 from src.billing.domain.repositories import IPlanRepository, ISubscriptionRepository
+from src.billing.domain.services.quota_policy import QuotaOperation
 from src.common.application.ports.uow import IUoW
 
 
@@ -158,9 +162,7 @@ class TestCheckQuotaCase:
         self.animals = _FakeUsageCounter("animals", usage=10)
         self.users = _FakeUsageCounter("users", usage=3)
         self.storage = _FakeUsageCounter("storage", usage=100)
-        self.counters = {
-            counter.resource: counter for counter in (self.animals, self.users, self.storage)
-        }
+        self.counters = {counter.resource: counter for counter in (self.animals, self.users, self.storage)}
         self.case = CheckQuotaCase(
             uow=self.uow,
             usage_counter_resolver=self.counters.get,
@@ -667,3 +669,145 @@ class TestMutualExclusionLock:
 
         assert events == []
         assert counter.calls == []
+
+
+class TestReadOnlyModeAboveTheLimit:
+    """S2/S9 (odd/tasks/quota-enforcement.md): above the limit only reductions pass.
+
+    The classification is the operation's, not the caller's delta: a neutral
+    write never changes usage and a shrink always reduces it, so read-only
+    mode blocks growth and edits and keeps the escape hatch open.
+    """
+
+    def _case(
+        self,
+        usage: int,
+        limit: int = 15,
+        subscription: bool = True,
+    ) -> tuple[CheckQuotaCase, _FakeUsageCounter, _FakeUsageLock, UUID]:
+        tenant_id = uuid4()
+        events: list[str] = []
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.FREE,
+            name="Free",
+            description="Free plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=limit)],
+        )
+        counter = _FakeUsageCounter("animals", usage=usage, events=events)
+        lock = _FakeUsageLock(events)
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id) if subscription else None,
+            {"animals": counter},
+            lock,
+        )
+        return case, counter, lock, tenant_id
+
+    @pytest.mark.asyncio
+    async def test_growth_above_the_limit_is_rejected(self) -> None:
+        case, _, _, tenant_id = self._case(usage=16)
+
+        with pytest.raises(QuotaExceededException) as exc_info:
+            await case.execute(tenant_id=tenant_id, resource="animals", delta=1, operation=QuotaOperation.GROW)
+
+        assert exc_info.value.current_usage == 16
+        assert exc_info.value.limit == 15
+
+    @pytest.mark.asyncio
+    async def test_neutral_write_at_the_limit_passes(self) -> None:
+        """Read-only mode starts above the limit, not at it."""
+        case, _, _, tenant_id = self._case(usage=15)
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", operation=QuotaOperation.NEUTRAL) is None
+
+    @pytest.mark.asyncio
+    async def test_neutral_write_above_the_limit_is_rejected(self) -> None:
+        case, _, _, tenant_id = self._case(usage=16)
+
+        with pytest.raises(QuotaExceededException):
+            await case.execute(tenant_id=tenant_id, resource="animals", operation=QuotaOperation.NEUTRAL)
+
+    @pytest.mark.asyncio
+    async def test_shrink_above_the_limit_passes_without_usage_or_mutex(self) -> None:
+        """A reduction is always allowed, so it spends neither the lock nor the query."""
+        case, counter, lock, tenant_id = self._case(usage=100)
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", operation=QuotaOperation.SHRINK) is None
+
+        assert counter.calls == []
+        assert lock.acquired == []
+
+    @pytest.mark.asyncio
+    async def test_shrink_never_fails_closed_without_a_subscription(self) -> None:
+        """S2: a tenant without a plan can still regularise its usage downwards."""
+        case, _, _, tenant_id = self._case(usage=100, subscription=False)
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", operation=QuotaOperation.SHRINK) is None
+
+
+class TestRejectionLogging:
+    """S10: every rejection leaves tenant_id, resource, limit and usage in the log."""
+
+    @pytest.mark.asyncio
+    async def test_rejection_logs_tenant_resource_limit_and_usage(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        log = MagicMock()
+        monkeypatch.setattr(check_quota_case_module, "log", log)
+        tenant_id = uuid4()
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.FREE,
+            name="Free",
+            description="Free plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=15)],
+        )
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"animals": _FakeUsageCounter("animals", usage=15)},
+        )
+
+        with pytest.raises(QuotaExceededException):
+            await case.execute(tenant_id=tenant_id, resource="animals", delta=1)
+
+        assert log.warning.call_count == 1
+        message, kwargs = log.warning.call_args.args[0], log.warning.call_args.kwargs
+        for field in ("tenant_id", "resource", "limit", "usage"):
+            assert f"{{{field}}}" in message, f"{field} is missing from the log message"
+        assert kwargs == {
+            "tenant_id": str(tenant_id),
+            "resource": "animals",
+            "limit": 15,
+            "usage": 15,
+        }
+
+    @pytest.mark.asyncio
+    async def test_a_passing_check_logs_nothing(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        log = MagicMock()
+        monkeypatch.setattr(check_quota_case_module, "log", log)
+        tenant_id = uuid4()
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.FREE,
+            name="Free",
+            description="Free plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=15)],
+        )
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"animals": _FakeUsageCounter("animals", usage=1)},
+        )
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", delta=1) is None
+
+        assert log.warning.call_count == 0

@@ -26,6 +26,13 @@ Rules that shape this case:
 * S7 of ``odd/tasks/quota-enforcement.md`` — ``-1`` is unlimited, and a
   resource the plan does not limit is unrestricted, so neither spends the
   counter query nor the mutex.
+* S2/S9 of the same document — the caller states whether the write grows,
+  keeps or reduces usage. A reduction is always allowed (otherwise a tenant
+  above the limit cannot regularise itself) and spends neither the counter
+  query nor the mutex; a neutral write is blocked only above the limit.
+* S10 — every rejection leaves one log record with ``tenant_id``,
+  ``resource``, ``limit`` and ``usage``, and the rejection itself is
+  unchanged (the same exception reaches the 409 handler).
 """
 
 from uuid import UUID
@@ -36,10 +43,11 @@ from src.billing.application.ports.resource_usage_counter import (
 from src.billing.application.uses_cases.quota_cases.quota_usage_lock import (
     IQuotaUsageLock,
 )
-from src.billing.domain.exceptions import PlanRequiredError
+from src.billing.domain.exceptions import PlanRequiredError, QuotaExceededException
 from src.billing.domain.repositories import IPlanRepository, ISubscriptionRepository
-from src.billing.domain.services.quota_policy import enforce_quota
+from src.billing.domain.services.quota_policy import QuotaOperation, enforce_quota
 from src.common.application.ports.uow import IUoW
+from src.common.utils import log
 
 
 class CheckQuotaCase:
@@ -61,24 +69,35 @@ class CheckQuotaCase:
         resource: str,
         delta: int = 1,
         skip_check: bool = False,
+        operation: QuotaOperation = QuotaOperation.GROW,
     ) -> None:
         """Check if a tenant has quota available for the given resource.
 
         Args:
             tenant_id: The tenant to check quota for.
             resource: The resource name to check (e.g. "animals", "users").
-            delta: The amount of resource being requested (default 1).
+            delta: The amount of resource a growth requests (default 1).
             skip_check: If True, bypass enforcement entirely.
+            operation: What the write does to the counted usage (S9). A
+                ``SHRINK`` is always allowed and resolves nothing; a
+                ``NEUTRAL`` write is blocked only above the limit.
 
         Raises:
             PlanRequiredError: If the tenant has no subscription or its plan
                 cannot be resolved (S5).
-            QuotaExceededException: If current_usage + delta > limit.
+            QuotaExceededException: If the write does not fit the quota
+                (growth over the limit, or any non-reduction above it).
 
         Returns:
             None if the quota check passes.
         """
         if skip_check:
+            return
+
+        # S2: a write that reduces usage is always allowed. Returning here also
+        # keeps the promise that a reduction costs nothing: no subscription
+        # lookup, no counter query and no mutex.
+        if operation is QuotaOperation.SHRINK:
             return
 
         plan_repo = self.uow.get_repository(IPlanRepository)
@@ -110,9 +129,23 @@ class CheckQuotaCase:
         usage_counter = self._resolve_usage_counter(resource)
         current_usage = await usage_counter.count_for_tenant(tenant_id) if usage_counter is not None else 0
 
-        enforce_quota(
-            quota=quota,
-            current_usage=current_usage,
-            delta=delta,
-            resource_name=resource,
-        )
+        try:
+            enforce_quota(
+                quota=quota,
+                current_usage=current_usage,
+                delta=delta,
+                resource_name=resource,
+                operation=operation,
+            )
+        except QuotaExceededException:
+            # S10: every rejection is observable, with the four fields an
+            # operator needs to explain it. The rejection itself is unchanged:
+            # the same exception reaches the 409 handler.
+            log.warning(
+                "Quota rejected: tenant_id={tenant_id} resource={resource} limit={limit} usage={usage}",
+                tenant_id=str(tenant_id),
+                resource=resource,
+                limit=quota.limit,
+                usage=current_usage,
+            )
+            raise
