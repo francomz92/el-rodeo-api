@@ -85,11 +85,11 @@ facturación por exceso y cuotas por usuario individual.
 | T3 | S6 | Exclusión mutua por `(tenant, recurso)` alrededor de conteo + alta | writer | 76dc140 |
 | T4 | S1 S8 | Dependencia `require_quota` sin poseer el UoW | writer | 60561bc |
 | T5 | S1 | Cableado en `POST /animals` y `POST /auth/invite` | writer | 60561bc |
-| T6 | S2 S9 | Modo solo-lectura por encima del límite y tabla de clasificación | writer | no |
-| T7 | S9 | Test de inventario contra los routers | inline | no |
+| T6 | S2 S9 | Modo solo-lectura por encima del límite y tabla de clasificación | writer | 8f7bb01, bd0b6fd |
+| T7 | S9 | Test de inventario contra los routers | inline | f412777 |
 | T8 | S4 | Alinear S4 del feature anterior con el seed | inline | no |
-| T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | no |
-| T10 | S10 | Log de cada rechazo con `tenant_id`, `resource`, `limit` y `usage` | writer | no |
+| T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | f412777 (integración sin ejecutar) |
+| T10 | S10 | Log de cada rechazo con `tenant_id`, `resource`, `limit` y `usage` | writer | 8f7bb01 |
 
 ## Log
 
@@ -165,3 +165,30 @@ L13. S10 pasa a tener tarea propia, T10, dentro de la misma unidad que T6/T7/T9:
 spec sin dueño en la tabla, y una spec sin tarea es una spec que no se cumple. El cambio de
 contrato del 403 no se consulta: S5 ya lo decidió (fail-closed) y este documento lo
 ejecuta.
+
+L14. Asimetría de entorno confirmada dos veces: los workers delegados no alcanzan
+PostgreSQL (`localhost:5432` rechaza desde su sesión) mientras que el padre sí lo alcanzó a
+las 19:28. Por eso sus suites de integración saltan y las del padre corren. Consecuencia
+operativa: la evidencia de integración la produce el padre, nunca se acepta un `skipped`
+como si fuera un pase.
+
+L15. Fronteras de slice para la publicación, ya que la rama pasa de las 400 líneas: slice 1
+`bda1203` (contrato 409) + `76dc140` (fail-closed y mutex) + `60561bc` (dependencia y
+cableado); slice 2 `8f7bb01` (solo-lectura y log de rechazo) + `bd0b6fd` (clasificación y
+timeout del lock); slice 3 `f412777` (inventario y contrato HTTP). Cada slice es revisable
+solo.
+
+L16. Decisiones tomadas al revisar la unidad T6/T7/T9/T10: se mantiene la asignación de rol
+como `grow` porque así la clasifica S9, aunque un cambio de rol no altere el conteo de
+usuarios activos, así que un tenant en el límite tampoco puede degradar un rol — es la
+consecuencia literal de la tabla, no una regresión; `POST /market/sales` se gatea como
+`shrink`, porque S9 nombra la venta como la operación que reduce el conteo de animales y S2
+obliga a permitirla siempre; el timeout del lock (5000 ms, `lock_timeout` local a la
+transacción) falla cerrado y sale como 500 por el handler genérico, no como un estado
+propio, y mapearlo a un 503 exige tocar el handler compartido, fuera del alcance de esta
+rama.
+
+L17. Estado de T9 en el momento de commitear: los 12 tests de integración del modo
+solo-lectura están escritos, recogen e importan limpio, pero **no se ejecutaron** porque
+PostgreSQL volvió a caerse. No cuentan como verificación hasta que corran; el padre los
+ejecuta antes de dar el feature por cerrado.
