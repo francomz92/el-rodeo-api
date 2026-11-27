@@ -53,13 +53,18 @@ S4. Contenido del seed, verbatim:
 
 > Features + quotas con límites sugeridos
 
-`FREE animals=15 users=2` · `PRO animals=100 users=5` · `ENTERPRISE animals=-1 users=-1`.
+`FREE animals=50 users=2` · `PRO animals=100 users=10` · `ENTERPRISE animals=-1 users=-1`.
 `-1` significa ilimitado.
 
-Corrección posterior al seed commiteado (`data/plans_data.sql:103-106,134-137,164-167`): este
-documento declaraba `FREE animals=50 users=2` y `PRO animals=-1 users=10`, que nunca
-coincidieron con el seed. Vale el seed; la divergencia quedó registrada en
-`quota-enforcement.md` L5 y se corrige aquí, sin tocar el seed.
+Corrección posterior: este documento declaraba `FREE animals=50 users=2` y
+`PRO animals=-1 users=10` mientras el seed tenía `15/2` y `100/5`. Decisión del usuario sobre
+cuál es la verdad, verbatim:
+
+> No no, para el FREE que sean 50 animales y 2 usuarios, para el PRO 100 animales y 10
+> usuarios, hace consistente esto en el proyecto
+
+Se corrige el seed para que coincida (`data/plans_data.sql`), porque el seed es el dueño de
+la verdad y ahora ambos coinciden; el detalle queda en `quota-enforcement.md` L19.
 
 S5. Fuente del uso para cuotas, verbatim:
 

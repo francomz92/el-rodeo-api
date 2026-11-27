@@ -39,7 +39,7 @@ S4. Límites vigentes, verbatim del usuario:
 
 > Los del seed actual
 
-`FREE animals=15 users=2`, `PRO animals=100 users=5`, `ENTERPRISE -1/-1`
+`FREE animals=50 users=2`, `PRO animals=100 users=10`, `ENTERPRISE -1/-1`
 (`data/plans_data.sql:103-106,134-137,164-167`). Se corrigen las specs S4 del feature anterior
 (`odd/tasks/pro-feature-gate.md`) para que no contradigan el seed.
 
@@ -206,3 +206,15 @@ en el límite pasa (no altera el conteo) y por encima del límite sigue bloquead
 que manda S2 —solo pasan las operaciones que reducen uso, y degradar un rol no lo reduce—.
 No hace falta una cuarta operación. Aplicado en `_users.py`, en el inventario y en el test
 de cableado; unit 1229, arquitectura 17/36.
+
+L19. Decisión del usuario que fija los límites de los planes, verbatim:
+
+> No no, para el FREE que sean 50 animales y 2 usuarios, para el PRO 100 animales y 10
+> usuarios, hace consistente esto en el proyecto
+
+El seed se corrige para que coincida consigo mismo y con los documentos: FREE sube de 15 a
+50 animales (su descripción ya prometía 50), PRO sube de 5 a 10 usuarios (su descripción ya
+prometía 10) y la descripción de PRO deja de decir «rodeo sin límite», que contradecía su
+cuota de 100 animales. `ENTERPRISE` no cambia. Aviso operativo: el seed no se aplica a la
+base de tests ni a bases ya sembradas, así que un entorno existente conserva 15/5 hasta que
+se vuelva a sembrar; el cambio de límite llega con el re-seed, no con el deploy.
