@@ -92,7 +92,7 @@ facturación por exceso y cuotas por usuario individual.
 | T6 | S2 S9 | Modo solo-lectura por encima del límite y tabla de clasificación | writer | 8f7bb01, bd0b6fd |
 | T7 | S9 | Test de inventario contra los routers | inline | f412777 |
 | T8 | S4 | Alinear S4 del feature anterior con el seed | inline | no |
-| T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | f412777 (integración sin ejecutar) |
+| T9 | S9 | Cobertura: en el límite, sobre el límite, sin suscripción, ilimitado, concurrencia | writer | f412777, a240c85 |
 | T10 | S10 | Log de cada rechazo con `tenant_id`, `resource`, `limit` y `usage` | writer | 8f7bb01 |
 
 ## Log
@@ -206,6 +206,33 @@ en el límite pasa (no altera el conteo) y por encima del límite sigue bloquead
 que manda S2 —solo pasan las operaciones que reducen uso, y degradar un rol no lo reduce—.
 No hace falta una cuarta operación. Aplicado en `_users.py`, en el inventario y en el test
 de cableado; unit 1229, arquitectura 17/36.
+
+L20. T9 ejecutado por fin, con la base arriba: **12 passed, 0 errores**. Dos defectos del
+test aparecieron al correrlo de verdad y se corrigieron: pedía el fixture `client` y lo
+ignoraba, creando un segundo cliente ASGI sin el override de autenticación (401 antes de
+llegar al lock), y aseveraba un 500 que nunca ocurre porque la app no tiene handler para
+errores de base; ahora fija `sqlstate == "55P03"`, espera acotada, cero filas creadas y el
+pool de la app sin conexiones prestadas. La hipótesis de fuga de conexión en producción
+quedó **refutada con medición**: checkout/checkin 3→4 / 3→4 y `checked_out` vacío tras el
+request abortado. La causa real era del arnés: `asyncio_default_fixture_loop_scope =
+"session"` en `pyproject.toml:50` con tests en loop de función, así que `seed_session`
+creaba la conexión en un loop y su teardown no podía hacer rollback. Arreglado en el módulo
+con `loop_scope="function"` en su fixture de restauración.
+
+L21. Deuda de tests registrada, no corregida aquí: el arreglo del arnés completo
+(`loop_scope="function"` en `seed_session` de `tests/integration/conftest.py`, o alinear
+`asyncio_default_test_loop_scope`) se intentó y **se revirtió**, porque al aplicarlo el
+error cross-loop se trasladó a `tests/integration/common/test_plan_required_payload.py`.
+Queda documentado como deuda con esa recomendación exacta: cualquier módulo futuro que
+termine con una transacción abierta de `seed_session` reproducirá la fuga. Segundo item de
+deuda, preexistente y ajeno a este feature: `test_create_animal_type_returns_422_on_missing_name`
+falla por contaminación de orden (409 en vez de 422) cuando antes corrió otro test de
+animales, reproducido también en la base.
+
+L22. Seed validado contra la base real dentro de una transacción con `ROLLBACK`, sin
+persistir nada: carga sin error y deja FREE `animals=50 users=2`, PRO `animals=100 users=10`,
+ENTERPRISE `-1/-1`. Integración completa: 300 passed, 1 failed (el preexistente de L21),
+0 errores.
 
 L19. Decisión del usuario que fija los límites de los planes, verbatim:
 
