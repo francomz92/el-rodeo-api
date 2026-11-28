@@ -30,8 +30,9 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import delete, func, select, text, update
+from httpx import AsyncClient
+from sqlalchemy import delete, event, func, select, text, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -50,7 +51,6 @@ from src.cattle.infrastructure.persistence.models._animal_models import (
     Animal,
     AnimalProtocols,
 )
-from src.main import app
 from tests.integration.billing.entitlements_seed import (
     seed_tenant_entitlements,
     set_plan_quotas,
@@ -165,13 +165,26 @@ async def _make_sellable(session: AsyncSession, tenant_id: UUID, animal_id: str)
     await session.commit()
 
 
-@pytest_asyncio.fixture(autouse=True)
+@pytest_asyncio.fixture(autouse=True, loop_scope="function")
 async def _restore_plan_quotas(seed_session):
     """Clear the quota lists this module writes onto the shared plan rows.
 
     Plan rows are session-wide, so a test that states a limit must not leak it
     into the rest of the run. The catalog the suite seeds by default carries no
     quotas at all (``upsert_plan``), so ``[]`` is the pre-test state.
+
+    ``loop_scope="function"`` is not decoration: async fixtures default to the
+    session loop (``asyncio_default_fixture_loop_scope`` in ``pyproject.toml``)
+    while every test body runs in its own loop, and a ``NullPool`` session only
+    opens its asyncpg connection on the first statement, which here happens in
+    the test body. Running this restore in the session loop therefore reached a
+    connection owned by a different, already closed loop; the write raised
+    ``attached to a different loop``, the session kept its transaction open, and
+    the final ``seed_session.close()`` could not roll it back either, so the
+    connection was never checked in ("The garbage collector is trying to clean
+    up non-checked-in connection"). Restoring in the test's own loop commits in
+    the loop that owns the connection, which checks it in before the fixture
+    that owns the session is torn down.
     """
     yield
     await seed_session.execute(update(PlanModel).values(quotas=[]))
@@ -455,23 +468,51 @@ class TestQuotaMutexBound:
         held_animals_lock: Any,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """The bound is the transaction-local ``lock_timeout``, and it fails closed."""
+        """The bound is the transaction-local ``lock_timeout``, and it fails closed.
+
+        The same request also pins its connection accounting: ``55P03`` aborts
+        the transaction from the inside, so the session the ``GetSession``
+        dependency opened has to be closed by that same dependency. If it is
+        not, every aborted quota check leaks one pooled connection and the pool
+        drains under load. The pool is read through its own checkout/checkin
+        events, the public accounting of that resource, not through session
+        internals.
+        """
+        from src.common.infrastructure.persistence.connections import db as app_db
+
+        engine = app_db.engine
+        checked_out: set[int] = set()
+
+        def _on_checkout(dbapi_connection: Any, *_args: Any) -> None:
+            checked_out.add(id(dbapi_connection))
+
+        def _on_checkin(dbapi_connection: Any, *_args: Any) -> None:
+            checked_out.discard(id(dbapi_connection))
+
         await seed_tenant_entitlements(seed_session, test_tenant_id, PlanTypeEntity.PRO)
         usage = await _counted_animals(seed_session, test_tenant_id)
         await _set_limit(seed_session, PlanTypeEntity.PRO, "animals", usage + 5)
         monkeypatch.setattr(PostgresQuotaUsageLock, "LOCK_TIMEOUT_MS", 250)
 
-        transport = ASGITransport(app=app, raise_app_exceptions=False)
-        started = time.monotonic()
-        async with AsyncClient(transport=transport, base_url="http://localhost") as impatient:
-            response = await asyncio.wait_for(
-                impatient.post(ANIMALS_PATH, json=_animal_payload(test_animal_type_id)),
-                timeout=10,
-            )
-        elapsed = time.monotonic() - started
+        event.listen(engine.sync_engine, "checkout", _on_checkout)
+        event.listen(engine.sync_engine, "checkin", _on_checkin)
+        try:
+            started = time.monotonic()
+            with pytest.raises(DBAPIError) as failure:
+                await asyncio.wait_for(
+                    client.post(ANIMALS_PATH, json=_animal_payload(test_animal_type_id)),
+                    timeout=10,
+                )
+            elapsed = time.monotonic() - started
 
-        # Fail closed: the wait is aborted by PostgreSQL (55P03), never allowed.
-        assert response.status_code >= 500, response.text
-        assert elapsed < 5, f"the write waited {elapsed:.1f}s for a bounded mutex"
+            # Fail closed: PostgreSQL aborts the waiter (55P03) instead of letting
+            # the write through, and it aborts at the bound, not at the outer timeout.
+            assert getattr(failure.value.orig, "sqlstate", None) == "55P03"
+            assert elapsed < 5, f"the write waited {elapsed:.1f}s for a bounded mutex"
+            assert not checked_out, "the aborted write left a connection checked out of the pool"
+        finally:
+            event.remove(engine.sync_engine, "checkout", _on_checkout)
+            event.remove(engine.sync_engine, "checkin", _on_checkin)
+
         seed_session.expire_all()
         assert await _counted_animals(seed_session, test_tenant_id) == usage
