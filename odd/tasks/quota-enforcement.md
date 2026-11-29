@@ -245,3 +245,30 @@ prometía 10) y la descripción de PRO deja de decir «rodeo sin límite», que 
 cuota de 100 animales. `ENTERPRISE` no cambia. Aviso operativo: el seed no se aplica a la
 base de tests ni a bases ya sembradas, así que un entorno existente conserva 15/5 hasta que
 se vuelva a sembrar; el cambio de límite llega con el re-seed, no con el deploy.
+
+L23. Revisión nativa ejecutada por cortes, después de que el candidato completo fallara tres
+veces por transporte. El modelo revisor del relay del host (`deepseek-v4.1-flash-free`) gasta
+los 32000 tokens de salida razonando y no emite veredicto, y ni los archivos
+`~/.gentle-shell/agent/agents/review-*.md` ni `settings.json` del host cambian ese modelo; lo
+que sí funcionó fue asignar `beam-free` a las lentes de resiliencia y confiabilidad en la
+configuración de la app. Se abandonó la lineage del feature completo
+(`review-42d23d29b1e00274`, `operator_disposition`) y se revisaron tres candidatos en
+worktrees temporales, cada uno contra su propio `base`: corte 1 `781aead..a6d5328` (lineage
+`review-879d08b313396b0c`), corte 2 `a6d5328..f412777` (`review-34b9074372e4d060`), corte 3
+`f412777..948727f` (`review-62e4fcdf379cbd87`). Los tres quedaron aprobados y con autoridad
+quemada (`gentle-ai.review-acknowledged/v1`).
+
+L24. Hallazgos de la revisión, todos no bloqueantes salvo uno que fue refutado. El corte 1
+levantó tres veces el mismo punto (R1-001, R3-001, R4-001): el `pg_advisory_xact_lock` sin
+cota de espera; es un artefacto del corte, porque la cota de 5000 ms entra en el corte 2 y ese
+corte no lo volvió a señalar. R1-002 advierte que un cupo ausente desactiva la aplicación en
+silencio —es la conducta que pide S7— y sugiere dejar rastro; queda como trabajo posterior.
+El corte 2 levantó un BLOCKER de confiabilidad (el guardián de animales aplicado a todos los
+endpoints, incluida la lectura) que el refuter refutó, coherente con los 12 tests de
+solo-lectura y el inventario de escrituras. El corte 3 levantó dos veces el comentario
+obsoleto de `_users.py` que seguía llamando crecimiento al cambio de rol; corregido en
+`64e4aa3` con unit 1229 y arquitectura 17/36/0.
+
+L25. Estado de entrega: nada publicado. `feat/quota-enforcement` queda con 17 commits locales
+sobre `main` (que ya tiene el hueco 1 fusionado). El push, la forma del PR y el re-seed de los
+entornos ya sembrados son decisiones del usuario.
