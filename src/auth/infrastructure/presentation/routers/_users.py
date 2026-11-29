@@ -116,8 +116,8 @@ async def update_current_user_profile(
     description="Only OWNER-level users can change roles. Self-escalation and last-OWNER demotion are blocked.",
     response_model=UserRoleResponseSchema,
     responses={409: {}},
-    # S9: assigning a role is one of the two growth operations of the users
-    # aggregate, so it is rejected once the plan limit is reached.
+    # S2: a role change adds nobody and removes nobody, so it is neutral, not
+    # growth: it passes at the limit and is rejected only above it.
     dependencies=[require_role(UserRole.OWNER), require_quota("users", QuotaOperation.NEUTRAL)],
     tags=["Role Management"],
 )
