@@ -37,13 +37,18 @@ class SubscriptionEntity:
         A ``TRIAL`` row is not required to carry ``current_period_end``
         (``__post_init__`` only enforces it for ACTIVE/PAST_DUE), so its
         ``trial_end`` decides — otherwise a lapsed trial keeps granting the
-        plan until the nightly batch runs.
+        plan until the nightly batch runs. A ``TRIAL`` with neither date is
+        not a valid trial and fails closed: the gate denies instead of
+        granting the plan forever.
         """
         now = datetime.now(tz=timezone.utc)
         if self.status in (SubscriptionStatus.EXPIRED, SubscriptionStatus.CANCELED):
             return True
-        if self.status == SubscriptionStatus.TRIAL and self.trial_end is not None and now > self.trial_end:
-            return True
+        if self.status == SubscriptionStatus.TRIAL:
+            if self.trial_end is None and self.current_period_end is None:
+                return True
+            if self.trial_end is not None and now > self.trial_end:
+                return True
         if self.current_period_end is not None and now > self.current_period_end:
             return True
         return False

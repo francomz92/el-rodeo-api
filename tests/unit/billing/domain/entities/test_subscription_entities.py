@@ -64,6 +64,25 @@ class TestSubscriptionIsExpired:
 
         assert sub.is_expired() is False
 
+    def test_trial_without_any_end_date_is_expired(self) -> None:
+        """R3-3: a TRIAL with neither trial_end nor current_period_end grants nothing.
+
+        Fail-closed: a trial with no end date is not a valid trial, so the
+        request-time gate must deny it instead of granting the plan forever.
+        """
+        now = datetime.now(timezone.utc)
+        sub = SubscriptionEntity(
+            id=uuid4(),
+            tenant_id=uuid4(),
+            plan_id=uuid4(),
+            status=SubscriptionStatus.TRIAL,
+            current_period_start=now - timedelta(days=1),
+            current_period_end=None,
+            trial_end=None,
+        )
+
+        assert sub.is_expired() is True
+
 
 class TestSubscription:
     """Task 1.7: SubscriptionEntity dataclass."""
