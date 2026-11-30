@@ -306,6 +306,7 @@ class TestSubscriptionRepository:
         compiled = stmt.compile(dialect=postgresql.dialect())
         sql = str(compiled)
         assert "subscriptions.status" in sql
+        assert "subscriptions.current_period_end IS NOT NULL" in sql
         assert "subscriptions.current_period_end < now()" in sql
         assert SubscriptionStatus.ACTIVE.value in compiled.params.values()
 
