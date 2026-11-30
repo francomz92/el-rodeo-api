@@ -23,9 +23,9 @@ class TestCreateAnimalTypeIntegration:
         self,
         client: AsyncClient,
     ) -> None:
-        """Missing name returns 422 (or 403 if admin check fails)."""
+        """An empty name is rejected before any duplicate lookup."""
         response = await client.post("/cattle/animal-types", json={"name": ""})
-        assert response.status_code in (201, 422, 403)
+        assert response.status_code == 422
 
 
 @pytest.mark.asyncio
