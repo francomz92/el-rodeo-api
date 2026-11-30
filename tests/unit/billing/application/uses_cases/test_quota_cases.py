@@ -811,3 +811,63 @@ class TestRejectionLogging:
         assert await case.execute(tenant_id=tenant_id, resource="animals", delta=1) is None
 
         assert log.warning.call_count == 0
+
+    @pytest.mark.asyncio
+    async def test_absent_quota_logs_the_misconfiguration_and_allows_the_write(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        log = MagicMock()
+        monkeypatch.setattr(check_quota_case_module, "log", log)
+        tenant_id = uuid4()
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.FREE,
+            name="Free",
+            description="Free plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=15)],
+        )
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"users": _FakeUsageCounter("users", usage=0)},
+        )
+
+        assert await case.execute(tenant_id=tenant_id, resource="users", delta=1) is None
+
+        assert log.warning.call_count == 1
+        message, kwargs = log.warning.call_args.args[0], log.warning.call_args.kwargs
+        for field in ("tenant_id", "resource", "plan_id"):
+            assert f"{{{field}}}" in message, f"{field} is missing from the log message"
+        assert kwargs == {
+            "tenant_id": str(tenant_id),
+            "resource": "users",
+            "plan_id": str(plan.id),
+        }
+
+    @pytest.mark.asyncio
+    async def test_unlimited_quota_stays_silent(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        log = MagicMock()
+        monkeypatch.setattr(check_quota_case_module, "log", log)
+        tenant_id = uuid4()
+        plan = PlanEntity(
+            id=uuid4(),
+            plan_type=PlanTypeEntity.FREE,
+            name="Free",
+            description="Free plan",
+            features=[],
+            quotas=[QuotaEntity(name="animals", limit=-1)],
+        )
+        case, _ = _case_with(
+            plan,
+            _active_subscription(tenant_id, plan.id),
+            {"animals": _FakeUsageCounter("animals", usage=999)},
+        )
+
+        assert await case.execute(tenant_id=tenant_id, resource="animals", delta=1) is None
+
+        assert log.warning.call_count == 0

@@ -116,7 +116,18 @@ class CheckQuotaCase:
 
         # S7: an unlimited (-1) or absent quota never blocks, so it must not
         # spend the usage query nor the mutex.
-        if quota is None or quota.limit == -1:
+        if quota is None:
+            # S7 also says an absent quota never blocks, but that is a plan
+            # misconfiguration, not an intended unlimited quota: leaving it
+            # silent would drop a billing control without any signal.
+            log.warning(
+                "Quota not configured: tenant_id={tenant_id} resource={resource} plan_id={plan_id}",
+                tenant_id=str(tenant_id),
+                resource=resource,
+                plan_id=str(plan.id),
+            )
+            return
+        if quota.limit == -1:
             return
 
         # S6: serialize the count below with the caller's insert. The lock is
