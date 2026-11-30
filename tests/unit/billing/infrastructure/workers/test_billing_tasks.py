@@ -3,7 +3,8 @@
 The tasks are thin wrappers now: all orchestration lives in
 ``ExpireTrialsBatchCase`` and ``MonthlyBillingCase``, so the task tests patch
 those CASE classes and assert the wrapper contract (summary dict out, MP client
-init failure short-circuits, unexpected case errors don't propagate). The
+init failure short-circuits, and an unexpected case error propagates so Celery
+records a FAILURE instead of a healthy empty run). The
 per-subscription batch semantics (one failing subscription must not crash the
 batch) are tested one level down, directly on the cases.
 """
@@ -181,20 +182,19 @@ class TestExpireTrialsTask:
         mock_case_cls.return_value.execute.assert_awaited_once()
 
     @patch("{}.ExpireTrialsBatchCase".format(EXPIRE_MODULE))
-    def test_case_failure_returns_zeroes_without_raising(
+    def test_case_failure_propagates(
         self,
         mock_case_cls: MagicMock,
     ) -> None:
-        """An unexpected case error is logged and reported as zeroes."""
+        """R1/R3-1: an unexpected case error reaches Celery as a failure."""
         from src.billing.infrastructure.workers._expire_trials_task import (
             expire_trials_task,
         )
 
         mock_case_cls.return_value.execute = AsyncMock(side_effect=RuntimeError("boom"))
 
-        result = expire_trials_task()
-
-        assert result == {"processed": 0, "succeeded": 0, "failed": 0}
+        with pytest.raises(RuntimeError, match="boom"):
+            expire_trials_task()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

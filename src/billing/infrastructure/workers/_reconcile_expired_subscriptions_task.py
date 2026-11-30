@@ -32,8 +32,7 @@ def reconcile_expired_subscriptions_task() -> dict:
         case = ReconcileExpiredSubscriptionsBatchCase(uow_factory=UnitOfWorkFactory())
         return await case.execute()
 
-    try:
-        return asyncio.run(_run())
-    except Exception:
-        log.exception("reconcile_expired_subscriptions_task — unexpected failure")
-        return {"processed": 0, "succeeded": 0, "failed": 0, "skipped": 0}
+    # R1/R3-1: an unexpected failure must reach Celery as a FAILURE. Returning
+    # a zeroed summary would make a crashed run indistinguishable from a
+    # healthy empty one, so the exception is deliberately not caught here.
+    return asyncio.run(_run())

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from celery import Celery
 
 from src.common.infrastructure.workers.cron_tasks_register import register_cron_tasks
@@ -38,17 +39,16 @@ class TestReconcileExpiredSubscriptionsTask:
         mock_case_cls.return_value.execute.assert_awaited_once()
 
     @patch("{}.ReconcileExpiredSubscriptionsBatchCase".format(MODULE))
-    def test_case_failure_returns_zeroes_without_raising(self, mock_case_cls: MagicMock) -> None:
-        """An unexpected case error is logged and reported as zeroes."""
+    def test_case_failure_propagates(self, mock_case_cls: MagicMock) -> None:
+        """R1/R3-1: an unexpected case error reaches Celery as a failure."""
         from src.billing.infrastructure.workers._reconcile_expired_subscriptions_task import (
             reconcile_expired_subscriptions_task,
         )
 
         mock_case_cls.return_value.execute = AsyncMock(side_effect=RuntimeError("boom"))
 
-        result = reconcile_expired_subscriptions_task()
-
-        assert result == {"processed": 0, "succeeded": 0, "failed": 0, "skipped": 0}
+        with pytest.raises(RuntimeError, match="boom"):
+            reconcile_expired_subscriptions_task()
 
 
 class TestReconcileExpiredSubscriptionsBeatRegistration:
