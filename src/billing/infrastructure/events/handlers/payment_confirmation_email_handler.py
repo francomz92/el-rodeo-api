@@ -4,13 +4,12 @@ Receives a ``PaymentReceived`` domain event for an APPROVED payment and
 sends a confirmation email to the tenant owner via ``IEmailNotifier``.
 """
 
-from datetime import datetime, timezone
-
 from src.auth.domain.entities._user_role import UserRole
 from src.auth.domain.repositories.users_repository_port import IUserRepository
 from src.common.application.ports.email_notifier import IEmailNotifier
 from src.common.domain.events.base import DomainEvent
 from src.common.utils import log
+from src.common.utils.date_utils import get_current_datetime
 
 
 class PaymentConfirmationEmailHandler:
@@ -55,7 +54,7 @@ class PaymentConfirmationEmailHandler:
 
         owner = owners[0]
         amount = getattr(event, "amount", None)
-        payment_date = getattr(event, "timestamp", datetime.now(timezone.utc))
+        payment_date = getattr(event, "timestamp", get_current_datetime())
         plan_type = getattr(event, "plan_type", "N/A")
         next_billing = getattr(event, "next_billing_date", None)
         payment_id = getattr(event, "payment_id", "unknown")

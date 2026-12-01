@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date
 from uuid import UUID
 
 from src.cattle.domain.constants.animal import AnimalStatus
 from src.cattle.domain.entities.animal_entity import AnimalEntity
 from src.common.domain.exceptions import BusinessValidationError
+from src.common.utils.date_utils import get_current_datetime
 
 
 @dataclass
@@ -33,7 +34,7 @@ class AnimalProtocolEntity:
         sale_permission: bool,
         sale_permission_date: date | None,
     ):
-        if vaccinated_date and vaccinated_date > datetime.now(timezone.utc).date():
+        if vaccinated_date and vaccinated_date > get_current_datetime().date():
             raise BusinessValidationError(
                 message="Fecha de vacunación inválida.",
                 details=[

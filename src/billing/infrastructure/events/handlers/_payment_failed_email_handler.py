@@ -10,13 +10,14 @@ email per unique user.  Exceptions are caught and logged so the event
 bus dispatch never crashes.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from src.auth.domain.entities._user_role import UserRole
 from src.auth.domain.repositories.users_repository_port import IUserRepository
 from src.common.application.ports.email_notifier import IEmailNotifier
 from src.common.domain.events.base import DomainEvent
 from src.common.utils import log
+from src.common.utils.date_utils import get_current_datetime
 
 
 class PaymentFailedEmailHandler:
@@ -77,7 +78,7 @@ class PaymentFailedEmailHandler:
 
         amount = getattr(event, "amount", None)
         failure_reason = getattr(event, "failure_reason", None)
-        occurred_at = getattr(event, "occurred_at", datetime.now(timezone.utc))
+        occurred_at = getattr(event, "occurred_at", get_current_datetime())
         payment_id = getattr(event, "payment_id", "unknown")
 
         date_str = occurred_at.strftime("%d/%m/%Y") if isinstance(occurred_at, datetime) else str(occurred_at)

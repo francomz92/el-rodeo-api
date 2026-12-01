@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, Field
+
+from src.common.utils.date_utils import get_current_datetime
 
 T = TypeVar("T")
 
@@ -17,7 +19,7 @@ class ReportWrapper(BaseModel, Generic[T]):
     """
 
     data: T
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=get_current_datetime)
     period: dict[str, Any] = {}
 
 

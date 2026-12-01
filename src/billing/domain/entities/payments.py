@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 from src.billing.domain.constants.payments import PaymentStatus
 from src.billing.domain.value_objects.payment_value_objects import PaymentMethodVO
+from src.common.utils.date_utils import get_current_datetime
 
 
 @dataclass(frozen=True)
@@ -21,5 +22,5 @@ class PaymentEntity:
     payment_method: PaymentMethodVO | None = None
     installments: int | None = None
     paid_at: datetime | None = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(tz=timezone.utc))
+    created_at: datetime = field(default_factory=get_current_datetime)
     updated_at: datetime | None = None

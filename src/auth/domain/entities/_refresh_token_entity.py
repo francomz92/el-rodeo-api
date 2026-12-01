@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from uuid import UUID
+
+from src.common.utils.date_utils import get_current_datetime
 
 
 @dataclass
@@ -11,11 +13,11 @@ class RefreshTokenEntity:
     family_id: UUID
     expires_at: datetime
     is_revoked: bool = False
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=get_current_datetime)
 
     def is_expired(self) -> bool:
         """Return True if the current time has passed the token's expiry."""
-        return datetime.now(timezone.utc) > self.expires_at
+        return get_current_datetime() > self.expires_at
 
     def revoke(self) -> None:
         """Mark this token as revoked (e.g. on rotation or logout)."""

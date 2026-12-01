@@ -1,9 +1,10 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from src.billing.domain.constants.subscriptions import SubscriptionStatus
+from src.common.utils.date_utils import get_current_datetime
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ class SubscriptionEntity:
         that same read, so the request-time gate and the nightly batch judge
         the row against one time source instead of two.
         """
-        reference = now if now is not None else datetime.now(tz=timezone.utc)
+        reference = now if now is not None else get_current_datetime()
         if self.status in (SubscriptionStatus.EXPIRED, SubscriptionStatus.CANCELED):
             return True
         if self.status == SubscriptionStatus.TRIAL:
@@ -69,5 +70,5 @@ class SubscriptionEntity:
         return replace(
             self,
             status=SubscriptionStatus.CANCELED,
-            canceled_at=datetime.now(tz=timezone.utc),
+            canceled_at=get_current_datetime(),
         )

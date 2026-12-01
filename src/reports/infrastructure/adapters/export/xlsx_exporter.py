@@ -7,12 +7,12 @@ with headers and one row per table row.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from io import BytesIO
 from typing import ClassVar
 
 import xlsxwriter
 
+from src.common.utils.date_utils import get_current_datetime
 from src.reports.application.dto.report_spec import (
     ReportSpec,
     TableSection,
@@ -58,7 +58,7 @@ def render_xlsx(spec: ReportSpec) -> bytes:
     if spec.period_text is not None:
         sheet.write(row, 0, spec.period_text, meta_fmt)
         row += 1
-    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    generated_at = get_current_datetime().strftime("%Y-%m-%d %H:%M UTC")
     sheet.write(row, 0, f"Generado: {generated_at}", meta_fmt)
     row += 2
 

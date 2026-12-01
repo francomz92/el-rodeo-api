@@ -1,10 +1,11 @@
 """Billing domain events."""
 
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
 from src.common.domain.events.base import DomainEvent
+from src.common.utils.date_utils import get_current_datetime
 
 
 class PaymentReceived(DomainEvent):
@@ -55,7 +56,7 @@ class PaymentFailed(DomainEvent):
         )
         pa_id = payment_id if payment_id is not None else aggregate_id
         amt = amount if amount is not None else Decimal("0")
-        occ = occurred_at if occurred_at is not None else datetime.now(timezone.utc)
+        occ = occurred_at if occurred_at is not None else get_current_datetime()
         object.__setattr__(self, "payment_id", pa_id)
         object.__setattr__(self, "tenant_id", tenant_id)
         object.__setattr__(self, "subscription_id", subscription_id)

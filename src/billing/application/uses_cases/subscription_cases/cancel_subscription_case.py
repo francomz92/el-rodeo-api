@@ -1,7 +1,6 @@
 """CancelSubscriptionCase — cancels an MP subscription."""
 
 from dataclasses import replace
-from datetime import datetime, timezone
 from uuid import UUID
 
 from src.billing.domain.constants.subscriptions import SubscriptionStatus
@@ -12,6 +11,7 @@ from src.billing.domain.repositories import (
 )
 from src.common.application.ports.uow import IUoW
 from src.common.domain.exceptions import NotFoundError
+from src.common.utils.date_utils import get_current_datetime
 
 
 class CancelSubscriptionCase:
@@ -64,7 +64,7 @@ class CancelSubscriptionCase:
                 await self.gateway.cancel_subscription(subscription.gateway_subscription_id)
 
             # Update local
-            now = datetime.now(tz=timezone.utc)
+            now = get_current_datetime()
             updated = replace(
                 subscription,
                 status=SubscriptionStatus.CANCELED,

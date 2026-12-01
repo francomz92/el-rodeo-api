@@ -9,12 +9,13 @@ long-running locks on the audit_log table.
 
 import argparse
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from src.common.infrastructure.core._config import settings
+from src.common.utils.date_utils import get_current_datetime
 
 _BATCH_SIZE = 1000
 
@@ -37,7 +38,7 @@ async def purge_old_audit_entries(
     Returns:
         Number of rows deleted.
     """
-    now = reference_date or datetime.now(timezone.utc)
+    now = reference_date or get_current_datetime()
     cutoff = now - timedelta(days=retention_days)
     total_deleted = 0
 

@@ -7,7 +7,6 @@ stamp. Report-specific layout lives in application-spec builders, not here.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from io import BytesIO
 
 from reportlab.lib import colors
@@ -16,6 +15,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from src.common.utils.date_utils import get_current_datetime
 from src.reports.application.dto.report_spec import (
     ReportSpec,
     TableSection,
@@ -49,7 +49,7 @@ def render_pdf(spec: ReportSpec) -> bytes:
     elements.append(Spacer(1, 6 * mm))
     if spec.period_text is not None:
         elements.append(Paragraph(spec.period_text, styles["Normal"]))
-    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    generated_at = get_current_datetime().strftime("%Y-%m-%d %H:%M UTC")
     elements.append(Paragraph(f"Generado: {generated_at}", styles["Normal"]))
     elements.append(Spacer(1, 10 * mm))
 

@@ -6,9 +6,11 @@ event_type, timestamp (UTC now), and metadata (optional dict).
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
+
+from src.common.utils.date_utils import get_current_datetime
 
 
 @dataclass(frozen=True)
@@ -26,5 +28,5 @@ class DomainEvent:
     event_id: UUID = field(default_factory=uuid4)
     aggregate_id: UUID = field(default=UUID(int=0))
     event_type: str = ""
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=get_current_datetime)
     metadata: dict[str, Any] = field(default_factory=dict)

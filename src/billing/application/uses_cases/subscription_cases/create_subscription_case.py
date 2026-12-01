@@ -1,7 +1,7 @@
 """CreateSubscriptionCase — creates an MP subscription with auto-recurring billing."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -18,6 +18,7 @@ from src.billing.domain.repositories import (
 )
 from src.common.application.ports.uow import IUoW
 from src.common.domain.exceptions import DuplicatedError, NotFoundError
+from src.common.utils.date_utils import get_current_datetime
 
 
 class CreateSubscriptionCase:
@@ -106,7 +107,7 @@ class CreateSubscriptionCase:
             )
 
             # Update local subscription with gateway data
-            now = datetime.now(tz=timezone.utc)
+            now = get_current_datetime()
             updated = replace(
                 subscription,
                 status=SubscriptionStatus.ACTIVE,

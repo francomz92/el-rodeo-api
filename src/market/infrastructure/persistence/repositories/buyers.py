@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import delete, exists, insert, select, update
@@ -10,6 +9,7 @@ from src.common.infrastructure.persistence.repositories._auditable_mixin import 
 from src.common.infrastructure.persistence.repositories.tenant_aware_repository import (
     TenantAwareRepository,
 )
+from src.common.utils.date_utils import get_current_datetime
 from src.market.domain.entities.buyers import BuyerEntity
 from src.market.domain.repositories.buyers import IBuyersRepository
 from src.market.domain.value_objects.buyer_value_objects import (
@@ -87,7 +87,7 @@ class BuyersRepository(IBuyersRepository, TenantAwareRepository, AuditableReposi
             return None
         old_values = dict(old_row)
         kws = {k: v for k, v in vars(data).items() if v is not Sentinel.UNSET}
-        kws["updated_at"] = datetime.now(timezone.utc)
+        kws["updated_at"] = get_current_datetime()
         query = self._filter_tenant(update(Buyer).where(Buyer.id == id).values(**kws).returning(Buyer.id))
         result = await self.db.execute(query)
         buyer_id = result.scalar_one()

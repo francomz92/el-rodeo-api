@@ -2,7 +2,6 @@
 
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime, timezone
 from decimal import Decimal
 
 from src.billing.domain.constants.payments import PaymentStatus
@@ -17,6 +16,7 @@ from src.billing.domain.repositories import (
 from src.common.application.ports.uow import IUoW, IUoWFactory
 from src.common.domain.ports.event_bus import IEventBus
 from src.common.utils import log
+from src.common.utils.date_utils import get_current_datetime
 
 
 class HandleAuthorizedPaymentCase:
@@ -67,7 +67,7 @@ class HandleAuthorizedPaymentCase:
                 status=PaymentStatus.APPROVED if payment_status is PaymentStatus.APPROVED else PaymentStatus.REJECTED,
                 amount=amount,
                 mp_payment_id=mp_payment_id,
-                paid_at=(datetime.now(tz=timezone.utc) if payment_status is PaymentStatus.APPROVED else None),
+                paid_at=(get_current_datetime() if payment_status is PaymentStatus.APPROVED else None),
                 description="Subscription charge",
             )
             await payment_repo.create(payment)

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -21,6 +21,7 @@ from src.billing.domain.repositories import (
 from src.common.application.ports.uow import IUoW, IUoWFactory
 from src.common.domain.ports.event_bus import IEventBus
 from src.common.utils import log
+from src.common.utils.date_utils import get_current_datetime
 
 
 class HandlePaymentNotificationCase:
@@ -81,7 +82,7 @@ class HandlePaymentNotificationCase:
                 amount=amount,
                 mp_payment_id=payment_id,
                 mp_preference_id=None,
-                paid_at=(datetime.now(tz=timezone.utc) if payment_result.status == PaymentStatus.APPROVED else None),
+                paid_at=(get_current_datetime() if payment_result.status == PaymentStatus.APPROVED else None),
             )
             await payment_repo.create(payment)
 
@@ -105,7 +106,7 @@ class HandlePaymentNotificationCase:
                         except ValueError:
                             pass
 
-                    now = datetime.now(tz=timezone.utc)
+                    now = get_current_datetime()
                     # Correlate the last MP payment id via subscription
                     # metadata; ``gateway_preference_id`` (column
                     # mp_preference_id) keeps its preference-id meaning.
