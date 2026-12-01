@@ -84,6 +84,7 @@ def _entitlements(
     return TenantEntitlements(
         plan=_plan(features),
         subscription=_subscription(tenant_id, status),
+        evaluated_at=datetime.now(tz=timezone.utc),
     )
 
 

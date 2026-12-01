@@ -83,6 +83,22 @@ class TestSubscriptionIsExpired:
 
         assert sub.is_expired() is True
 
+    def test_is_expired_honours_the_reference_instant(self) -> None:
+        """R1: the decision takes its reference clock instead of reading the process clock."""
+        trial_end = datetime.now(timezone.utc) + timedelta(days=5)
+        sub = SubscriptionEntity(
+            id=uuid4(),
+            tenant_id=uuid4(),
+            plan_id=uuid4(),
+            status=SubscriptionStatus.TRIAL,
+            current_period_start=trial_end - timedelta(days=15),
+            current_period_end=None,
+            trial_end=trial_end,
+        )
+
+        assert sub.is_expired(now=trial_end - timedelta(seconds=1)) is False
+        assert sub.is_expired(now=trial_end + timedelta(seconds=1)) is True
+
 
 class TestSubscription:
     """Task 1.7: SubscriptionEntity dataclass."""

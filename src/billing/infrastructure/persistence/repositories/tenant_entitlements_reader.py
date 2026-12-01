@@ -1,7 +1,7 @@
 from typing import cast
 from uuid import UUID
 
-from sqlalchemy import RowMapping, select
+from sqlalchemy import RowMapping, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.billing.application.ports.tenant_entitlements import (
@@ -52,6 +52,7 @@ class TenantEntitlementsReader(ITenantEntitlementsReader):
             select(
                 *Plan.__table__.columns,
                 *(column.label(f"sub_{column.key}") for column in self._SUB_COLUMNS),
+                func.now().label("db_now"),
             )
             .join(Subscription, Subscription.plan_id == Plan.id)
             .where(Subscription.tenant_id == tenant_id)
@@ -65,4 +66,5 @@ class TenantEntitlementsReader(ITenantEntitlementsReader):
         return TenantEntitlements(
             plan=build_plan(row),
             subscription=build_subscription(cast(RowMapping, subscription_row)),
+            evaluated_at=row["db_now"],
         )

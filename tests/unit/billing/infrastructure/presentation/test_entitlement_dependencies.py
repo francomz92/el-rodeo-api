@@ -68,7 +68,7 @@ def _entitlements(
         current_period_start=now - timedelta(days=10),
         current_period_end=now + timedelta(days=20),
     )
-    return TenantEntitlements(plan=_plan(features, plan_type), subscription=subscription)
+    return TenantEntitlements(plan=_plan(features, plan_type), subscription=subscription, evaluated_at=now)
 
 
 class _RecordingReader:

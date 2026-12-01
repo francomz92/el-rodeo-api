@@ -13,6 +13,7 @@ entitlements and never touch a repository, a unit of work or the event loop.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -26,6 +27,12 @@ class TenantEntitlements:
 
     plan: PlanEntity
     subscription: SubscriptionEntity
+    evaluated_at: datetime
+    """Database clock captured in the same read that resolved the two above.
+
+    The nightly batch judges eligibility with the database ``now()``; the gate
+    uses this instant so both decide from one time source (R1).
+    """
 
     @property
     def current_plan(self) -> str | None:
@@ -63,7 +70,7 @@ def is_feature_entitled(entitlements: TenantEntitlements | None, feature: str) -
         return False
     if not entitlements.subscription.is_active():
         return False
-    if entitlements.subscription.is_expired():
+    if entitlements.subscription.is_expired(now=entitlements.evaluated_at):
         return False
     return any(feature_entity.name == feature and feature_entity.enabled for feature_entity in entitlements.plan.features)
 

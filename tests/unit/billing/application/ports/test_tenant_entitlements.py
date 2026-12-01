@@ -61,6 +61,7 @@ def _entitlements(
     return TenantEntitlements(
         plan=_plan(features, plan_type),
         subscription=_subscription(status),
+        evaluated_at=datetime.now(tz=timezone.utc),
     )
 
 
@@ -96,6 +97,7 @@ class TestFeatureGateDecision:
                 SubscriptionStatus.ACTIVE,
                 current_period_end=datetime.now(tz=timezone.utc) - timedelta(days=1),
             ),
+            evaluated_at=datetime.now(tz=timezone.utc),
         )
 
         assert is_feature_entitled(entitlements, FEATURE) is False
@@ -114,6 +116,27 @@ class TestFeatureGateDecision:
                 current_period_end=None,
                 trial_end=now - timedelta(days=1),
             ),
+            evaluated_at=now,
+        )
+
+        assert is_feature_entitled(entitlements, FEATURE) is False
+
+    def test_denies_from_the_read_instant_not_the_process_clock(self) -> None:
+        """R1: a read taken after trial_end denies even when the process clock lags."""
+        now = datetime.now(tz=timezone.utc)
+        trial_end = now + timedelta(days=5)
+        entitlements = TenantEntitlements(
+            plan=_plan([FeatureEntity(FEATURE, enabled=True)]),
+            subscription=SubscriptionEntity(
+                id=uuid4(),
+                tenant_id=uuid4(),
+                plan_id=uuid4(),
+                status=SubscriptionStatus.TRIAL,
+                current_period_start=now - timedelta(days=9),
+                current_period_end=None,
+                trial_end=trial_end,
+            ),
+            evaluated_at=trial_end + timedelta(minutes=1),
         )
 
         assert is_feature_entitled(entitlements, FEATURE) is False

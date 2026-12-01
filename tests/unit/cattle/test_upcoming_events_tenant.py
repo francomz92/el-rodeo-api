@@ -89,6 +89,7 @@ class _EntitledReader:
                 current_period_start=now - timedelta(days=1),
                 current_period_end=now + timedelta(days=30),
             ),
+            evaluated_at=now,
         )
 
 
