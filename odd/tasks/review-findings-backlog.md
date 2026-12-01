@@ -19,11 +19,11 @@ deuda y no se corrige dentro de un feature ajeno.
 
 | ID | Lente | Severidad | Ubicación | Estado |
 | --- | --- | --- | --- | --- |
-| R1-dual-clock-eligibility | risk | SUGGESTION | `src/billing/infrastructure/persistence/repositories/subscriptions.py:136` | abierto |
-| R1-task-wrapper-failure-summary | risk | WARNING | `src/billing/infrastructure/workers/_reconcile_expired_subscriptions_task.py:35-39` | abierto |
-| R3-1 | reliability | WARNING | `src/billing/infrastructure/workers/_reconcile_expired_subscriptions_task.py:35-39` | abierto |
-| R3-2 | reliability | SUGGESTION | `tests/unit/billing/infrastructure/persistence/test_subscription_repository.py:291` | abierto |
-| R3-3 | reliability | SUGGESTION | `src/billing/domain/entities/subscriptions.py:45` | abierto |
+| R1-dual-clock-eligibility | risk | SUGGESTION | `src/billing/infrastructure/persistence/repositories/subscriptions.py:136` | resuelto `e6233cc` |
+| R1-task-wrapper-failure-summary | risk | WARNING | `src/billing/infrastructure/workers/_reconcile_expired_subscriptions_task.py:35-39` | resuelto `af4e12d` |
+| R3-1 | reliability | WARNING | `src/billing/infrastructure/workers/_reconcile_expired_subscriptions_task.py:35-39` | resuelto `af4e12d` |
+| R3-2 | reliability | SUGGESTION | `tests/unit/billing/infrastructure/persistence/test_subscription_repository.py:291` | resuelto `ec60896` |
+| R3-3 | reliability | SUGGESTION | `src/billing/domain/entities/subscriptions.py:45` | resuelto `5b02bec` |
 
 ### R1-dual-clock-eligibility
 
@@ -88,10 +88,10 @@ eso puede romper filas existentes; requiere contar primero cuántas filas están
 
 | ID | Specs | Tarea | Ruta | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S2 R3-3 | Decidir y fijar la regla de `TRIAL` sin fechas, con conteo previo de filas afectadas | pendiente | no |
-| T2 | S2 R1/R3-1 | Dejar de enmascarar el fallo del lote en el wrapper de Celery (decidir alcance: solo reconciliación o también trials) | pendiente | no |
-| T3 | S2 R3-2 | Pinchar el guard `current_period_end IS NOT NULL` en el test del SQL | pendiente | no |
-| T4 | S2 R1 | Unificar la fuente de tiempo de la elegibilidad entre lote y gate | pendiente | no |
+| T1 | S2 R3-3 | Decidir y fijar la regla de `TRIAL` sin fechas, con conteo previo de filas afectadas | hecho | `5b02bec` |
+| T2 | S2 R1/R3-1 | Dejar de enmascarar el fallo del lote en el wrapper de Celery (decidir alcance: solo reconciliación o también trials) | hecho | `af4e12d` |
+| T3 | S2 R3-2 | Pinchar el guard `current_period_end IS NOT NULL` en el test del SQL | hecho | `ec60896` |
+| T4 | S2 R1 | Unificar la fuente de tiempo de la elegibilidad entre lote y gate | hecho | `e6233cc` |
 
 ## Log
 
@@ -102,3 +102,22 @@ L1. Pedido del usuario, verbatim:
 
 L2. Origen: el acta de la revisión aprobada del hueco 1. Los cinco hallazgos venían marcados
 `disposition: informational`; ninguno abrió corrección ni reabre esa revisión.
+
+L3. Decisión de T1, verbatim del usuario: «Fail-closed: negar». Conteo previo: la base de
+desarrollo tiene 1 fila `TRIAL` y 0 sin `trial_end` ni `current_period_end`, así que la regla no
+rompe ninguna fila existente. El enum se persiste en minúsculas (`trial`), dato que el conteo
+descubrió al fallar la primera consulta.
+
+L4. Decisión de T2, verbatim: «Propagar en ambos wrappers». Alcance: `expire_trials_task` y
+`reconcile_expired_subscriptions_task`. El wrapper de facturación mensual queda fuera porque el
+hallazgo no lo cubre y tiene su propia semántica de cliente de pagos.
+
+L5. Decisión de T4, verbatim: «Reloj de la base en ambos». La lectura de entitlements captura
+`now()` en la misma consulta y el gate pasa ese instante a `is_expired`, que pasa a ser función
+pura de un tiempo de referencia explícito.
+
+L6. T3 se probó por mutación: eliminando el guard de la consulta el test falla en esa aserción
+exacta; restaurado, pasa. La aserción no es decorativa.
+
+L7. Verificación final del backlog: unit 1234 passed, integración 301 passed, arquitectura
+17 violaciones / 36 seams / 0 diagnósticos, ruff limpio.
