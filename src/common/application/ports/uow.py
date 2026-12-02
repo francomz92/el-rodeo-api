@@ -49,29 +49,29 @@ class IUoW(ABC):
 
     @abstractmethod
     def add_before_commit_hook(self, hook: Callable[[], None]) -> None:
-        """Register a hook to execute before db.commit(), in FIFO order.
+        """Registra un hook para ejecutar antes de db.commit(), en orden FIFO.
 
-        If any hook raises, the transaction is rolled back and the
-        exception propagates.
+        Si algún hook lanza una excepción, se revierte la transacción y la
+        excepción se propaga.
         """
         raise NotImplementedError
 
     @abstractmethod
     def add_outbox_event(self, event: DomainEvent) -> None:
-        """Queue *event* for transactional outbox persistence.
+        """Encola *event* para su persistencia en el outbox transaccional.
 
-        The event is flushed to the ``event_outbox`` table during
-        ``commit()`` and later consumed by a background forwarder.
+        El evento se vuelca en la tabla ``event_outbox`` durante ``commit()``
+        y luego lo consume un forwarder en segundo plano.
         """
         raise NotImplementedError
 
 
 class IUoWFactory(ABC):
-    """Factory that creates an IUoW with its own database session.
+    """Factory que crea una IUoW con su propia sesión de base de datos.
 
-    Use this when work needs its own session context — for example,
-    background tasks, workers, or any flow that runs outside the
-    FastAPI request lifecycle.
+    Se usa cuando el trabajo necesita su propio contexto de sesión; por
+    ejemplo, tareas en segundo plano, workers, o cualquier flujo que se
+    ejecute fuera del ciclo de vida del request de FastAPI.
 
     Usage::
 
@@ -84,5 +84,5 @@ class IUoWFactory(ABC):
 
     @abstractmethod
     def __call__(self) -> IUoW:
-        """Create a new IUoW with a fresh database session."""
+        """Crea una nueva IUoW con una sesión de base de datos nueva."""
         ...

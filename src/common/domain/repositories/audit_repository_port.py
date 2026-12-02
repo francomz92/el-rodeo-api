@@ -5,10 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 
 class IAuditRepository(ABC):
-    """Port for recording audit log entries.
+    """Puerto para registrar entradas del registro de auditoría.
 
-    Implementations queue entries in-memory and flush them in bulk
-    via a UoW before-commit hook, staying within the same transaction.
+    Las implementaciones encolan las entradas en memoria y las vuelcan en bloque
+    mediante un hook before-commit de la UoW, dentro de la misma transacción.
     """
 
     @abstractmethod
@@ -24,24 +24,24 @@ class IAuditRepository(ABC):
         metadata: dict | None = None,
         ip_address: str | None = None,
     ) -> None:
-        """Record an audit entry in the in-memory queue.
+        """Registra una entrada de auditoría en la cola en memoria.
 
-        Entry is not persisted until flush() is called (typically via
-        the UoW before_commit hook).
+        La entrada no se persiste hasta que se llama a flush() (normalmente
+        mediante el hook before_commit de la UoW).
         """
         ...
 
     @abstractmethod
     async def flush(self, connection: AsyncConnection) -> None:
-        """Persist all queued entries within the given transaction."""
+        """Persiste todas las entradas encoladas dentro de la transacción indicada."""
         ...
 
     @abstractmethod
     def clear(self) -> None:
-        """Drop queued entries without persisting (e.g. on rollback)."""
+        """Descarta las entradas encoladas sin persistirlas (por ejemplo, en un rollback)."""
         ...
 
     @abstractmethod
     def queue_length(self) -> int:
-        """Return the number of entries waiting to be flushed."""
+        """Devuelve el número de entradas que esperan ser volcadas."""
         ...

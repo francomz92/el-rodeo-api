@@ -1,7 +1,7 @@
-"""GDPR Export User Data Use Case.
+"""Use case de exportación de datos de usuario para GDPR.
 
-Collects all user data across bounded contexts for GDPR export.
-Returns a structured dictionary suitable for JSON serialization.
+Recopila todos los datos del usuario a través de los contextos delimitados para la
+exportación GDPR. Devuelve un diccionario estructurado apto para serialización JSON.
 """
 
 from __future__ import annotations
@@ -26,20 +26,20 @@ from src.market.domain.repositories.gdpr_data_repository_port import (
 
 
 class GDPRExportUserDataCase:
-    """Use case for collecting all data associated with a user.
+    """Use case para recopilar todos los datos asociados a un usuario.
 
-    Follows the project pattern: receives IUoW in the constructor,
-    obtains repositories via uow.get_repository(). All reads run against
-    the same Unit of Work session and never commit.
+    Sigue el patrón del proyecto: recibe IUoW en el constructor, obtiene los
+    repositories mediante uow.get_repository(). Todas las lecturas se ejecutan
+    contra la misma sesión de la Unit of Work y nunca hacen commit.
     """
 
     def __init__(self, uow: IUoW) -> None:
         self.uow = uow
 
     async def execute(self, user_id: UUID) -> dict | None:
-        """Collect all data for the given user.
+        """Recopila todos los datos del usuario indicado.
 
-        Returns None when the user profile is not found.
+        Devuelve None cuando no se encuentra el perfil del usuario.
         """
         async with self.uow as uow:
             user = await uow.get_repository(IUserRepository).get_by_id(user_id)

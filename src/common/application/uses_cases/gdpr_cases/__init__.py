@@ -1,1 +1,1 @@
-"""GDPR use cases."""
+"""Use cases de GDPR."""

@@ -2,12 +2,12 @@ from typing import Protocol
 
 
 class SecretCipher(Protocol):
-    """Application boundary for encrypting and decrypting webhook secrets."""
+    """Límite de la capa de aplicación para cifrar y descifrar secretos de webhook."""
 
     def encrypt_secret(self, secret: str) -> str:
-        """Encrypt a plaintext secret for persistence."""
+        """Cifra un secreto en texto plano para su persistencia."""
         ...
 
     def decrypt_secret(self, encrypted: str) -> str:
-        """Decrypt a persisted secret for application use."""
+        """Descifra un secreto persistido para su uso en la aplicación."""
         ...

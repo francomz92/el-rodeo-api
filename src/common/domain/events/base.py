@@ -1,8 +1,8 @@
-"""DomainEvent base dataclass.
+"""Dataclass base DomainEvent.
 
-All domain events inherit from this frozen dataclass, which provides
-common fields: event_id (auto-generated UUID), aggregate_id,
-event_type, timestamp (UTC now), and metadata (optional dict).
+Todos los eventos de dominio heredan de este dataclass congelado, que aporta
+campos comunes: event_id (UUID autogenerado), aggregate_id, event_type,
+timestamp (UTC actual) y metadata (dict opcional).
 """
 
 from dataclasses import dataclass, field
@@ -15,14 +15,14 @@ from src.common.utils.date_utils import get_current_datetime
 
 @dataclass(frozen=True)
 class DomainEvent:
-    """Base class for all domain events.
+    """Clase base para todos los eventos de dominio.
 
-    Attributes:
-        event_id:    Auto-generated UUID (unique per event instance).
-        aggregate_id: UUID of the aggregate that produced the event.
-        event_type:  String discriminator (e.g. ``"animal.created"``).
-        timestamp:   UTC datetime set at creation time.
-        metadata:    Optional key/value bag (defaults to empty dict).
+    Atributos:
+        event_id:    UUID autogenerado (único por instancia de evento).
+        aggregate_id: UUID del agregado que produjo el evento.
+        event_type:  Discriminador de tipo cadena (por ejemplo ``"animal.created"``).
+        timestamp:   Fecha y hora UTC asignada en el momento de la creación.
+        metadata:    Bolsa opcional de clave/valor (por defecto, un dict vacío).
     """
 
     event_id: UUID = field(default_factory=uuid4)

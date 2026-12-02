@@ -1,4 +1,4 @@
-"""Application service for tenant-scoped WebhookSubscription management."""
+"""Servicio de aplicación para la gestión de WebhookSubscription por tenant."""
 
 from __future__ import annotations
 
@@ -18,14 +18,14 @@ from src.common.domain.repositories.webhook_subscription_repository_port import 
 
 
 class WebhookSubscriptionService:
-    """Application service for webhook subscription CRUD operations.
+    """Servicio de aplicación para las operaciones CRUD de suscripciones de webhook.
 
-    Delegates data access to ``IWebhookSubscriptionRepository`` through
-    the Unit of Work, keeping the service focused on orchestration and
-    business rules (secret generation, tenant ownership, 404 handling).
+    Delega el acceso a datos en ``IWebhookSubscriptionRepository`` a través de la
+    Unit of Work, manteniendo el servicio enfocado en la orquestación y en las
+    reglas de negocio (generación de secretos, pertenencia por tenant, manejo de 404).
 
-    Secrets are encrypted at rest via the injected ``SecretCipher`` before storage
-    and decrypted on read.
+    Los secretos se cifran en reposo mediante el ``SecretCipher`` inyectado antes de
+    almacenarse, y se descifran en la lectura.
     """
 
     def __init__(self, uow: IUoW, secret_cipher: SecretCipher) -> None:
@@ -46,8 +46,8 @@ class WebhookSubscriptionService:
         )
         created = await self._repo.create(sub)
         await self._uow.commit()
-        # The repository returned a detached domain dataclass, so plaintext
-        # response data cannot be written back through ORM dirty tracking.
+        # El repository devolvió un dataclass de dominio desacoplado, así que los datos
+        # de response en texto plano no pueden reescribirse mediante el dirty tracking del ORM.
         created.secret = plain_secret
         return created
 
@@ -55,10 +55,10 @@ class WebhookSubscriptionService:
         return await self._repo.list_by_tenant(tenant_id)
 
     async def _verify_ownership(self, subscription_id: UUID, tenant_id: UUID) -> WebhookSubscriptionEntity:
-        """Check ownership without decrypting the secret.
+        """Verifica la pertenencia sin descifrar el secreto.
 
-        Raises ``NotFoundError`` when the subscription does not exist or
-        belongs to a different tenant.
+        Lanza ``NotFoundError`` cuando la suscripción no existe o pertenece a
+        otro tenant.
         """
         sub = await self._repo.get_by_id(subscription_id)
         if sub is None or sub.tenant_id != tenant_id:
@@ -67,7 +67,7 @@ class WebhookSubscriptionService:
 
     async def get_by_id_for_tenant(self, subscription_id: UUID, tenant_id: UUID) -> WebhookSubscriptionEntity:
         sub = await self._verify_ownership(subscription_id, tenant_id)
-        # Return plaintext to the API without altering persisted encrypted data.
+        # Se devuelve el texto plano a la API sin alterar los datos cifrados persistidos.
         if sub.secret:
             sub.secret = self._secret_cipher.decrypt_secret(sub.secret)
         return sub

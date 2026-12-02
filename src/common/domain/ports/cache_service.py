@@ -1,7 +1,8 @@
-"""Cache service port (interface).
+"""Puerto del servicio de cache (interfaz).
 
-Defines the contract for cache-aside caching used by domain use cases.
-Implementations handle serialization, TTL, and backend-specific concerns.
+Define el contrato del patrón cache-aside usado por los casos de uso de dominio.
+Las implementaciones se encargan de la serialización, el TTL y los detalles
+específicos de cada backend.
 """
 
 from abc import ABC, abstractmethod
@@ -10,15 +11,15 @@ from typing import Any
 
 
 class ICacheService(ABC):
-    """Port for a cache-aside cache service.
+    """Puerto para un servicio de cache con patrón cache-aside.
 
-    Provides typed get/set/delete operations with configurable TTL per key
-    and a get_or_set convenience that caches on cache miss via a factory.
+    Ofrece operaciones tipadas get/set/delete con TTL configurable por clave
+    y la utilidad get_or_set, que cachea ante un fallo de cache usando una factory.
     """
 
     @abstractmethod
     async def get(self, key: str) -> Any | None:
-        """Return deserialized value for *key*, or None if missing / expired."""
+        """Devuelve el valor deserializado de *key*, o None si no existe o expiró."""
         ...
 
     @abstractmethod
@@ -29,20 +30,20 @@ class ICacheService(ABC):
         ttl: int | None = None,
         domain: str | None = None,
     ) -> None:
-        """Store *value* under *key* with optional *ttl* (seconds).
+        """Almacena *value* bajo *key* con un *ttl* opcional (en segundos).
 
-        When *domain* is provided, the domain-specific default TTL is used
-        unless *ttl* is explicitly given.  The effective TTL is:
+        Cuando se indica *domain*, se usa el TTL por defecto específico de ese
+        dominio salvo que *ttl* se pase de forma explícita. El TTL efectivo es:
 
-            ttl  if *ttl* is not None
-            domain_ttl  if *domain* is configured and *ttl* is None
-            default_ttl  otherwise
+            ttl  si *ttl* no es None
+            domain_ttl  si *domain* está configurado y *ttl* es None
+            default_ttl  en caso contrario
         """
         ...
 
     @abstractmethod
     async def delete(self, key: str) -> None:
-        """Remove the entry at *key*, if it exists (no-op otherwise)."""
+        """Elimina la entrada de *key* si existe (en caso contrario, no hace nada)."""
         ...
 
     @abstractmethod
@@ -52,21 +53,21 @@ class ICacheService(ABC):
         ttl: int,
         factory: Callable[[], Awaitable[Any]],
     ) -> Any:
-        """Return cached value for *key*, or call *factory*, cache, and return.
+        """Devuelve el valor cacheado de *key*, o llama a *factory*, cachea y devuelve.
 
-        This is the classic cache-aside / read-through pattern:
-        1. Try ``get(key)``.
-        2. If cache hit → return value.
-        3. If cache miss → call ``factory()``, ``set(key, result, ttl)``, return result.
+        Es el patrón clásico cache-aside / read-through:
+        1. Se intenta ``get(key)``.
+        2. Si hay acierto de cache → se devuelve el valor.
+        3. Si hay fallo de cache → se llama a ``factory()``, se hace ``set(key, result, ttl)`` y se devuelve el resultado.
         """
         ...
 
     @abstractmethod
     async def invalidate_pattern(self, pattern: str) -> None:
-        """Remove all keys matching Redis-style glob *pattern* (e.g. ``"user:*"``).
+        """Elimina todas las claves que coinciden con el glob estilo Redis *pattern* (por ejemplo ``"user:*"``).
 
-        Uses SCAN internally so it does not block the Redis event loop.
-        Implementations SHOULD prefix the pattern with the application key
-        namespace.
+        Usa SCAN internamente para no bloquear el event loop de Redis.
+        Las implementaciones DEBERÍAN prefijar el patrón con el namespace de claves
+        de la aplicación.
         """
         ...

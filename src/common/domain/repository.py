@@ -2,6 +2,6 @@ from abc import ABC
 
 
 class IRepository(ABC):
-    """Used for store the repositories list for UoW"""
+    """Se usa para almacenar la lista de repositories de la UoW."""
 
     pass

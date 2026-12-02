@@ -1,4 +1,4 @@
-"""Repository port for common-owned audit log export reads."""
+"""Puerto de repository para las lecturas de exportación del registro de auditoría propio de common."""
 
 from __future__ import annotations
 
@@ -9,16 +9,16 @@ from src.common.domain.repository import IRepository
 
 
 class IAuditLogQueryRepository(IRepository):
-    """Audit-log read access for GDPR export.
+    """Acceso de lectura al registro de auditoría para la exportación GDPR.
 
-    Implementations operate inside the caller's Unit of Work transaction
-    boundary and never commit.
+    Las implementaciones operan dentro del límite transaccional de la Unit of
+    Work del llamador y nunca hacen commit.
     """
 
     @abstractmethod
     async def fetch_audit_log(self, user_id: UUID) -> list[dict]:
-        """Return all-column ``AuditLog`` mappings for the user.
+        """Devuelve los mapeos de ``AuditLog`` con todas las columnas para el usuario.
 
-        Newest entries first, limited to the 100 most recent rows.
+        Primero las entradas más nuevas, limitado a las 100 filas más recientes.
         """
         raise NotImplementedError

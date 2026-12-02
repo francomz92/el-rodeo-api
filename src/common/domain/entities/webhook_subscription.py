@@ -1,4 +1,4 @@
-"""Domain types for webhook subscriptions."""
+"""Tipos de dominio para las suscripciones de webhook."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -7,7 +7,7 @@ from uuid import UUID
 
 @dataclass
 class WebhookSubscriptionEntity:
-    """Webhook subscription data returned by the repository boundary."""
+    """Datos de una suscripción de webhook devueltos por el límite del repository."""
 
     id: UUID
     tenant_id: UUID
@@ -22,7 +22,7 @@ class WebhookSubscriptionEntity:
 
 @dataclass(frozen=True)
 class WebhookSubscriptionCreateData:
-    """Encrypted webhook subscription data required before insertion."""
+    """Datos cifrados de una suscripción de webhook requeridos antes de la inserción."""
 
     tenant_id: UUID
     url: str

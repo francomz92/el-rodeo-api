@@ -7,11 +7,11 @@ from src.common.utils.date_utils import get_current_datetime
 
 @dataclass(frozen=True)
 class AuditLogEntry:
-    """Immutable audit log entry representing a single CUD operation.
+    """Entrada inmutable del registro de auditoría que representa una única operación CUD.
 
-    Created before the DB commit, persisted in the same transaction via
-    the AuditRepository queue+flush mechanism. Fields map 1:1 to the
-    audit_log table columns.
+    Se crea antes del commit en la base de datos y se persiste en la misma
+    transacción mediante el mecanismo de cola y flush de AuditRepository. Los
+    campos se corresponden 1:1 con las columnas de la tabla audit_log.
     """
 
     id: UUID

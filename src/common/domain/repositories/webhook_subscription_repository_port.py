@@ -1,4 +1,4 @@
-"""Repository port for WebhookSubscription persistence."""
+"""Puerto de repository para la persistencia de WebhookSubscription."""
 
 from __future__ import annotations
 
@@ -13,21 +13,21 @@ from src.common.domain.repository import IRepository
 
 
 class IWebhookSubscriptionRepository(IRepository):
-    """Interface for webhook subscription data access."""
+    """Interfaz de acceso a los datos de las suscripciones de webhook."""
 
     @abstractmethod
     async def create(self, sub: WebhookSubscriptionCreateData) -> WebhookSubscriptionEntity:
-        """Persist a new webhook subscription and return its domain entity."""
+        """Persiste una nueva suscripción de webhook y devuelve su entidad de dominio."""
         raise NotImplementedError
 
     @abstractmethod
     async def get_by_id(self, id: UUID) -> WebhookSubscriptionEntity | None:
-        """Retrieve a subscription by its ID, or None."""
+        """Recupera una suscripción por su ID, o None."""
         raise NotImplementedError
 
     @abstractmethod
     async def list_by_tenant(self, tenant_id: UUID) -> list[WebhookSubscriptionEntity]:
-        """List all subscriptions for a tenant, ordered by creation date."""
+        """Lista todas las suscripciones de un tenant, ordenadas por fecha de creación."""
         raise NotImplementedError
 
     @abstractmethod
@@ -39,20 +39,20 @@ class IWebhookSubscriptionRepository(IRepository):
         is_active: bool | None = None,
         failure_count: int | None = None,
     ) -> WebhookSubscriptionEntity:
-        """Partially update a subscription and return the updated entity."""
+        """Actualiza parcialmente una suscripción y devuelve la entidad actualizada."""
         raise NotImplementedError
 
     @abstractmethod
     async def delete(self, id: UUID) -> None:
-        """Delete a subscription by its ID."""
+        """Elimina una suscripción por su ID."""
         raise NotImplementedError
 
     @abstractmethod
     async def list_all_active(self) -> list[WebhookSubscriptionEntity]:
-        """Return all active subscriptions across all tenants (admin query).
+        """Devuelve todas las suscripciones activas de todos los tenants (consulta de administración).
 
-        Used by the outbox forwarder task to match pending events against
-        active subscribers.  This is a cross-tenant query that bypasses
-        the tenant filter.
+        La usa la tarea del forwarder de outbox para comparar los eventos
+        pendientes con los suscriptores activos. Es una consulta entre tenants
+        que omite el filtro de tenant.
         """
         raise NotImplementedError

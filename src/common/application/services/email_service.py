@@ -11,5 +11,5 @@ class EmailService:
         subject: str,
         body: str,
     ) -> None:
-        #! Implement email notification logic
+        #! Implementar la lógica de notificación por correo electrónico
         self.email_client.send_email(to, subject, body)

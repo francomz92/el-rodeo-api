@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 
 class IEmailClient(ABC):
-    """Transport-level seam for delivering one email message."""
+    """Abstracción a nivel de transporte para entregar un mensaje de correo electrónico."""
 
     @abstractmethod
     def send_email(self, to: list[str], subject: str, body: str) -> None:

@@ -1,8 +1,8 @@
-"""Event bus port (interface).
+"""Puerto del event bus (interfaz).
 
-Defines the contract for event dispatch used by domain use cases.
-Implementations handle handler registration and dispatch, supporting both
-sync and async handlers.
+Define el contrato del despacho de eventos usado por los casos de uso de dominio.
+Las implementaciones se encargan del registro y del despacho de handlers, y admiten
+handlers tanto sincrónicos como asincrónicos.
 """
 
 from abc import ABC, abstractmethod
@@ -10,15 +10,15 @@ from collections.abc import Awaitable, Callable
 
 from src.common.domain.events.base import DomainEvent
 
-# A handler can be sync (returns None) or async (returns Awaitable).
+# Un handler puede ser sincrónico (devuelve None) o asincrónico (devuelve Awaitable).
 Handler = Callable[[DomainEvent], Awaitable[None] | None]
 
 
 class IEventBus(ABC):
-    """Port for an event bus.
+    """Puerto para un event bus.
 
-    Provides ``register()`` to attach handlers to event types and
-    ``dispatch()`` to notify all handlers for a given event.
+    Proporciona ``register()`` para asociar handlers a tipos de evento y
+    ``dispatch()`` para notificar a todos los handlers de un evento dado.
     """
 
     @abstractmethod
@@ -27,19 +27,18 @@ class IEventBus(ABC):
         event_type: str,
         handler: Handler,
     ) -> None:
-        """Register *handler* to be called when *event_type* is dispatched.
+        """Registra *handler* para que se llame cuando se despache *event_type*.
 
-        Multiple handlers can be registered for the same event type.
-        They are invoked in registration order.
+        Se pueden registrar varios handlers para el mismo tipo de evento.
+        Se invocan en el orden de registro.
         """
         ...
 
     @abstractmethod
     async def dispatch(self, event: DomainEvent) -> None:
-        """Dispatch *event* to all registered handlers for its event type.
+        """Despacha *event* a todos los handlers registrados para su tipo de evento.
 
-        Exceptions raised by individual handlers MUST NOT prevent other
-        handlers from executing.  If no handlers are registered, this is
-        a no-op.
+        Las excepciones lanzadas por un handler individual NO DEBEN impedir la
+        ejecución de los demás handlers. Si no hay handlers registrados, no hace nada.
         """
         ...
