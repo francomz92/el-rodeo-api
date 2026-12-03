@@ -24,19 +24,19 @@ class ChangePasswordCase:
         new_password: str,
         confirmed_password: str,
     ) -> None:
-        """Change a user's password and revoke all their refresh tokens.
+        """Cambia la contraseña de un usuario y revoca todos sus refresh tokens.
 
-        The authenticated user is resolved by the auth dependency and
-        passed in directly — no token parameter required.
+        El usuario autenticado se resuelve en la dependencia de auth y
+        se pasa directamente — no se requiere un parámetro token.
 
-        Args:
-            user: The authenticated user entity.
-            password: The user's current password.
-            new_password: The new password to set.
-            confirmed_password: New password confirmation.
+        Argumentos:
+            user: La entidad del usuario autenticado.
+            password: La contraseña actual del usuario.
+            new_password: La nueva contraseña a establecer.
+            confirmed_password: Confirmación de la nueva contraseña.
 
-        Raises:
-            UnauthorizedError: If the current password is invalid.
+        Lanza:
+            UnauthorizedError: Si la contraseña actual no es válida.
         """
         async with self.uow as uow:
             repository = uow.get_repository(IUserRepository)
@@ -52,7 +52,7 @@ class ChangePasswordCase:
                 repository=repository,
             )
 
-            # Revoke all refresh tokens for security (forces re-login)
+            # Revoca todos los refresh tokens por seguridad (fuerza un nuevo login)
             refresh_repo = uow.get_repository(IRefreshTokenRepository)
             await refresh_repo.revoke_all_user_tokens(user.id)
             await uow.commit()

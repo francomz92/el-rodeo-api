@@ -1,4 +1,4 @@
-"""Pydantic schemas for role management HTTP input."""
+"""Esquemas Pydantic para la entrada HTTP de la gestión de roles."""
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -6,7 +6,7 @@ from src.auth.domain.entities._user_role import UserRole
 
 
 class InviteSchema(BaseModel):
-    """Request body for POST /auth/invite."""
+    """Cuerpo del request para POST /auth/invite."""
 
     name: str = Field(..., max_length=50)
     dni: str = Field(..., max_length=10)
@@ -16,14 +16,14 @@ class InviteSchema(BaseModel):
     @field_validator("role")
     @classmethod
     def reject_owner_and_super_admin(cls, role: UserRole) -> UserRole:
-        """Reject OWNER and SUPER_ADMIN — cannot be assigned via invite."""
+        """Rechaza OWNER y SUPER_ADMIN: no pueden asignarse mediante una invitación."""
         if role in (UserRole.OWNER, UserRole.SUPER_ADMIN):
             raise ValueError("No se puede invitar con rol OWNER o SUPER_ADMIN")
         return role
 
 
 class UpdateRoleSchema(BaseModel):
-    """Request body for PUT /users/{id}/role."""
+    """Cuerpo del request para PUT /users/{id}/role."""
 
     role: UserRole = Field(
         ...,
@@ -33,7 +33,7 @@ class UpdateRoleSchema(BaseModel):
     @field_validator("role")
     @classmethod
     def reject_super_admin(cls, role: UserRole) -> UserRole:
-        """Reject SUPER_ADMIN — cannot be assigned via the public API."""
+        """Rechaza SUPER_ADMIN: no puede asignarse a través de la API pública."""
         if role == UserRole.SUPER_ADMIN:
             raise ValueError("SUPER_ADMIN no puede asignarse a través de la API pública")
         return role

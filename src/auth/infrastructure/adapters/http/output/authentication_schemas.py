@@ -7,7 +7,7 @@ class LoginResponseSchema(BaseModel):
 
 
 class WsTokenResponse(BaseModel):
-    """Response schema for the WS token endpoint."""
+    """Esquema de response para el endpoint del token WS."""
 
     ws_token: str
 

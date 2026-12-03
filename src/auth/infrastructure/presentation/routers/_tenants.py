@@ -1,4 +1,4 @@
-"""Tenant router — tenant creation, invitations, and tenant lookup."""
+"""Router de tenant — creación de tenants, invitaciones y consulta del tenant."""
 
 from fastapi import APIRouter, Request, status
 
@@ -58,9 +58,9 @@ async def register_user(
     description="ADMIN or higher. Creates a user with role ≤ inviter's rank in the inviter's tenant.",
     response_model=UserSchema,
     responses={409: {}},
-    # S1/S8 (odd/tasks/quota-enforcement.md): an invitation adds an active user,
-    # so it counts against the plan's ``users`` quota. Role first, then the
-    # quota gate; there is no feature key for user management to gate here.
+    # S1/S8 (odd/tasks/quota-enforcement.md): una invitación agrega un usuario activo,
+    # por lo que cuenta contra la cuota de ``users`` del plan. Primero el rol y luego el
+    # gate de cuota; aquí no hay ninguna feature key de gestión de usuarios que evaluar.
     dependencies=[require_role(UserRole.ADMIN), require_quota("users")],
 )
 @rate_limit("5/minute")
@@ -90,5 +90,5 @@ async def get_my_tenant(
     current_user: GetCurrentUser,
     get_tenant_case: GetTenantCaseDep,
 ):
-    """Return the authenticated user's tenant info."""
+    """Devuelve la información del tenant del usuario autenticado."""
     return await get_tenant_case.execute(current_user.tenant_id)

@@ -6,18 +6,18 @@ from src.common.domain.repository import IRepository
 
 
 class ITenantPlanReader(IRepository):
-    """Read-only view of the tenant's current plan.
+    """Vista de solo lectura del plan actual del tenant.
 
-    The billing subscription is the single source of truth for which
-    plan a tenant is on; the tenant row's ``plan_id`` column is not
-    maintained. Auth consumes this port instead of querying billing
-    tables directly.
+    La suscripción de billing es la única fuente de verdad sobre el plan
+    que tiene un tenant; la columna ``plan_id`` de la fila del tenant no
+    se mantiene. Auth consume este puerto en lugar de consultar las
+    tablas de billing directamente.
     """
 
     @abstractmethod
     async def get_current_plan_for_tenant(self, tenant_id: UUID) -> PlanEntity | None:
-        """Resolve the plan behind the tenant's current subscription.
+        """Resuelve el plan detrás de la suscripción actual del tenant.
 
-        Returns None when the tenant has no subscription row yet.
+        Devuelve None cuando el tenant todavía no tiene una fila de suscripción.
         """
         raise NotImplementedError

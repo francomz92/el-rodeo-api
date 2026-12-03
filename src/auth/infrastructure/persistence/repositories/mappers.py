@@ -1,6 +1,6 @@
-"""Mapper functions for UserRepository.
+"""Funciones de mapeo para UserRepository.
 
-Extracted from user_repository.py to reduce file size (task 3.4 of
+Se extrajeron de user_repository.py para reducir el tamaño del archivo (tarea 3.4 de
 modularizacion-estructura).
 """
 
@@ -14,7 +14,7 @@ from src.auth.domain.entities._user_role import UserRole
 
 
 def build_user(user_db: RowMapping) -> UserEntity:
-    """Build a UserEntity from a SQLAlchemy RowMapping."""
+    """Construye un UserEntity a partir de un RowMapping de SQLAlchemy."""
     return UserEntity(
         id=user_db["id"],
         name=user_db["name"],
@@ -29,7 +29,7 @@ def build_user(user_db: RowMapping) -> UserEntity:
 
 
 def json_safe(value: object) -> object:
-    """Convert non-JSON-serializable values to strings."""
+    """Convierte en cadenas los valores que no son serializables a JSON."""
     if isinstance(value, (UUID, datetime)):
         return str(value)
     return value

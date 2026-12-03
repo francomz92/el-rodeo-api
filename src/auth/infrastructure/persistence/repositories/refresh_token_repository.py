@@ -17,15 +17,15 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, AuditableRepositoryMixin):
-    # Required by TenantAwareRepository ABC. This repository never calls _filter_tenant:
-    # the identity layer is deliberately not tenant-scoped (login/register search users
-    # across tenants before any tenant context exists)..
+    # Requerido por el ABC TenantAwareRepository. Este repository nunca llama a _filter_tenant:
+    # la capa de identidad deliberadamente no está acotada por tenant (login/register buscan usuarios
+    # entre tenants antes de que exista cualquier contexto de tenant)..
     @property
     def _model(self) -> type:
         return RefreshToken
 
     async def save(self, token: RefreshTokenEntity) -> None:
-        """Persist a new refresh token."""
+        """Persiste un nuevo refresh token."""
         stmt = insert(RefreshToken).values(
             id=token.id,
             user_id=token.user_id,
@@ -45,7 +45,7 @@ class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, Aud
         )
 
     async def find_by_id(self, token_id: UUID) -> RefreshTokenEntity | None:
-        """Look up a token by its primary key."""
+        """Busca un token por su clave primaria."""
         stmt = select(
             RefreshToken.id,
             RefreshToken.user_id,
@@ -60,7 +60,7 @@ class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, Aud
         return self._build_entity(row) if row else None
 
     async def find_by_token_hash(self, token_hash: str) -> RefreshTokenEntity | None:
-        """Look up a token by its bcrypt hash."""
+        """Busca un token por su hash bcrypt."""
         stmt = select(
             RefreshToken.id,
             RefreshToken.user_id,
@@ -75,7 +75,7 @@ class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, Aud
         return self._build_entity(row) if row else None
 
     async def find_by_family(self, family_id: UUID) -> list[RefreshTokenEntity]:
-        """Return all tokens in a family (active + revoked)."""
+        """Devuelve todos los tokens de una familia (activos y revocados)."""
         stmt = select(
             RefreshToken.id,
             RefreshToken.user_id,
@@ -90,9 +90,9 @@ class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, Aud
         return [self._build_entity(row) for row in rows]
 
     async def revoke_token(self, token: RefreshTokenEntity) -> None:
-        """Revoke a single token by setting its revoked_at timestamp."""
+        """Revoca un único token estableciendo su marca de tiempo revoked_at."""
 
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_values = vars(token)
         stmt = (
             update(RefreshToken)
@@ -106,8 +106,8 @@ class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, Aud
         self._audit_update("refresh_token", token.id, old_values, {"revoked_at": "now"})
 
     async def revoke_family(self, family_id: UUID) -> None:
-        """Revoke every token in a family (reuse detection scenario)."""
-        # Capture old values before update
+        """Revoca todos los tokens de una familia (escenario de detección de reutilización)."""
+        # Captura los valores anteriores antes de la actualización
         old_rows = await self.db.execute(
             select(RefreshToken.__table__)
             .where(
@@ -136,8 +136,8 @@ class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, Aud
             )
 
     async def revoke_all_user_tokens(self, user_id: UUID) -> None:
-        """Revoke every active refresh token belonging to a user."""
-        # Capture old values before update
+        """Revoca todos los refresh tokens activos de un usuario."""
+        # Captura los valores anteriores antes de la actualización
         old_rows = await self.db.execute(
             select(RefreshToken.__table__)
             .where(
@@ -167,10 +167,10 @@ class RefreshTokenRepository(IRefreshTokenRepository, TenantAwareRepository, Aud
 
     @staticmethod
     def _build_entity(row: RowMapping) -> RefreshTokenEntity:
-        """Convert a DB row into a domain entity.
+        """Convierte una fila de la DB en una entidad de dominio.
 
-        The database uses revoked_at (datetime | None) while the domain
-        uses is_revoked (bool). A non-NULL revoked_at means revoked.
+        La base de datos usa revoked_at (datetime | None), mientras que el dominio
+        usa is_revoked (bool). Un revoked_at distinto de NULL significa revocado.
         """
         return RefreshTokenEntity(
             id=row["id"],

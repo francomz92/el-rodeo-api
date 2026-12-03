@@ -1,11 +1,11 @@
-"""Use case for updating a user's role.
+"""Use case para actualizar el rol de un usuario.
 
-Orchestrates:
-1. Loading the target user via the repository
-2. Cross-tenant isolation check
-3. Business rule validation via UpdateUserRoleService
-4. Persisting the role change
-5. Returning the updated user
+Orquesta:
+1. La carga del usuario objetivo mediante el repository
+2. La verificación de aislamiento cross-tenant
+3. La validación de reglas de negocio mediante UpdateUserRoleService
+4. La persistencia del cambio de rol
+5. El retorno del usuario actualizado
 """
 
 from uuid import UUID
@@ -19,13 +19,13 @@ from src.common.domain.exceptions import NotFoundError, NotPermissionError
 
 
 class UpdateUserRoleCase:
-    """Updates a user's role with full validation.
+    """Actualiza el rol de un usuario con validación completa.
 
-    Validates:
-    - Actor has OWNER role
-    - Actor is not changing their own role (self-escalation prevention)
-    - Last OWNER protection (cannot demote the last OWNER in a tenant)
-    - Cross-tenant isolation (actor and target must be in same tenant)
+    Valida:
+    - El actor tiene rol OWNER
+    - El actor no cambia su propio rol (prevención de auto-escalada)
+    - Protección del último OWNER (no se puede degradar al último OWNER de un tenant)
+    - Aislamiento cross-tenant (actor y objetivo deben estar en el mismo tenant)
     """
 
     def __init__(
@@ -42,19 +42,19 @@ class UpdateUserRoleCase:
         target_user_id: UUID,
         new_role: UserRole,
     ) -> UserEntity:
-        """Execute the role update.
+        """Ejecuta la actualización de rol.
 
-        Args:
-            actor: The user performing the role change (must be OWNER).
-            target_user_id: UUID of the user whose role is being changed.
-            new_role: The role to assign to the target user.
+        Argumentos:
+            actor: El usuario que realiza el cambio de rol (debe ser OWNER).
+            target_user_id: UUID del usuario cuyo rol se está cambiando.
+            new_role: El rol a asignar al usuario objetivo.
 
-        Returns:
-            The updated UserEntity with the new role.
+        Devuelve:
+            La UserEntity actualizada con el nuevo rol.
 
-        Raises:
-            NotFoundError: If the target user is not found.
-            NotPermissionError: If any business rule prevents the change.
+        Lanza:
+            NotFoundError: Si el usuario objetivo no existe.
+            NotPermissionError: Si alguna regla de negocio impide el cambio.
         """
         async with self.uow as uow:
             repo = uow.get_repository(IUserRepository)
@@ -65,7 +65,7 @@ class UpdateUserRoleCase:
                     f"Usuario con ID '{target_user_id}' no encontrado",
                 )
 
-            # Cross-tenant isolation: actor and target must be in same tenant
+            # Aislamiento cross-tenant: actor y objetivo deben estar en el mismo tenant
             if not actor.tenant_id or not target.tenant_id:
                 raise NotPermissionError(
                     "No tienes permisos para modificar usuarios de otro tenant",
@@ -75,12 +75,12 @@ class UpdateUserRoleCase:
                     "No tienes permisos para modificar usuarios de otro tenant",
                 )
 
-            # Count owners for last-OWNER protection check
+            # Cuenta los owners para la verificación de protección del último OWNER
             if actor.tenant_id is None:
                 raise NotFoundError("Tenant no encontrado")
             owners_count = await repo.count_owners_by_tenant(actor.tenant_id)
 
-            # Validate business rules via domain service
+            # Valida las reglas de negocio mediante el domain service
             await self.service.can_update_role(
                 actor=actor,
                 target=target,
@@ -88,11 +88,11 @@ class UpdateUserRoleCase:
                 owners_in_tenant=owners_count,
             )
 
-            # Persist the role change
+            # Persiste el cambio de rol
             await repo.update_role(target_user_id, new_role)
             await uow.commit()
 
-            # Return the updated user
+            # Devuelve el usuario actualizado
             updated = await repo.get_by_id(target_user_id)
             if updated is None:
                 msg = f"Usuario con ID '{target_user_id}' no encontrado después de actualizar"

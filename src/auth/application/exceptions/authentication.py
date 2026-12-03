@@ -2,7 +2,7 @@ from src.common.domain.exceptions import DomainError
 
 
 class InvalidCredentialError(DomainError):
-    "For authentication errors (401)"
+    "Para errores de autenticación (401)"
 
     error_code = "invalid_credentials_error"
 

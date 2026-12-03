@@ -35,9 +35,9 @@ def _get_oauth_token(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(oauth2_scheme)],
 ) -> HTTPAuthorizationCredentials | None:
-    """Extract the OAuth2 token from the Authorization header.
-    Returns:
-        HTTPAuthorizationCredentials: The extracted credentials.
+    """Extrae el token OAuth2 del header Authorization.
+    Devuelve:
+        HTTPAuthorizationCredentials: Las credenciales extraídas.
     """
     if request.headers.get("x-requested-with") != "XMLHttpRequest":
         return credentials
@@ -55,11 +55,11 @@ def _get_oauth_token(
 async def _get_refresh_token(
     request: Request,
 ) -> str | None:
-    """Extract the refresh token from the request.
+    """Extrae el refresh token del request.
 
-    Non-XHR clients send it in the JSON body; XHR clients carry it in the
-    ``refresh_token`` cookie. A missing, empty, or malformed body resolves
-    to an empty token instead of raising an unhandled error.
+    Los clientes que no son XHR lo envían en el cuerpo JSON; los clientes XHR lo llevan en la
+    cookie ``refresh_token``. Un cuerpo ausente, vacío o malformado se resuelve
+    como un token vacío en lugar de lanzar un error no controlado.
     """
     if request.headers.get("x-requested-with") != "XMLHttpRequest":
         try:
@@ -91,11 +91,11 @@ async def _get_current_tenant(
     auth_service: "GetAuthService",
     token: "GetOauthToken",
 ) -> TenantEntity:  # type: ignore[reportInvalidTypeForm]
-    """Resolve the current tenant from the JWT payload.
+    """Resuelve el tenant actual a partir del payload del JWT.
 
-    Reads tenant_id from the access token, loads the TenantEntity via
-    the tenant repository, and returns it. Raises UnauthorizedError if
-    the token is missing or has no tenant_id.
+    Lee tenant_id del access token, carga la TenantEntity mediante
+    el repository de tenants y la devuelve. Lanza UnauthorizedError si
+    el token falta o no tiene tenant_id.
     """
     if not token:
         raise UnauthorizedError("No autorizado para realizar esta acción.")
@@ -114,13 +114,13 @@ async def _get_current_tenant(
 
 
 def require_role(min_role: UserRole):
-    """Create a FastAPI Depends guard that enforces a minimum UserRole.
+    """Crea un guard de Depends de FastAPI que exige un UserRole mínimo.
 
-    Usage:
+    Uso:
         @router.get("/protected", dependencies=[Depends(require_role(UserRole.EDITOR)])
         async def protected_endpoint(...): ...
 
-    Raises NotPermissionError (HTTP 403) if current_user.role.rank < min_role.rank.
+    Lanza NotPermissionError (HTTP 403) si current_user.role.rank < min_role.rank.
     """
 
     async def _role_checker(current_user: GetCurrentUser) -> None:

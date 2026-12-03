@@ -1,4 +1,4 @@
-"""Use case for retrieving a user by ID (admin only)."""
+"""Use case para obtener un usuario por ID (solo admin)."""
 
 from uuid import UUID
 
@@ -9,7 +9,7 @@ from src.common.domain.exceptions import NotFoundError, NotPermissionError
 
 
 class GetUserByIdCase:
-    """Retrieves a user by ID, enforcing tenant isolation and admin role."""
+    """Obtiene un usuario por ID, aplicando aislamiento de tenant y rol admin."""
 
     def __init__(self, uow: IUoW) -> None:
         self.uow = uow
@@ -19,10 +19,10 @@ class GetUserByIdCase:
         current_user: UserEntity,
         target_user_id: UUID,
     ) -> UserEntity:
-        """Get a user by ID within the same tenant.
+        """Obtiene un usuario por ID dentro del mismo tenant.
 
-        Raises NotPermissionError if the current user lacks ADMIN role.
-        Raises NotFoundError if the user is not found in the current tenant.
+        Lanza NotPermissionError si el usuario actual no tiene rol ADMIN.
+        Lanza NotFoundError si el usuario no se encuentra en el tenant actual.
         """
         if current_user.role.rank < UserRole.ADMIN.rank:
             raise NotPermissionError("No tienes permisos suficientes para acceder a este recurso")

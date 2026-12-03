@@ -1,4 +1,4 @@
-"""User router — profile, tenant-scoped listing, roles, and GDPR export."""
+"""Router de usuarios — perfil, listado acotado por tenant, roles y exportación GDPR."""
 
 from uuid import UUID
 
@@ -61,7 +61,7 @@ async def get_current_user_profile(
     current_user: GetCurrentUser,
     get_user_profile_case: GetUserProfileCaseDep,
 ) -> UserSchema:
-    """Return the authenticated user's profile."""
+    """Devuelve el perfil del usuario autenticado."""
     user = await get_user_profile_case.execute(current_user)
     return UserSchema(
         id=user.id,
@@ -81,8 +81,8 @@ async def get_current_user_profile(
     summary="Update current user profile",
     response_model=UserSchema,
     responses={409: {}},
-    # S9: editing user data keeps the counted usage unchanged (``neutral``), so
-    # it is blocked only while the tenant is above its ``users`` limit.
+    # S9: editar los datos de un usuario mantiene el uso contado sin cambios (``neutral``), por lo que
+    # solo se bloquea mientras el tenant está por encima de su límite de ``users``.
     dependencies=[require_quota("users", QuotaOperation.NEUTRAL)],
     tags=["Authentication"],
 )
@@ -91,7 +91,7 @@ async def update_current_user_profile(
     current_user: GetCurrentUser,
     update_user_profile_case: GetUpdateUserProfileCase,
 ) -> UserSchema:
-    """Update the authenticated user's name and/or email."""
+    """Actualiza el nombre y/o el email del usuario autenticado."""
     user = await update_user_profile_case.execute(
         current_user=current_user,
         name=data.name,
@@ -116,8 +116,8 @@ async def update_current_user_profile(
     description="Only OWNER-level users can change roles. Self-escalation and last-OWNER demotion are blocked.",
     response_model=UserRoleResponseSchema,
     responses={409: {}},
-    # S2: a role change adds nobody and removes nobody, so it is neutral, not
-    # growth: it passes at the limit and is rejected only above it.
+    # S2: un cambio de rol no agrega ni quita a nadie, por lo que es neutral y no
+    # crecimiento: pasa en el límite y solo se rechaza por encima de él.
     dependencies=[require_role(UserRole.OWNER), require_quota("users", QuotaOperation.NEUTRAL)],
     tags=["Role Management"],
 )
@@ -127,13 +127,13 @@ async def update_user_role(
     current_user: GetCurrentUser,
     update_user_role_case: GetUpdateUserRoleCase,
 ) -> UserRoleResponseSchema:
-    """Update a user's role.
+    """Actualiza el rol de un usuario.
 
-    Business rules are enforced by UpdateUserRoleCase:
-    - Only OWNER can change roles
-    - Cannot change own role (self-escalation prevention)
-    - Cannot demote the last OWNER in the tenant
-    - Cross-tenant isolation
+    Las reglas de negocio las aplica UpdateUserRoleCase:
+    - Solo OWNER puede cambiar roles
+    - No se puede cambiar el rol propio (prevención de autoescalada)
+    - No se puede degradar al último OWNER del tenant
+    - Aislamiento cross-tenant
     """
     updated_user = await update_user_role_case.execute(
         actor=current_user,
@@ -167,7 +167,7 @@ async def list_users(
     role: UserRole | None = Query(default=None, description="Filter by role"),
     cursor: str | None = Query(default=None, description="Cursor for cursor-based pagination"),
 ):
-    """List users for the current tenant with pagination and optional filters."""
+    """Lista los usuarios del tenant actual con paginación y filtros opcionales."""
     users, total, next_cursor = await list_users_case.execute(
         current_user=current_user,
         page=page,
@@ -178,7 +178,7 @@ async def list_users(
     )
 
     if cursor is not None:
-        # Return cursor-paginated response (bypasses response_model validation)
+        # Devuelve el response paginado por cursor (omite la validación de response_model)
         user_items = [
             UserSchema(
                 id=u.id,
@@ -237,7 +237,7 @@ async def get_user_by_id(
     current_user: GetCurrentUser,
     get_user_by_id_case: GetUserByIdCaseDep,
 ) -> UserSchema:
-    """Get a single user by ID within the same tenant."""
+    """Obtiene un único usuario por ID dentro del mismo tenant."""
     user = await get_user_by_id_case.execute(
         current_user=current_user,
         target_user_id=user_id,
@@ -260,8 +260,8 @@ async def get_user_by_id(
     summary="Deactivate a user (admin)",
     description="Requires ADMIN or higher role. Cannot deactivate self or last OWNER.",
     response_model=SimpleMessageSchema,
-    # S9/S2: deactivation frees a seat (``shrink``), so it is the users escape
-    # hatch out of read-only mode and is never blocked by the quota.
+    # S9/S2: la desactivación libera una plaza (``shrink``), por lo que es la vía de escape
+    # de usuarios del modo de solo lectura y nunca la bloquea la cuota.
     dependencies=[require_role(UserRole.ADMIN), require_quota("users", QuotaOperation.SHRINK)],
     tags=["Role Management"],
 )
@@ -270,7 +270,7 @@ async def deactivate_user(
     current_user: GetCurrentUser,
     soft_delete_user_case: GetSoftDeleteUserCase,
 ) -> SimpleMessageSchema:
-    """Soft-delete a user by setting is_active=False."""
+    """Aplica soft delete a un usuario estableciendo is_active=False."""
     await soft_delete_user_case.execute(
         current_user=current_user,
         target_user_id=user_id,
@@ -278,13 +278,13 @@ async def deactivate_user(
     return SimpleMessageSchema(message="Usuario desactivado exitosamente")
 
 
-# GDPR compliance endpoint.
+# Endpoint de cumplimiento GDPR.
 #
-# Allows users to export their data (GET /users/me/export). The former
-# self-service DELETE /users/me/data route is retired: data unlinking is
-# performed by tenant administrators through the guarded soft-delete flow.
-# Protected by require_role(VIEWER) so any authenticated user can access
-# their own data.
+# Permite a los usuarios exportar sus datos (GET /users/me/export). La antigua
+# ruta self-service DELETE /users/me/data está retirada: la desvinculación de datos la
+# realizan los administradores del tenant mediante el flujo de soft delete protegido.
+# Protegido por require_role(VIEWER) para que cualquier usuario autenticado pueda acceder
+# a sus propios datos.
 @user_router.get(
     path="/me/export",
     status_code=status.HTTP_200_OK,
@@ -298,7 +298,7 @@ async def export_my_data(
     current_user: GetCurrentUser,
     gdpr_export_case: GetGDPRExportUserDataCase,
 ) -> GDPRExportResponse:
-    """Export all data for the current authenticated user."""
+    """Exporta todos los datos del usuario autenticado actual."""
     data = await gdpr_export_case.execute(current_user.id)
     if data is None:
         return GDPRExportResponse()

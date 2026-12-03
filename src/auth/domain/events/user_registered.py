@@ -1,4 +1,4 @@
-"""Auth domain events — UserRegistered."""
+"""Eventos de dominio de auth — UserRegistered."""
 
 from uuid import UUID
 
@@ -6,7 +6,7 @@ from src.common.domain.events.base import DomainEvent
 
 
 class UserRegistered(DomainEvent):
-    """Emitted when a new user registers and a tenant is created."""
+    """Se emite cuando un usuario nuevo se registra y se crea un tenant."""
 
     def __init__(
         self,

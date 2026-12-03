@@ -1,1 +1,1 @@
-"""Auth domain events."""
+"""Eventos de dominio de auth."""

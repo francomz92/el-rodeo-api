@@ -1,4 +1,4 @@
-"""Use case for updating the current user's profile."""
+"""Use case para actualizar el perfil del usuario actual."""
 
 from src.auth.domain.entities import UserEntity
 from src.auth.domain.repositories.users_repository_port import IUserRepository
@@ -8,7 +8,7 @@ from src.common.domain.exceptions import ConflictError, NotFoundError
 
 
 class UpdateUserProfileCase:
-    """Updates the current user's name and/or email."""
+    """Actualiza el nombre y/o el email del usuario actual."""
 
     def __init__(self, uow: IUoW) -> None:
         self.uow = uow
@@ -19,20 +19,20 @@ class UpdateUserProfileCase:
         name: str | None = None,
         email: str | None = None,
     ) -> UserEntity:
-        """Update the current user's profile.
+        """Actualiza el perfil del usuario actual.
 
-        Validates email uniqueness (excluding self) before updating.
+        Valida la unicidad del email (excluyendo al propio usuario) antes de actualizar.
 
-        Args:
-            current_user: The authenticated user.
-            name: Optional new name.
-            email: Optional new email.
+        Argumentos:
+            current_user: El usuario autenticado.
+            name: Nuevo nombre opcional.
+            email: Nuevo email opcional.
 
-        Returns:
-            The updated UserEntity.
+        Devuelve:
+            La UserEntity actualizada.
 
-        Raises:
-            ConflictError: If the email is already taken by another user.
+        Lanza:
+            ConflictError: Si el email ya está tomado por otro usuario.
         """
         async with self.uow as uow:
             repo: IUserRepository = uow.get_repository(IUserRepository)
@@ -56,7 +56,7 @@ class UpdateUserProfileCase:
             await repo.update_data(current_user.id, update_data)
             await uow.commit()
 
-            # Return updated user from repo
+            # Devuelve el usuario actualizado desde el repository
             updated = await repo.get_by_id(current_user.id)
             if updated is None:
                 msg = f"Usuario con ID '{current_user.id}' no encontrado después de actualizar"

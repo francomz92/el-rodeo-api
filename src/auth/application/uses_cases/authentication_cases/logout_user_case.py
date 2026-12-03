@@ -10,21 +10,21 @@ from src.auth.domain.repositories.refresh_token_repository_port import (
 from src.common.application.ports.uow import IUoW
 from src.common.domain.exceptions import UnauthorizedError
 
-# Default TTL when the token has no exp claim: 24 hours
-# (matches the standard token lifetime used in LoginUserCase)
+# TTL por defecto cuando el token no tiene claim exp: 24 horas
+# (coincide con la vida estándar del token usada en LoginUserCase)
 _DEFAULT_BLACKLIST_TTL = 86400
 
 
 class LogoutUserCase:
-    """Encapsulates the logic for invalidating a JWT token (logout).
+    """Encapsula la lógica para invalidar un token JWT (logout).
 
-    Degrades gracefully when either credential is missing or invalid:
+    Degrada de forma controlada cuando alguna de las credenciales falta o es inválida:
 
-    1. Revoke the refresh token first (independent of access-token state).
-    2. Blacklist the access token's jti for its remaining TTL
-       (independent of refresh-token state).
-    3. Revoke refresh-token records: all user sessions when
-       ``close_all_sessions`` is set, otherwise the single token.
+    1. Revoca primero el refresh token (independiente del estado del access token).
+    2. Incluye en la lista negra el jti del access token durante su TTL restante
+       (independiente del estado del refresh token).
+    3. Revoca los registros de refresh token: todas las sesiones del usuario cuando
+       ``close_all_sessions`` está activo; en caso contrario, solo el token indicado.
     """
 
     def __init__(
@@ -38,28 +38,28 @@ class LogoutUserCase:
         self.uow = uow
 
     async def execute(self, token: str | None, refresh_token: str, close_all_sessions: bool = False) -> None:
-        # 1. Revoke the refresh token — best effort, first. An expired or
-        #    garbage access token must never keep the refresh token alive
-        #    after an explicit logout.
+        # 1. Revoca el refresh token — best effort, primero. Un access token
+        #    expirado o basura nunca debe mantener vivo el refresh token
+        #    después de un logout explícito.
         refresh_token_id: str | None = None
         refresh_user_id: str | None = None
         if refresh_token:
             try:
                 refresh_payload = self.token_service.decode_refresh_token(refresh_token)
             except InvalidCredentialError:
-                refresh_payload = None  # missing/malformed/expired → skip revocation
+                refresh_payload = None  # falta, malformado o expirado → se omite la revocación
             if refresh_payload is not None:
                 refresh_token_id = refresh_payload.get("refresh_token_id") or None
                 refresh_user_id = refresh_payload.get("user_id") or None
 
-        # 2. Blacklist the access token — best effort, independent of the
-        #    refresh token state.
+        # 2. Incluye el access token en la lista negra — best effort, independiente del
+        #    estado del refresh token.
         access_user_id: str | None = None
         if token:
             try:
                 payload = self.token_service.decode(token)
             except InvalidCredentialError:
-                payload = None  # already invalid → nothing to blacklist
+                payload = None  # ya inválido → no hay nada que incluir en la lista negra
             if payload is not None:
                 access_user_id = payload.get("user_id") or None
                 jti = payload.get("jti")
@@ -75,9 +75,9 @@ class LogoutUserCase:
 
                 await self.blacklist_service.blacklist(jti, remaining)
 
-        # 3. Revoke the refresh-token records. Prefer the refresh payload's
-        #    user_id; fall back to the access token's.
-        #    TODO: Revoke all devices sessions in necessary.?
+        # 3. Revoca los registros de refresh token. Se prefiere el user_id del payload
+        #    de refresh; si no está, se usa el del access token.
+        #    TODO: revocar todas las sesiones de los dispositivos si es necesario.
         user_id_str: str | None = refresh_user_id or access_user_id
         user_id = UUID(user_id_str) if user_id_str else None
         async with self.uow as uow:

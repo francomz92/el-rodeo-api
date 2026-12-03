@@ -26,7 +26,7 @@ class AuthService:
         if jti is not None and await self.blacklist_service.is_blacklisted(jti):
             raise UnauthorizedError("No autorizado para realizar esta acción")
 
-        # Set tenant context from JWT payload for downstream use cases
+        # Establece el contexto de tenant desde el payload del JWT para los use case posteriores
         tid = payload.get("tenant_id")
         try:
             uow.tenant_id = UUID(tid) if tid else None
@@ -39,6 +39,6 @@ class AuthService:
             user = await repository.get_by_id(payload["user_id"])
             if not user:
                 raise UnauthorizedError("No autorizado para realizar esta acción")
-            # Activate cross-tenant super-admin access for SUPER_ADMIN users only
+            # Activa el acceso cross-tenant de super-admin solo para usuarios SUPER_ADMIN
             _uow.bypass_filter = user.role == UserRole.SUPER_ADMIN
         return user

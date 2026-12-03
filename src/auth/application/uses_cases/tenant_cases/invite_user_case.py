@@ -1,7 +1,7 @@
-"""Use case for inviting a user to an existing tenant.
+"""Use case para invitar a un usuario a un tenant existente.
 
-Guarded by require_role(ADMIN) at the router level.
-No tenant creation, no event dispatch.
+Protegido por require_role(ADMIN) a nivel de router.
+No crea tenants ni despacha eventos.
 """
 
 from src.auth.application.ports.tokens_port import ITokenService
@@ -21,7 +21,7 @@ from src.common.domain.services.security import ISecurityService
 
 
 class InviteUserCase:
-    """Invite a user to an existing tenant with role ≤ inviter's rank."""
+    """Invita a un usuario a un tenant existente con un rol ≤ al rango del invitador."""
 
     def __init__(
         self,
@@ -46,11 +46,11 @@ class InviteUserCase:
         role: UserRole,
         redirect_url: str,
     ) -> UserEntity:
-        # Cross-tenant assertion: inviter must belong to a tenant
+        # Verificación cross-tenant: el invitador debe pertenecer a un tenant
         if inviter.tenant_id is None:
             raise NotPermissionError("El usuario invitador no pertenece a un tenant")
 
-        # Role-rank check: invitee's role rank must ≤ inviter's role rank
+        # Verificación de rango: el rango del rol del invitado debe ser ≤ al rango del invitador
         if role.rank > inviter.role.rank:
             raise NotPermissionError(f"No tienes permisos para invitar con rol '{role.value}'")
 
@@ -74,7 +74,7 @@ class InviteUserCase:
                 )
                 user, _ = await self.service.create_new(data=data, repository=user_repo)
 
-            # Generate an invite token (no password in URL).
+            # Genera un token de invitación (sin contraseña en la URL).
             token = self.token_service.generate(
                 data={
                     "user_id": str(user.id),

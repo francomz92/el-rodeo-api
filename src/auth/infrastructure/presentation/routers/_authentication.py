@@ -1,4 +1,4 @@
-"""Authentication router — login, logout, token refresh, and password change."""
+"""Router de autenticación — login, logout, refresh de tokens y cambio de contraseña."""
 
 from fastapi import APIRouter, Request, Response, status
 
@@ -33,11 +33,11 @@ authentication_router = APIRouter(tags=["Authentication"])
 
 
 def _is_xhr(request: Request) -> bool:
-    """True only for the exact XHR marker used by web clients.
+    """True solo para el marcador XHR exacto que usan los clientes web.
 
-    Dependencies (auth_dependencies) use this same exact-match semantic:
-    any header value other than exactly "XMLHttpRequest" ("1", "xhr", ...)
-    means a non-XHR (Bearer/body-token) client.
+    Las dependencias (auth_dependencies) usan esta misma semántica de coincidencia exacta:
+    cualquier valor del header distinto de "XMLHttpRequest" ("1", "xhr", ...)
+    corresponde a un cliente no XHR (Bearer/token en el cuerpo).
     """
     return request.headers.get("x-requested-with") == "XMLHttpRequest"
 
@@ -57,16 +57,16 @@ async def login_user(
     response: Response,
 ):
     """
-    Authenticate a registered user in the system.
+    Autentica a un usuario registrado en el sistema.
 
-    Returns:
-        LoginResponseSchema: The access and refresh tokens only for mobile clients.
-        - For example:
+    Devuelve:
+        LoginResponseSchema: Los tokens de access y refresh solo para clientes móviles.
+        - Por ejemplo:
         ```
         {"access_token": "string", "refresh_token": "string"}
         ```
-        MessageSchema: A simple message indicating success to web clients.
-        - For example:
+        MessageSchema: Un mensaje simple que indica el éxito para los clientes web.
+        - Por ejemplo:
         ```
         {"message": "string"}
         ```
@@ -76,7 +76,7 @@ async def login_user(
         password=data.password,
     )
 
-    # Set HttpOnly cookies for web clients (X-Requested-With: XMLHttpRequest)
+    # Establece cookies HttpOnly para los clientes web (X-Requested-With: XMLHttpRequest)
     if _is_xhr(request):
         set_auth_cookies(response, access_token, refresh_token, settings)
         return SimpleMessageSchema(message="Sesión iniciada exitosamente")
@@ -100,10 +100,10 @@ async def get_ws_token(
     token_service: GetTokenService,
     request: Request,
 ) -> WsTokenResponse:
-    """Generate a short-lived WS token (5 min) for real-time notifications.
+    """Genera un token WS de vida corta (5 min) para las notificaciones en tiempo real.
 
-    The returned token has ``type=ws`` and ``purpose=websocket`` claims and
-    is only accepted by the ``/ws/notifications`` WebSocket endpoint.
+    El token devuelto tiene los claims ``type=ws`` y ``purpose=websocket`` y
+    solo lo acepta el endpoint WebSocket ``/ws/notifications``.
     """
     ws_token = token_service.generate_ws_token(
         user_id=str(current_user.id),
@@ -153,7 +153,7 @@ async def logout_user(
         token.credentials if token is not None else None,
         refresh_token=refresh_token,
     )
-    # Clear auth cookies
+    # Limpia las cookies de autenticación
     if _is_xhr(request):
         clear_auth_cookies(response, settings)
     return SimpleMessageSchema(message="Sesión cerrada exitosamente")
@@ -175,10 +175,10 @@ async def refresh_token(
     request: Request,
     response: Response,
 ):
-    """Refresh the access and refresh tokens.
+    """Refresca los tokens de access y refresh.
 
-    The old refresh token is invalidated during rotation.
-    On success, the new tokens are returned in the response body.
+    El refresh token antiguo se invalida durante la rotación.
+    Si la operación tiene éxito, los tokens nuevos se devuelven en el cuerpo del response.
     """
     access_token, new_refresh_token = await refresh_token_case.execute(
         refresh_token=refresh_token,
@@ -187,7 +187,7 @@ async def refresh_token(
         set_auth_cookies(response, access_token, new_refresh_token, settings)
         return SimpleMessageSchema(message="Token actualizado exitosamente")
 
-    # Return both tokens in the response body
+    # Devuelve ambos tokens en el cuerpo del response
     return RefreshResponseSchema(
         access_token=access_token,
         refresh_token=new_refresh_token,

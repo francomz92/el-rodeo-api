@@ -1,9 +1,9 @@
-"""Domain service for validating role update operations.
+"""Servicio de dominio para validar las operaciones de actualización de rol.
 
-Pure business logic with no I/O dependencies. Validates:
-- Only OWNER can change roles
-- No self-escalation (user cannot change own role)
-- Last OWNER protection (cannot demote the last OWNER)
+Lógica de negocio pura, sin dependencias de I/O. Valida:
+- Solo OWNER puede cambiar roles
+- Sin autoescalada (un usuario no puede cambiar su propio rol)
+- Protección del último OWNER (no se puede degradar al último OWNER)
 """
 
 from src.auth.domain.entities._user_entity import UserEntity
@@ -12,10 +12,10 @@ from src.common.domain.exceptions import NotPermissionError
 
 
 class UpdateUserRoleService:
-    """Validates role change business rules.
+    """Valida las reglas de negocio del cambio de rol.
 
-    All validation methods are async for consistency with the service
-    pattern, but perform no I/O — they are pure domain logic.
+    Todos los métodos de validación son async por consistencia con el patrón de
+    servicios, pero no realizan I/O: son lógica de dominio pura.
     """
 
     async def can_update_role(
@@ -25,45 +25,45 @@ class UpdateUserRoleService:
         new_role: UserRole,
         owners_in_tenant: int,
     ) -> bool:
-        """Validate that the role change is permitted by business rules.
+        """Valida que las reglas de negocio permitan el cambio de rol.
 
-        Args:
-            actor: The user performing the role change.
-            target: The user whose role is being changed.
-            new_role: The target user's desired new role.
-            owners_in_tenant: Current number of OWNERs in the actor's tenant.
+        Argumentos:
+            actor: El usuario que realiza el cambio de rol.
+            target: El usuario cuyo rol se está cambiando.
+            new_role: El nuevo rol deseado para el usuario objetivo.
+            owners_in_tenant: Cantidad actual de OWNER en el tenant del actor.
 
-        Returns:
-            True if the role change is allowed.
+        Devuelve:
+            True si el cambio de rol está permitido.
 
-        Raises:
-            NotPermissionError: If any business rule prevents the change.
+        Lanza:
+            NotPermissionError: Si alguna regla de negocio impide el cambio.
         """
-        # Rule 1: Only OWNER can change roles
+        # Regla 1: solo OWNER puede cambiar roles
         if actor.role.rank < UserRole.OWNER.rank:
             raise NotPermissionError(
                 "Solo los propietarios pueden cambiar roles",
             )
 
-        # Rule 2: No self-escalation (user cannot change own role)
+        # Regla 2: sin autoescalada (un usuario no puede cambiar su propio rol)
         if actor.id == target.id:
             raise NotPermissionError(
                 "No puedes modificar tu propio rol",
             )
 
-        # Rule 3: Last OWNER protection
-        # When demoting an OWNER, verify at least one other OWNER remains
+        # Regla 3: protección del último OWNER
+        # Al degradar a un OWNER, se verifica que quede al menos otro OWNER
         if target.role == UserRole.OWNER and new_role != UserRole.OWNER:
             if owners_in_tenant <= 1:
                 raise NotPermissionError(
                     "Debe haber al menos un propietario en el tenant",
                 )
 
-        # Rule 4: SUPER_ADMIN cannot be assigned via this service
+        # Regla 4: SUPER_ADMIN no puede asignarse mediante este servicio
         if new_role == UserRole.SUPER_ADMIN:
             raise NotPermissionError(
                 "El rol SUPER_ADMIN no puede asignarse a través de este servicio",
             )
 
-        # All rules passed, change is allowed
+        # Todas las reglas se cumplen: el cambio está permitido
         return True

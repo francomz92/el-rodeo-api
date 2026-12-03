@@ -16,9 +16,9 @@ class RefreshTokenEntity:
     created_at: datetime = field(default_factory=get_current_datetime)
 
     def is_expired(self) -> bool:
-        """Return True if the current time has passed the token's expiry."""
+        """Devuelve True si la hora actual ya superó la expiración del token."""
         return get_current_datetime() > self.expires_at
 
     def revoke(self) -> None:
-        """Mark this token as revoked (e.g. on rotation or logout)."""
+        """Marca este token como revocado (por ejemplo, en una rotación o en un logout)."""
         self.is_revoked = True

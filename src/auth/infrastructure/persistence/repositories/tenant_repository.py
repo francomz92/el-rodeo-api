@@ -21,9 +21,9 @@ from src.common.infrastructure.persistence.repositories.tenant_aware_repository 
 
 
 class TenantRepository(ITenantRepository, TenantAwareRepository, AuditableRepositoryMixin):
-    # Required by TenantAwareRepository ABC. This repository never calls _filter_tenant:
-    # the identity layer is deliberately not tenant-scoped (login/register search users
-    # across tenants before any tenant context exists)..
+    # Requerido por el ABC TenantAwareRepository. Este repository nunca llama a _filter_tenant:
+    # la capa de identidad deliberadamente no está acotada por tenant (login/register buscan usuarios
+    # entre tenants antes de que exista cualquier contexto de tenant)..
     @property
     def _model(self) -> type:
         return Tenant

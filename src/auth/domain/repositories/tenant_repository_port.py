@@ -24,5 +24,5 @@ class ITenantRepository(IRepository):
 
     @abstractmethod
     async def update(self, tenant_id: UUID, plan_id: UUID) -> TenantEntity:
-        """Update a tenant's plan_id and return the updated entity."""
+        """Actualiza el plan_id de un tenant y devuelve la entidad actualizada."""
         raise NotImplementedError

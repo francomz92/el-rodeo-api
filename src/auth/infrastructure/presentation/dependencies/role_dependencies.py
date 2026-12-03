@@ -1,4 +1,4 @@
-"""Dependency injection wiring for role management use cases."""
+"""Cableado de inyección de dependencias para los use case de gestión de roles."""
 
 from typing import Annotated
 

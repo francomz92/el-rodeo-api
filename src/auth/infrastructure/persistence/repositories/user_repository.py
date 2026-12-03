@@ -23,9 +23,9 @@ from src.common.infrastructure.persistence.repositories.tenant_aware_repository 
 
 
 class UserRepository(IUserRepository, TenantAwareRepository, AuditableRepositoryMixin):
-    # Required by TenantAwareRepository ABC. This repository never calls _filter_tenant:
-    # the identity layer is deliberately not tenant-scoped (login/register search users
-    # across tenants before any tenant context exists).
+    # Requerido por el ABC TenantAwareRepository. Este repository nunca llama a _filter_tenant:
+    # la capa de identidad deliberadamente no está acotada por tenant (login/register buscan usuarios
+    # entre tenants antes de que exista cualquier contexto de tenant).
     @property
     def _model(self) -> type:
         return User
@@ -77,21 +77,21 @@ class UserRepository(IUserRepository, TenantAwareRepository, AuditableRepository
         return new_entity  # type: ignore
 
     async def update_data(self, id: UUID, data: UserUpdateValueObject) -> None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(select(User.__table__).where(User.id == id))
         old_row_dict = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         kws = {k: v for k, v in vars(data).items() if v is not Sentinel}
         kws["updated_at"] = func.now()
         query = update(User).where(User.id == id).values(**kws)
         await self.db.execute(query)
-        # Only include changed fields in audit, excluding SQL expressions
+        # Solo se incluyen los campos modificados en la auditoría, excluyendo las expresiones SQL
         changed_keys = {k for k in kws if k != "updated_at"}
         old_values = {k: json_safe(v) for k, v in old_row_dict.items() if k in changed_keys} if old_row_dict else None
         new_values = {k: json_safe(v) for k, v in kws.items() if k in changed_keys}
         self._audit_update("user", id, old_values or None, new_values or None)
 
     async def update_password(self, id: UUID, password: str) -> None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(select(User.__table__).where(User.id == id))
         old_row_dict = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         old_values = {k: json_safe(v) for k, v in old_row_dict.items() if k == "password"} if old_row_dict else None
@@ -107,7 +107,7 @@ class UserRepository(IUserRepository, TenantAwareRepository, AuditableRepository
         self._audit_update("user", id, old_values or None, {"password": "***"})
 
     async def update_role(self, id: UUID, role: UserRole) -> None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(select(User.__table__).where(User.id == id))
         old_row_dict = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         old_values = {"role": json_safe(old_row_dict.get("role"))} if old_row_dict else None
@@ -155,22 +155,22 @@ class UserRepository(IUserRepository, TenantAwareRepository, AuditableRepository
         if ids:
             conditions.append(User.id.in_(ids))
 
-        # Total count before pagination
+        # Total antes de paginar
         count_query = select(func.count()).select_from(User).where(*conditions)
         total_result = await self.db.execute(count_query)
         total = total_result.scalar_one()
 
-        # Data query
+        # Consulta de datos
         has_next = False
         if cursor is not None:
             if not cursor:
                 return [], total, False
             cursor_data = decode_cursor(cursor)
             cursor_id = cursor_uuid(cursor_data)
-            # Keyset pagination by registration date: the cursor's
-            # sort_value carries the previous page's last-row created_at
-            # (ISO 8601). Legacy/hand-crafted cursors default sort_value
-            # to the id itself → fall back to the id-only keyset.
+            # Paginación por keyset según la fecha de registro: el sort_value del cursor
+            # transporta el created_at de la última fila de la página anterior
+            # (ISO 8601). Los cursores heredados o construidos a mano ponen el sort_value
+            # en el propio id → se recurre al keyset basado solo en el id.
             try:
                 cursor_created_at = datetime.fromisoformat(cursor_data["sort_value"])
             except ValueError:
@@ -178,14 +178,14 @@ class UserRepository(IUserRepository, TenantAwareRepository, AuditableRepository
                     select(*User.__table__.columns)
                     .where(*conditions, User.id > cursor_id)
                     .order_by(User.id.asc())
-                    .limit(per_page + 1)  # one extra to detect next page
+                    .limit(per_page + 1)  # uno extra para detectar la página siguiente
                 )
             else:
                 query = (
                     select(*User.__table__.columns)
                     .where(*conditions, tuple_(User.created_at, User.id) > tuple_(literal(cursor_created_at), literal(cursor_id)))
                     .order_by(User.created_at.asc(), User.id.asc())
-                    .limit(per_page + 1)  # one extra to detect next page
+                    .limit(per_page + 1)  # uno extra para detectar la página siguiente
                 )
         else:
             query = (

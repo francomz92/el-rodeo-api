@@ -1,7 +1,7 @@
-"""Use case for creating a tenant with an OWNER user.
+"""Use case para crear un tenant con un usuario OWNER.
 
-Guarded by require_role(SUPER_ADMIN) at the router level.
-Trial subscription is created inline (ACID) rather than via an event handler.
+Protegido por require_role(SUPER_ADMIN) a nivel de router.
+La suscripción de trial se crea inline (ACID) en lugar de mediante un event handler.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from src.common.domain.services.security import ISecurityService
 
 
 class CreateTenantCase:
-    """Create a tenant with its first user as OWNER and provision trial subscription."""
+    """Crea un tenant con su primer usuario como OWNER y provisiona la suscripción de trial."""
 
     def __init__(
         self,
@@ -59,14 +59,14 @@ class CreateTenantCase:
                 repository=user_repo,
             )
 
-            # Create the tenant with the provided slug
+            # Crea el tenant con el slug proporcionado
             tenant_repo = uow.get_repository(ITenantRepository)
             existing = await tenant_repo.get_by_slug(slug)
             if existing:
                 raise DuplicatedError(f"Ya existe una organización con el slug '{slug}'")
             tenant = await tenant_repo.create(name=tenant_name, slug=slug)
 
-            # Create the first user as OWNER
+            # Crea el primer usuario como OWNER
             data = UserCreationValueObject(
                 name=name,
                 dni=dni,
@@ -79,12 +79,12 @@ class CreateTenantCase:
                 repository=user_repo,
             )
 
-            # Provision trial subscription BEFORE commit, so the whole
-            # operation (tenant + user + trial) is ACID — if anything
-            # fails, nothing is persisted.
+            # Provisiona la suscripción de trial ANTES del commit, para que toda la
+            # operación (tenant + usuario + trial) sea ACID — si algo
+            # falla, no se persiste nada.
             await self.trial_provisioner.provision_trial(tenant.id, uow)
 
-            # credentials for an account that wasn't persisted.
+            # credenciales de una cuenta que no se persistió.
             token = self.token_service.generate(
                 data={
                     "user_id": str(user.id),

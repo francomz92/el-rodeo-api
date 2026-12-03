@@ -28,7 +28,7 @@ from src.common.infrastructure.presentation.dependencies.uow import GetUnitOfWor
 
 
 def _get_trial_service() -> TrialService:
-    """Build the trial rules service used by the trial use case."""
+    """Construye el servicio de reglas de trial que usa el use case de trial."""
     return TrialService(trial_days=settings.TRIAL_DAYS)
 
 
@@ -36,7 +36,7 @@ def _get_start_trial_case(
     uow: GetUnitOfWork,
     service: Annotated[TrialService, Depends(_get_trial_service)],
 ) -> StartTrialCase:
-    """Build the StartTrialCase used by the billing adapter."""
+    """Construye el StartTrialCase que usa el adaptador de billing."""
     return StartTrialCase(uow, service)
 
 
@@ -59,17 +59,17 @@ GetTrialProvisioner = Annotated[
 
 
 def _get_register_user_service(security_service: GetSecurityService) -> RegisterUserService:
-    """Factory for RegisterUserService (no dependencies)."""
+    """Fábrica de RegisterUserService (sin dependencias)."""
     return RegisterUserService(security_service)
 
 
 def _get_login_user_service(security_service: GetSecurityService) -> LoginUserService:
-    """Factory for LoginUserService (no dependencies)."""
+    """Fábrica de LoginUserService (sin dependencias)."""
     return LoginUserService(security_service)
 
 
 def _get_change_password_service(security_service: GetSecurityService) -> ChangePasswordService:
-    """Factory for ChangePasswordService (no dependencies)."""
+    """Fábrica de ChangePasswordService (sin dependencias)."""
     return ChangePasswordService(security_service)
 
 

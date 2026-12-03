@@ -9,15 +9,15 @@ from src.auth.domain.repositories.refresh_token_repository_port import (
 class ITokenService(ABC):
     @abstractmethod
     def generate(self, data: dict, exp_minutes: int) -> str:
-        """Generate a JWT with the given data and expiry period."""
+        """Genera un JWT con los datos indicados y el período de expiración dado."""
         raise NotImplementedError
 
     @abstractmethod
     def decode(self, token: str):
-        """Decode and validate a JWT. Raises on invalid/expired."""
+        """Decodifica y valida un JWT. Lanza una excepción si es inválido o expiró."""
         raise NotImplementedError
 
-    # ── Refresh Token Methods ─────────────────────────────────────────────────
+    # ── Métodos del refresh token ─────────────────────────────────────────────────
 
     @abstractmethod
     def generate_refresh_token(
@@ -26,21 +26,21 @@ class ITokenService(ABC):
         family_id: str | None = None,
         tenant_id: str | None = None,
     ) -> str:
-        """Generate a refresh token JWT with type='refresh', refresh_token_id,
-        family_id, and a long expiry (REFRESH_TOKEN_EXPIRE_DAYS).
+        """Genera un JWT de refresh token con type='refresh', refresh_token_id,
+        family_id y una expiración larga (REFRESH_TOKEN_EXPIRE_DAYS).
 
-        The refresh_token_id claim matches the DB entity's primary key for
-        direct lookup without bcrypt hashing.
+        El claim refresh_token_id coincide con la clave primaria de la entidad en la DB para
+        la búsqueda directa sin hashing bcrypt.
 
-        When available, tenant_id is included so that rotated access tokens
-        can carry the tenant context.
+        Cuando está disponible, se incluye tenant_id para que los access tokens rotados
+        puedan transportar el contexto de tenant.
         """
         raise NotImplementedError
 
     @abstractmethod
     def decode_refresh_token(self, token: str) -> dict:
-        """Decode and validate a refresh token. Raises InvalidCredentialError
-        on invalid/expired tokens or if token type is not 'refresh'."""
+        """Decodifica y valida un refresh token. Lanza InvalidCredentialError
+        si el token es inválido o expiró, o si su tipo no es 'refresh'."""
         raise NotImplementedError
 
     @abstractmethod
@@ -49,14 +49,14 @@ class ITokenService(ABC):
         old_token: str,
         repo: IRefreshTokenRepository,
     ) -> tuple[str, str]:
-        """Rotate an old refresh token, returning a new (access, refresh) pair.
+        """Rota un refresh token antiguo y devuelve un nuevo par (access, refresh).
 
-        Decodes old token, checks revocation status in DB, creates new tokens
-        in the same family, revokes the old token, persists the new one, and
-        returns the new (access_token, refresh_token) strings.
+        Decodifica el token antiguo, consulta su estado de revocación en la DB, crea tokens
+        nuevos en la misma familia, revoca el token antiguo, persiste el nuevo y
+        devuelve las nuevas cadenas (access_token, refresh_token).
 
-        If the old token is already revoked, revokes the entire family
-        (reuse detection) and raises InvalidCredentialError.
+        Si el token antiguo ya está revocado, revoca la familia completa
+        (detección de reutilización) y lanza InvalidCredentialError.
         """
         raise NotImplementedError
 
@@ -66,15 +66,15 @@ class ITokenService(ABC):
         token: str,
         repo: IRefreshTokenRepository,
     ) -> None:
-        """Revoke a specific refresh token by its token string."""
+        """Revoca un refresh token específico a partir de su cadena de token."""
         raise NotImplementedError
 
     @abstractmethod
     def generate_ws_token(self, user_id: str, tenant_id: str | None = None) -> str:
-        """Generate a short-lived JWT (5 min) with type='ws' and purpose='websocket'.
+        """Genera un JWT de vida corta (5 min) con type='ws' y purpose='websocket'.
 
-        Used exclusively for WebSocket authentication so the main access token
-        never appears in URLs / query parameters.
+        Se usa exclusivamente para la autenticación por WebSocket, de modo que el access token
+        principal nunca aparezca en URLs ni en parámetros de query.
         """
         raise NotImplementedError
 
@@ -84,5 +84,5 @@ class ITokenService(ABC):
         user_id: UUID,
         repo: IRefreshTokenRepository,
     ) -> None:
-        """Revoke ALL refresh tokens for a given user."""
+        """Revoca TODOS los refresh tokens de un usuario dado."""
         raise NotImplementedError

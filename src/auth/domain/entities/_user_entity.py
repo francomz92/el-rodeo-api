@@ -21,7 +21,7 @@ class UserEntity:
 
     @property
     def hashed_password(self) -> str:
-        """Public read-only access to the hashed password for persistence."""
+        """Acceso público de solo lectura a la contraseña hasheada para su persistencia."""
         return self._hashed_password
 
     async def passwords_match(self, security_service: ISecurityService, password: str) -> bool:

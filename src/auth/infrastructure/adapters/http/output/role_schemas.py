@@ -1,4 +1,4 @@
-"""Pydantic schemas for role management HTTP output."""
+"""Esquemas Pydantic para la salida HTTP de la gestión de roles."""
 
 from uuid import UUID
 
@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class UserRoleResponseSchema(BaseModel):
-    """Response schema for role update operations."""
+    """Esquema de response para las operaciones de actualización de rol."""
 
     id: UUID
     name: str

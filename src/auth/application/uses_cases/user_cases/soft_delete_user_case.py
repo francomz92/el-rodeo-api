@@ -1,4 +1,4 @@
-"""Use case for soft-deleting (deactivating and unlinking) a user."""
+"""Use case para el soft delete de un usuario (desactivarlo y desvincularlo)."""
 
 from uuid import UUID
 
@@ -16,13 +16,13 @@ from src.market.domain.repositories.gdpr_data_repository_port import IMarketGDPR
 
 
 class SoftDeleteUserCase:
-    """Offboards a user: unlinks business references, clears the tenant
-    association, deactivates the account, and revokes refresh tokens.
+    """Da de baja a un usuario: desvincula las referencias de negocio, elimina la
+    asociación con el tenant, desactiva la cuenta y revoca los refresh tokens.
 
-    Guards: not self, not last OWNER, same tenant, ADMIN+ role.
-    Business rows and audit history are preserved; this is controlled
-    unlink/deactivation, not PII erasure. All writes share one Unit of
-    Work transaction with a single commit.
+    Controles: no ser uno mismo, no ser el último OWNER, mismo tenant, rol ADMIN+.
+    Las filas de negocio y el historial de auditoría se conservan; esto es una
+    desvinculación y desactivación controlada, no un borrado de datos personales. Todas las escrituras
+    comparten una única transacción de Unit of Work con un solo commit.
     """
 
     def __init__(self, uow: IUoW) -> None:
@@ -33,27 +33,27 @@ class SoftDeleteUserCase:
         current_user: UserEntity,
         target_user_id: UUID,
     ) -> None:
-        """Unlink and soft-delete a user within one transaction.
+        """Desvincula y aplica soft delete a un usuario dentro de una única transacción.
 
-        Sets ``users.tenant_id`` to NULL and ``users.is_active`` to False,
-        nulls business ``user_id`` references through the context-owned
-        GDPR ports (deleting calendar participant links), and revokes all
-        refresh tokens. Business rows and audit entries are preserved.
+        Establece ``users.tenant_id`` en NULL y ``users.is_active`` en False,
+        anula las referencias de negocio ``user_id`` a través de los puertos
+        GDPR del contexto (eliminando los vínculos de participante de calendar) y revoca todos
+        los refresh tokens. Las filas de negocio y las entradas de auditoría se conservan.
 
-        Args:
-            current_user: The authenticated user performing the action.
-            target_user_id: UUID of the user to offboard.
+        Argumentos:
+            current_user: El usuario autenticado que realiza la acción.
+            target_user_id: UUID del usuario a dar de baja.
 
-        Raises:
-            NotPermissionError: If trying to deactivate self.
-            NotPermissionError: If missing permissions or cross-tenant.
-            NotFoundError: If target user not found or tenant_id is None.
+        Lanza:
+            NotPermissionError: Si se intenta desactivar a uno mismo.
+            NotPermissionError: Si faltan permisos o hay cross-tenant.
+            NotFoundError: Si el usuario objetivo no existe o tenant_id es None.
         """
-        # Self-deactivation guard
+        # Control de auto-desactivación
         if current_user.id == target_user_id:
             raise NotPermissionError("No puedes desactivarte a ti mismo")
 
-        # Role guard: must be ADMIN or higher
+        # Control de rol: debe ser ADMIN o superior
         if current_user.role.rank < UserRole.ADMIN.rank:
             raise NotPermissionError(
                 "No tienes permisos suficientes para desactivar usuarios",
@@ -66,21 +66,21 @@ class SoftDeleteUserCase:
             if not target:
                 raise NotFoundError("Usuario no encontrado")
 
-            # Cross-tenant isolation
+            # Aislamiento cross-tenant
             if target.tenant_id != current_user.tenant_id:
                 raise NotPermissionError(
                     "El usuario no pertenece a tu organización",
                 )
 
-            # Cannot deactivate the last OWNER
+            # No se puede desactivar al último OWNER
             if target.role == UserRole.OWNER:
                 if current_user.tenant_id is None:
                     raise NotFoundError("Tenant no encontrado")
-                # NOTE: Race condition — count_owners_by_tenant and the actual
-                # deactivation are not atomic. In high-concurrency scenarios,
-                # two concurrent requests could both see owner_count > 1 and
-                # deactivate the last two owners simultaneously.
-                # Future: use advisory lock or SERIALIZABLE isolation.
+                # NOTA: condición de carrera — count_owners_by_tenant y la
+                # desactivación real no son atómicas. En escenarios de alta concurrencia,
+                # dos requests concurrentes podrían ver owner_count > 1 y
+                # desactivar a los dos últimos owners de forma simultánea.
+                # Futuro: usar un advisory lock o aislamiento SERIALIZABLE.
                 owner_count = await repo.count_owners_by_tenant(
                     current_user.tenant_id,
                 )
@@ -89,17 +89,17 @@ class SoftDeleteUserCase:
                         "No puedes desactivar al único propietario del tenant",
                     )
 
-            # Unlink business rows through context-owned GDPR ports.
-            # Rows are preserved; only the user references are detached.
+            # Desvincula las filas de negocio a través de los puertos GDPR del contexto.
+            # Las filas se conservan; solo se separan las referencias al usuario.
             await uow.get_repository(IMarketGDPRDataRepository).unlink_user_data(target_user_id)
             await uow.get_repository(ICattleGDPRDataRepository).unlink_user_data(target_user_id)
             await uow.get_repository(IFinanceGDPRDataRepository).unlink_user_data(target_user_id)
             await uow.get_repository(ICalendarGDPRDataRepository).unlink_user_data(target_user_id)
 
-            # Revoke every refresh token of the offboarded user.
+            # Revoca todos los refresh tokens del usuario dado de baja.
             await uow.get_repository(IRefreshTokenRepository).revoke_all_user_tokens(target_user_id)
 
-            # Clear the tenant association and deactivate the account.
+            # Elimina la asociación con el tenant y desactiva la cuenta.
             await repo.update_data(
                 target_user_id,
                 UserUpdateValueObject(tenant_id=None, is_active=False),

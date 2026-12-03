@@ -1,4 +1,4 @@
-"""Use case for listing users with admin-level access."""
+"""Use case para listar usuarios con acceso de nivel admin."""
 
 from src.auth.domain.entities import UserEntity
 from src.auth.domain.entities._user_role import UserRole
@@ -9,7 +9,7 @@ from src.common.domain.exceptions import NotFoundError, NotPermissionError
 
 
 class ListUsersCase:
-    """Lists users for the current tenant. Requires ADMIN or higher role."""
+    """Lista los usuarios del tenant actual. Requiere rol ADMIN o superior."""
 
     def __init__(self, uow: IUoW) -> None:
         self.uow = uow
@@ -23,21 +23,21 @@ class ListUsersCase:
         role: UserRole | None = None,
         cursor: str | None = None,
     ) -> tuple[list[UserEntity], int, str | None]:
-        """List users in the current user's tenant.
+        """Lista los usuarios del tenant del usuario actual.
 
-        Args:
-            current_user: The authenticated user (must be ADMIN/OWNER).
-            page: Page number (1-indexed, ignored when cursor is provided).
-            per_page: Items per page.
-            search: Optional search string (matches name or email).
-            role: Optional role filter.
-            cursor: Optional cursor token for cursor-based pagination.
+        Argumentos:
+            current_user: El usuario autenticado (debe ser ADMIN/OWNER).
+            page: Número de página (base 1, se ignora cuando se proporciona cursor).
+            per_page: Elementos por página.
+            search: Cadena de búsqueda opcional (coincide con nombre o email).
+            role: Filtro de rol opcional.
+            cursor: Token de cursor opcional para la paginación por cursor.
 
-        Returns:
-            Tuple of (list of UserEntity, total count, next_cursor).
+        Devuelve:
+            Tupla de (lista de UserEntity, conteo total, next_cursor).
 
-        Raises:
-            NotPermissionError: If the current user's role is below ADMIN.
+        Lanza:
+            NotPermissionError: Si el rol del usuario actual es inferior a ADMIN.
         """
         if current_user.role.rank < UserRole.ADMIN.rank:
             raise NotPermissionError(

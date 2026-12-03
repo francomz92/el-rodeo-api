@@ -1,7 +1,7 @@
-"""User usage counter — counts the tenant's existing users (S5).
+"""Contador de uso de usuarios: cuenta los usuarios existentes del tenant (S5).
 
-Counts on the table that owns the resource (``users``), never on
-``subscription.metadata``, and uses the session of the caller's unit of work.
+Cuenta sobre la tabla que es dueña del recurso (``users``), nunca sobre
+``subscription.metadata``, y usa la sesión de la unidad de trabajo del llamador.
 """
 
 from uuid import UUID
@@ -14,13 +14,13 @@ from src.billing.application.ports.resource_usage_counter import IResourceUsageC
 
 
 class UserUsageCounter(IResourceUsageCounter):
-    """Counts ``users`` rows of a tenant on the owning table.
+    """Cuenta las filas de ``users`` de un tenant sobre la tabla dueña del recurso.
 
-    ``is_active == False`` is the domain's soft delete — ``SoftDeleteUserCase``
-    sets ``is_active = False`` (and ``tenant_id = NULL``) in one update, so an
-    inactive user no longer occupies a seat. ``users.tenant_id`` is nullable
-    (identity-level users have no tenant), and the tenant filter naturally
-    excludes those rows.
+    ``is_active == False`` es el soft delete del dominio: ``SoftDeleteUserCase``
+    establece ``is_active = False`` (y ``tenant_id = NULL``) en una sola actualización, de modo que un
+    usuario inactivo ya no ocupa una plaza. ``users.tenant_id`` es nullable
+    (los usuarios de nivel identidad no tienen tenant) y el filtro por tenant excluye
+    naturalmente esas filas.
     """
 
     resource = "users"
