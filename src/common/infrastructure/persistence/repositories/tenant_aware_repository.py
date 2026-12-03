@@ -8,16 +8,17 @@ from src.common.domain.exceptions import NotPermissionError
 
 
 class TenantAwareRepository(ABC):
-    """Base for all tenant-scoped repositories.
+    """Base para todos los repositories acotados por tenant.
 
-    Provides _filter_tenant() that appends a WHERE tenant_id = X clause
-    to any query statement. Tenant scoping is fail-closed: when tenant_id
-    is None, _filter_tenant raises NotPermissionError instead of silently
-    returning unscoped rows. Use bypass_filter=True only for deliberate
-    cross-tenant access (super-admins, system workers iterating every
-    tenant).
+    Proporciona _filter_tenant(), que añade una cláusula WHERE tenant_id = X a
+    cualquier sentencia de consulta. El acotamiento por tenant es fail-closed:
+    cuando tenant_id es None, _filter_tenant lanza NotPermissionError en vez de
+    devolver filas sin acotar de forma silenciosa. Usar bypass_filter=True solo
+    para accesos deliberados entre tenants (super-admins, workers del sistema que
+    recorren todos los tenants).
 
-    Set bypass_filter=True for admin super-users who need cross-tenant access.
+    Establecer bypass_filter=True para los superusuarios admin que necesitan
+    acceso entre tenants.
     """
 
     def __init__(
@@ -33,16 +34,16 @@ class TenantAwareRepository(ABC):
     @property
     @abstractmethod
     def _model(self) -> type:
-        """The SQLAlchemy model class to filter by tenant_id."""
+        """La clase del modelo SQLAlchemy que se filtra por tenant_id."""
         ...
 
     def _filter_tenant(self, stmt: Any) -> Any:
-        """Add WHERE tenant_id = self._tenant_id to the statement.
+        """Añade WHERE tenant_id = self._tenant_id a la sentencia.
 
-        Fail-closed: raising (not silently returning unscoped rows) prevents
-        a tenant-less token or a worker without context from leaking other
-        tenants' data. Cross-tenant access must be granted explicitly via
-        bypass_filter.
+        Fail-closed: lanzar la excepción (en vez de devolver filas sin acotar de
+        forma silenciosa) evita que un token sin tenant o un worker sin contexto
+        filtre datos de otros tenants. El acceso entre tenants debe concederse de
+        forma explícita mediante bypass_filter.
         """
         if self._bypass:
             return stmt

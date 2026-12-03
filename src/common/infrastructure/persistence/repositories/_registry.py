@@ -32,7 +32,7 @@ from src.market.infrastructure.persistence.repositories._registry import (
 def _merge_registries(
     *registries: dict[type[IRepository], type[IRepository]],
 ) -> dict[type[IRepository], type[IRepository]]:
-    """Merge multiple repository registries, failing early on duplicate keys."""
+    """Combina varios registros de repositories y falla temprano ante claves duplicadas."""
     result: dict[type[IRepository], type[IRepository]] = {}
     for registry in registries:
         duplicates = set(result.keys()) & set(registry.keys())

@@ -15,7 +15,7 @@ from src.common.infrastructure.persistence.tenant_context import TenantContext
 
 
 class RepositoryFactory:
-    """Construct repositories and inject their UnitOfWork context."""
+    """Construye repositories e inyecta su contexto de UnitOfWork."""
 
     @staticmethod
     def create(
@@ -34,9 +34,9 @@ class RepositoryFactory:
             repo_init_kws["tenant_id"] = tenant_context.tenant_id
             repo_init_kws["bypass_filter"] = tenant_context.bypass_filter
 
-        # The registry maps interfaces to concrete repositories with different
-        # constructor kwargs; their shared constructor contract is established by
-        # registry configuration rather than the IRepository protocol.
+        # El registro mapea interfaces a repositories concretos con kwargs de
+        # constructor distintos; su contrato de constructor compartido lo establece
+        # la configuración del registro y no el protocolo IRepository.
         repository_constructor = cast(Callable[..., IRepository], repository)
         repo = repository_constructor(**repo_init_kws)
 

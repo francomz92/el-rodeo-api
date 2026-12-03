@@ -1,8 +1,8 @@
-"""EventOutbox SQLAlchemy model for transactional outbox pattern.
+"""Modelo SQLAlchemy de EventOutbox para el patrón de outbox transaccional.
 
-Events are queued in memory during a use-case execution, flushed to this
-table inside the UoW commit, and later consumed by a Celery periodic task
-that forwards them to webhook subscribers.
+Los eventos se encolan en memoria durante la ejecución de un use case, se
+vuelcan a esta tabla dentro del commit del UoW y después los consume una tarea
+periódica de Celery que los reenvía a los subscribers de webhook.
 """
 
 from enum import Enum
@@ -16,7 +16,7 @@ from src.common.infrastructure.persistence.models.base import Model
 
 
 class OutboxStatus(str, Enum):
-    """Possible states of an outbox event."""
+    """Estados posibles de un evento del outbox."""
 
     PENDING = "PENDING"
     SENT = "SENT"
@@ -24,11 +24,11 @@ class OutboxStatus(str, Enum):
 
 
 class EventOutbox(Model):
-    """Transactional outbox table for domain events.
+    """Tabla de outbox transaccional para los eventos de dominio.
 
-    Events are inserted here during ``UnitOfWork.commit()`` and consumed
-    by a background forwarder task.  The ``(status, created_at)`` index
-    supports efficient ``get_pending()`` queries.
+    Los eventos se insertan aquí durante ``UnitOfWork.commit()`` y los consume
+    una tarea de despacho en segundo plano. El índice ``(status, created_at)``
+    da soporte a consultas ``get_pending()`` eficientes.
     """
 
     __tablename__ = "event_outbox"

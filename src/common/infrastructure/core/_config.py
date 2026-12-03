@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from src.common.domain.types import EnvironmentType
 
-# Known weak SECRET values that should never be used outside of development.
+# Valores SECRET débiles conocidos que nunca deberían usarse fuera de desarrollo.
 _WEAK_SECRETS: set[str] = {
     "change-me-to-a-secure-random-secret",
     "change-me",
@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: EnvironmentType = EnvironmentType.DEVELOPMENT  # development, staging, production
     TERM_OF_SERVICE_URL: str = "https://el-rodeo-api.com/terms-of-service"
     CORS_ORIGINS: list[str] = ["http://localhost:5173"]
-    ALLOWED_ORIGINS: list[str] = ["http://localhost:5173"]  # backward compat — superseded by CORS_ORIGINS
+    ALLOWED_ORIGINS: list[str] = ["http://localhost:5173"]  # compatibilidad hacia atrás — reemplazado por CORS_ORIGINS
     ALLOWED_HEADERS: list[str] = ["*"]
     TRUSTED_HOSTS: list[str] = ["*"]
     DB_URL: str
@@ -43,10 +43,10 @@ class Settings(BaseSettings):
     REDIS_URL: str
     WORKERS: PositiveInt = 1
 
-    # ── Database Connection Pool ──────────────────────────────────────────────
+    # ── Pool de conexiones a la base de datos ─────────────────────────────────
     DB_POOL_RECYCLE: PositiveInt
 
-    # ── Security / Rate Limiting ──────────────────────────────────────────────
+    # ── Seguridad / Rate limit ────────────────────────────────────────────────
     COOKIE_DOMAIN: str
     COOKIE_SECURE: bool = True
     RATE_LIMIT_DEFAULT: str = "100/minute"
@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_PASSWORD_CHANGE: str = "3/minute"
     RATE_LIMIT_REFRESH: str = "10/minute"
     ENABLE_RATE_LIMIT: bool = True
-    MAX_REQUEST_BODY_SIZE: PositiveInt = 10_485_760  # 10MB
+    MAX_REQUEST_BODY_SIZE: PositiveInt = 10_485_760  # 10 MB
     CSP_DIRECTIVES_ENABLED: bool = True
     CSP_DEFAULT_SRC: str = "'self'"
     CSP_DIRECTIVES: dict[str, str] = {
@@ -72,24 +72,24 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: PositiveInt = 7
     WS_TOKEN_EXPIRE_MINUTES: PositiveInt = 5
 
-    # ── Audit / Data Retention ─────────────────────────────────────────────────
+    # ── Auditoría / Retención de datos ────────────────────────────────────────
     AUDIT_RETENTION_DAYS: PositiveInt = 180
 
-    # ── Billing / Subscription ────────────────────────────────────────────────
+    # ── Facturación / Suscripción ─────────────────────────────────────────────
     TRIAL_DAYS: PositiveInt = 14
     MP_ACCESS_TOKEN: str = ""
     MP_WEBHOOK_SECRET: str = ""
     MP_WEBHOOK_URL: str = ""
     FRONTEND_URL: str = "http://localhost:3000"
 
-    # ── Observability ─────────────────────────────────────────────────────────
+    # ── Observabilidad ────────────────────────────────────────────────────────
     LOG_LEVEL: str = "DEBUG"
     LOG_FORMAT: Literal["text", "json"] = "text"
     LOG_DIR: Path = Path("logs")
     PROMETHEUS_ENABLED: bool = False
     OBSERVABILITY_MIDDLEWARE_ENABLED: bool = True
 
-    # ── Security Hardening ────────────────────────────────────────────────────
+    # ── Refuerzo de seguridad ─────────────────────────────────────────────────
     DEBUG: bool = True
     SANITIZE_QUERY_KEYS: list[str] = [
         "password",
@@ -109,7 +109,7 @@ class Settings(BaseSettings):
     @field_validator("SECRET", mode="after")
     @classmethod
     def _validate_secret(cls, v: str, info) -> str:
-        """Validate SECRET minimum length and reject known weak values."""
+        """Valida la longitud mínima de SECRET y rechaza los valores débiles conocidos."""
         if info.data.get("ENVIRONMENT") != EnvironmentType.DEVELOPMENT:
             if len(v) < 32:
                 raise ValueError(f"SECRET must be at least 32 characters (got {len(v)})")
@@ -119,7 +119,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_debug_not_in_production(self) -> "Settings":
-        """Prevent DEBUG=True in non-development environments."""
+        """Impide DEBUG=True en entornos que no son de desarrollo."""
         if self.ENVIRONMENT != EnvironmentType.DEVELOPMENT and self.DEBUG:
             raise ValueError("DEBUG must not be True when ENVIRONMENT is not 'development'")
         return self

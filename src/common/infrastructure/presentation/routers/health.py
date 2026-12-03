@@ -1,8 +1,8 @@
-"""Health check endpoint.
+"""Endpoint de health check.
 
-Provides a ``GET /health`` endpoint that verifies connectivity to
-PostgreSQL and Redis. Returns HTTP 200 when all services are reachable,
-HTTP 503 when any service is unreachable.
+Proporciona un endpoint ``GET /health`` que verifica la conectividad con
+PostgreSQL y Redis. Devuelve HTTP 200 cuando todos los servicios son accesibles
+y HTTP 503 cuando alguno no lo es.
 """
 
 from fastapi import APIRouter, Response, status
@@ -17,7 +17,7 @@ health_router = APIRouter()
 
 
 class HealthResponse(BaseModel):
-    """Schema for the health check response body."""
+    """Esquema del cuerpo de la response de health check."""
 
     status: str  # "healthy" | "unhealthy"
     database: str  # "ok" | "unreachable"
@@ -36,21 +36,21 @@ class HealthResponse(BaseModel):
     tags=["observability"],
 )
 async def health_check(response: Response, redis_client: GetRedisClient) -> HealthResponse:
-    """Verify database and Redis connectivity.
+    """Verifica la conectividad con la base de datos y con Redis.
 
     Returns:
-        200 with ``status: "healthy"``, ``database: "ok"``, ``redis: "ok"``
-        when all services are reachable.
+        200 con ``status: "healthy"``, ``database: "ok"``, ``redis: "ok"``
+        cuando todos los servicios son accesibles.
 
-        503 with ``status: "unhealthy"`` and per-service ``"unreachable"``
-        status when any service is down.
+        503 con ``status: "unhealthy"`` y estado ``"unreachable"`` por servicio
+        cuando alguno está caído.
     """
     cid = get_correlation_id()
 
-    # Lazy imports — use whatever engine/redis the app has at call time
+    # Imports diferidos — usa el engine/redis que tenga la app en el momento de la llamada
     from src.common.infrastructure.persistence.connections.db import engine
 
-    # ── Check database ───────────────────────────────────────────────────
+    # ── Comprueba la base de datos ───────────────────────────────────────
     db_status = "ok"
     try:
         async with engine.connect() as conn:
@@ -58,18 +58,18 @@ async def health_check(response: Response, redis_client: GetRedisClient) -> Heal
     except Exception:
         db_status = "unreachable"
 
-    # ── Check Redis ──────────────────────────────────────────────────────
+    # ── Comprueba Redis ──────────────────────────────────────────────────
     redis_status = "ok"
     try:
         await redis_client.ping()  # type: ignore[misc]
     except Exception:
         redis_status = "unreachable"
 
-    # ── Determine overall health ─────────────────────────────────────────
+    # ── Determina el estado general ──────────────────────────────────────
     all_healthy = db_status == "ok" and redis_status == "ok"
     overall = "healthy" if all_healthy else "unhealthy"
 
-    # ── Set response status ────────────────────────────────────────────
+    # ── Establece el estado de la response ───────────────────────────────
     http_status = status.HTTP_200_OK if all_healthy else status.HTTP_503_SERVICE_UNAVAILABLE
     response.status_code = http_status
 

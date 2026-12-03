@@ -10,10 +10,10 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class AuditLog(Model):
-    """Immutable audit log table for CUD event tracking.
+    """Tabla de log de auditoría inmutable para el seguimiento de eventos CUD.
 
-    Data retention uses batch DELETE via the purge task
-    (``retention_purge`` module) rather than partition DROP.
+    La retención de datos usa DELETE por lotes a través de la tarea de purga
+    (módulo ``retention_purge``) en lugar de DROP de particiones.
     """
 
     __tablename__ = "audit_log"
@@ -35,8 +35,8 @@ class AuditLog(Model):
         default=get_current_datetime,
         index=True,
     )
-    # Override base Model.updated_at to remove onupdate — AuditLog is
-    # immutable and should never silently set updated_at on UPDATE.
+    # Sobrescribe Model.updated_at de la clase base para quitar onupdate: AuditLog es
+    # inmutable y nunca debería establecer updated_at de forma silenciosa en UPDATE.
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

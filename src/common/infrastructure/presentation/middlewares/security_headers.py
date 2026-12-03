@@ -1,7 +1,7 @@
-"""Security Headers ASGI middleware.
+"""Middleware ASGI de cabeceras de seguridad.
 
-Injects security hardening headers (CSP, HSTS, XFO, nosniff, etc.)
-on every HTTP response. Configurable via application settings.
+Inyecta cabeceras de endurecimiento de seguridad (CSP, HSTS, XFO, nosniff, etc.)
+en cada response HTTP. Configurable mediante la configuración de la aplicación.
 """
 
 from typing import Any
@@ -9,7 +9,7 @@ from typing import Any
 from src.common.infrastructure.core import settings
 from src.common.utils import log
 
-# Security headers applied to every HTTP response.
+# Cabeceras de seguridad aplicadas a cada response HTTP.
 _BASE_HEADERS: dict[str, str] = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -19,13 +19,13 @@ _BASE_HEADERS: dict[str, str] = {
 
 
 class SecurityHeadersMiddleware:
-    """ASGI middleware that injects security headers into every HTTP response.
+    """Middleware ASGI que inyecta cabeceras de seguridad en cada response HTTP.
 
-    HSTS is only added in non-development environments.
-    CSP is configured from settings.CSP_DEFAULT_SRC.
+    HSTS solo se añade en entornos distintos de desarrollo.
+    La CSP se configura desde settings.CSP_DEFAULT_SRC.
 
-    Must be placed AFTER CORS middleware in the chain to avoid
-    interference with preflight responses.
+    Debe colocarse DESPUÉS del middleware CORS en la cadena para evitar
+    interferencias con las responses de preflight.
     """
 
     def __init__(self, app: Any) -> None:
@@ -42,11 +42,11 @@ class SecurityHeadersMiddleware:
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
 
-                # Add base security headers
+                # Añade las cabeceras de seguridad base
                 for name, value in _BASE_HEADERS.items():
                     headers.append((name.lower().encode(), value.encode()))
 
-                # CSP (configurable from settings)
+                # CSP (configurable desde la configuración)
                 if settings.CSP_DIRECTIVES_ENABLED:
                     directives = getattr(settings, "CSP_DIRECTIVES", None)
                     if directives:
@@ -55,7 +55,7 @@ class SecurityHeadersMiddleware:
                         csp_value = f"default-src {settings.CSP_DEFAULT_SRC}"
                     headers.append((b"content-security-policy", csp_value.encode()))
 
-                # HSTS — only for non-development environments
+                # HSTS — solo para entornos distintos de desarrollo
                 if not settings.DEBUG:
                     hsts_value = f"max-age={settings.HSTS_MAX_AGE}; includeSubDomains"
                     headers.append((b"strict-transport-security", hsts_value.encode()))

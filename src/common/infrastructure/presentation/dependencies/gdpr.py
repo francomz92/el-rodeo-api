@@ -1,4 +1,4 @@
-"""Dependency injection wiring for GDPR use cases."""
+"""Inyección de dependencias para los use cases de GDPR."""
 
 from typing import Annotated
 

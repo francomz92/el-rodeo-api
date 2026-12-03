@@ -1,15 +1,15 @@
-"""AuditableRepositoryMixin — injectable audit helpers for repositories.
+"""AuditableRepositoryMixin — helpers de auditoría inyectables para los repositories.
 
-Usage:
+Uso:
     class MyRepo(IMyRepo, TenantAwareRepository, AuditableRepositoryMixin):
         async def create(self, data):
             entity = ...
             self._audit_create("MyEntity", entity.id, model_dump(entity))
             return entity
 
-The UnitOfWork injects ``audit_repository``, ``current_user``, and
-``tenant_id`` into each auditable repository after construction. The
-mixin passes ``user_id`` and ``tenant_id`` to every recorded audit entry.
+El UnitOfWork inyecta ``audit_repository``, ``current_user`` y
+``tenant_id`` en cada repository auditable después de construirlo. El mixin
+pasa ``user_id`` y ``tenant_id`` a cada entrada de auditoría registrada.
 """
 
 from uuid import UUID
@@ -18,14 +18,14 @@ from src.common.domain.repositories.audit_repository_port import IAuditRepositor
 
 
 class AuditableRepositoryMixin:
-    """Mixin that provides _audit_create / _audit_update / _audit_delete.
+    """Mixin que proporciona _audit_create / _audit_update / _audit_delete.
 
-    Set ``audit_repository`` (IAuditRepository | None) before calling these
-    methods. The UnitOfWork injects this, plus ``current_user`` and
-    ``tenant_id``, automatically after construction.
+    Establecer ``audit_repository`` (IAuditRepository | None) antes de llamar a
+    estos métodos. El UnitOfWork lo inyecta, junto con ``current_user`` y
+    ``tenant_id``, de forma automática después de la construcción.
 
-    All methods are no-ops when ``audit_repository`` is None — safe for
-    tests and mocks.
+    Todos los métodos son no-op cuando ``audit_repository`` es None: seguro
+    para tests y mocks.
     """
 
     audit_repository: IAuditRepository | None = None
@@ -35,7 +35,7 @@ class AuditableRepositoryMixin:
     # ── Helpers ──────────────────────────────────────────────────────────
 
     def _audit_context(self) -> dict:
-        """Build the shared context dict for a record() call."""
+        """Construye el dict de contexto compartido para una llamada a record()."""
         ctx: dict = {}
         if self.tenant_id is not None:
             ctx["tenant_id"] = self.tenant_id
@@ -44,7 +44,7 @@ class AuditableRepositoryMixin:
             ctx["user_id"] = user_id
         return ctx
 
-    # ── Record helpers ───────────────────────────────────────────────────
+    # ── Helpers de registro ──────────────────────────────────────────────
 
     def _audit_create(
         self,
@@ -53,7 +53,7 @@ class AuditableRepositoryMixin:
         new_values: dict | None = None,
         **kwargs,
     ) -> None:
-        """Record a 'create' audit entry for the given entity."""
+        """Registra una entrada de auditoría de tipo 'create' para la entidad dada."""
         if self.audit_repository is None:
             return
         kws = {**self._audit_context(), **kwargs}
@@ -73,7 +73,7 @@ class AuditableRepositoryMixin:
         new_values: dict | None = None,
         **kwargs,
     ) -> None:
-        """Record an 'update' audit entry for the given entity."""
+        """Registra una entrada de auditoría de tipo 'update' para la entidad dada."""
         if self.audit_repository is None:
             return
         self.audit_repository.record(
@@ -93,7 +93,7 @@ class AuditableRepositoryMixin:
         old_values: dict | None = None,
         **kwargs,
     ) -> None:
-        """Record a 'delete' audit entry for the given entity."""
+        """Registra una entrada de auditoría de tipo 'delete' para la entidad dada."""
         if self.audit_repository is None:
             return
         self.audit_repository.record(

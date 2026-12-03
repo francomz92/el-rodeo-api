@@ -25,18 +25,18 @@ def register_cron_tasks(app: Celery, **kwargs):
 
     app.add_periodic_task(
         name="monthly_billing",
-        schedule=crontab(hour=2, minute=0),  # Daily at 02:00 UTC
+        schedule=crontab(hour=2, minute=0),  # Diariamente a las 02:00 UTC
         sig=monthly_billing_task.s(),
     )
 
     app.add_periodic_task(
         name="expire_trials",
-        schedule=crontab(hour=3, minute=0),  # Daily at 03:00 UTC
+        schedule=crontab(hour=3, minute=0),  # Diariamente a las 03:00 UTC
         sig=expire_trials_task.s(),
     )
 
     app.add_periodic_task(
         name="reconcile_expired_subscriptions",
-        schedule=crontab(hour=4, minute=0),  # Daily at 04:00 UTC
+        schedule=crontab(hour=4, minute=0),  # Diariamente a las 04:00 UTC
         sig=reconcile_expired_subscriptions_task.s(),
     )

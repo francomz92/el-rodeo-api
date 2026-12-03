@@ -1,4 +1,4 @@
-"""SQLAlchemy implementation of IWebhookSubscriptionRepository."""
+"""Implementación SQLAlchemy de IWebhookSubscriptionRepository."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class WebhookSubscriptionRepository(
     IWebhookSubscriptionRepository,
     TenantAwareRepository,
 ):
-    """SQLAlchemy async implementation scoped by tenant_id."""
+    """Implementación asíncrona de SQLAlchemy acotada por tenant_id."""
 
     _model: type[WebhookSubscription] = WebhookSubscription
 
@@ -93,7 +93,7 @@ class WebhookSubscriptionRepository(
         stmt = self._filter_tenant(stmt)
         await self.db.execute(stmt)
 
-        # Re-fetch the updated row and return it as a detached domain entity.
+        # Vuelve a obtener la fila actualizada y la devuelve como entidad de dominio desacoplada.
         updated = await self.get_by_id(id)
         return updated  # type: ignore[return-value]
 
@@ -103,7 +103,7 @@ class WebhookSubscriptionRepository(
         await self.db.execute(stmt)
 
     async def list_all_active(self) -> list[WebhookSubscriptionEntity]:
-        """Return all active subscriptions across all tenants."""
+        """Devuelve todas las suscripciones activas de todos los tenants."""
         stmt = select(WebhookSubscription).where(WebhookSubscription.is_active.is_(True)).order_by(WebhookSubscription.created_at)
         result = await self.db.execute(stmt)
         return [self._to_entity(model) for model in result.scalars().all()]

@@ -24,9 +24,9 @@ _status_code_errors: dict[ErrorCode, int] = {
     "payment_gateway_error": status.HTTP_502_BAD_GATEWAY,
     "mercadopago_error": status.HTTP_502_BAD_GATEWAY,
     "billing_error": status.HTTP_400_BAD_REQUEST,
-    # S3 (odd/tasks/quota-enforcement.md): a plan limit is a business contract
-    # (the tenant is put in read-only mode over it), not a transient throttle,
-    # so it must not share slowapi's 429.
+    # S3 (odd/tasks/quota-enforcement.md): un límite de plan es un contrato de
+    # negocio (el tenant pasa a modo de solo lectura por él), no un throttle
+    # transitorio, así que no debe compartir el 429 de slowapi.
     "quota_exceeded_error": status.HTTP_409_CONFLICT,
     "plan_change_error": status.HTTP_400_BAD_REQUEST,
     "plan_required_error": status.HTTP_403_FORBIDDEN,
@@ -41,9 +41,10 @@ def domain_exception_handler(request: Request, exc: DomainError):
         correlation_id=cid,
         code=exc.error_code,
     )
-    # Use the exception's own status_code when available (e.g. PaymentGatewayError
-    # carries 401 for auth failures, 400 for bad requests), falling back to the
-    # error-code mapping for generic DomainError subclasses.
+    # Usa el status_code propio de la excepción cuando está disponible (por ejemplo,
+    # PaymentGatewayError lleva 401 en fallos de autenticación y 400 en requests
+    # inválidos), y recurre al mapeo por código de error para las subclases
+    # genéricas de DomainError.
     status_code = getattr(exc, "status_code", None) or _status_code_errors.get(exc.error_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
     details = [
         ErrorDetailSchema(

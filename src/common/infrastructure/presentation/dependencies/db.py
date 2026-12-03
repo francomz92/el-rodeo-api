@@ -9,7 +9,7 @@ from src.common.infrastructure.persistence.connections.db import (
 
 
 async def _get_db() -> AsyncGenerator[AsyncSession, None]:
-    """Dependency that provides a database session."""
+    """Dependencia que proporciona una sesión de base de datos."""
     db = AsyncSessionMaker()
     try:
         yield db

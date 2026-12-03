@@ -1,6 +1,6 @@
-"""Auth cookie utilities for setting and clearing HttpOnly Secure SameSite cookies.
+"""Utilidades de cookies de autenticación para establecer y limpiar cookies HttpOnly Secure SameSite.
 
-Provides functions to manage access and refresh token cookies for web clients.
+Proporciona funciones para gestionar las cookies de access y refresh token de los clientes web.
 """
 
 from typing import Any
@@ -12,24 +12,24 @@ def set_auth_cookies(
     response: Response,
     access_token: str,
     refresh_token: str,
-    settings: Any,  # Settings object — avoids circular imports
+    settings: Any,  # Objeto de configuración — evita imports circulares
 ) -> None:
-    """Set HttpOnly Secure SameSite cookies for access and refresh tokens.
+    """Establece las cookies HttpOnly Secure SameSite de access y refresh token.
 
     Args:
-        response: FastAPI Response to attach cookies to.
-        access_token: JWT access token string.
-        refresh_token: JWT refresh token string.
-        settings: Application settings (must have COOKIE_DOMAIN, COOKIE_SECURE).
+        response: Response de FastAPI sobre el que adjuntar las cookies.
+        access_token: Cadena del token de acceso JWT.
+        refresh_token: Cadena del token de refresco JWT.
+        settings: Configuración de la aplicación (debe tener COOKIE_DOMAIN, COOKIE_SECURE).
     """
     response.set_cookie(
         key="access_token",
         value=access_token,
         httponly=True,
         secure=settings.COOKIE_SECURE,
-        samesite="lax",  # strict or lax depending on your needs
+        samesite="lax",  # strict o lax según las necesidades
         path="/",
-        max_age=900,  # 15 minutes in seconds
+        max_age=900,  # 15 minutos en segundos
         domain=settings.COOKIE_DOMAIN,
     )
     response.set_cookie(
@@ -37,19 +37,19 @@ def set_auth_cookies(
         value=refresh_token,
         httponly=True,
         secure=settings.COOKIE_SECURE,
-        samesite="lax",  # strict or lax depending on your needs
+        samesite="lax",  # strict o lax según las necesidades
         path="/",
-        max_age=604800,  # 7 days in seconds
+        max_age=604800,  # 7 días en segundos
         domain=settings.COOKIE_DOMAIN,
     )
 
 
 def clear_auth_cookies(response: Response, settings: Any) -> None:
-    """Clear both auth cookies by setting empty values with max_age=0.
+    """Limpia ambas cookies de autenticación estableciendo valores vacíos con max_age=0.
 
     Args:
-        response: FastAPI Response to clear cookies on.
-        settings: Application settings (must have COOKIE_DOMAIN, COOKIE_SECURE).
+        response: Response de FastAPI sobre el que limpiar las cookies.
+        settings: Configuración de la aplicación (debe tener COOKIE_DOMAIN, COOKIE_SECURE).
     """
     response.set_cookie(
         key="access_token",

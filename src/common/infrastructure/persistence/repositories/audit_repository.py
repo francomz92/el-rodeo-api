@@ -9,10 +9,10 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 def _json_safe(value: object) -> object:
-    """Convert non-JSON-serializable values to strings.
+    """Convierte a cadenas los valores no serializables a JSON.
 
-    Handles UUID, datetime, date, and any other type that Python's
-    JSON encoder cannot serialize (e.g. SQLAlchemy ``func.now()``).
+    Maneja UUID, datetime, date y cualquier otro tipo que el codificador JSON
+    de Python no pueda serializar (p. ej. ``func.now()`` de SQLAlchemy).
     """
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
@@ -20,18 +20,18 @@ def _json_safe(value: object) -> object:
 
 
 def _json_safe_dict(values: dict | None) -> dict | None:
-    """Recursively convert dict values to JSON-safe types."""
+    """Convierte de forma recursiva los valores del dict a tipos seguros para JSON."""
     if values is None:
         return None
     return {k: _json_safe(v) for k, v in values.items()}
 
 
 class AuditRepository(IAuditRepository):
-    """In-memory queue that accumulates audit entries and flushes them
-    in bulk via SQLAlchemy Core INSERT within the same transaction.
+    """Cola en memoria que acumula entradas de auditoría y las vuelca
+    en bloque mediante INSERT de SQLAlchemy Core dentro de la misma transacción.
 
-    Connected to the UnitOfWork via a before_commit hook registered at
-    UoW construction time.
+    Se conecta al UnitOfWork mediante un hook before_commit registrado en el
+    momento de construir el UoW.
     """
 
     def __init__(self) -> None:
@@ -49,10 +49,10 @@ class AuditRepository(IAuditRepository):
         metadata: dict | None = None,
         ip_address: str | None = None,
     ) -> None:
-        """Append a structured audit entry to the in-memory queue.
+        """Añade una entrada de auditoría estructurada a la cola en memoria.
 
-        Non-JSON-serializable values (UUID, datetime) in old_values,
-        new_values, and metadata are converted to strings automatically.
+        Los valores no serializables a JSON (UUID, datetime) de old_values,
+        new_values y metadata se convierten a cadenas de forma automática.
         """
         self._queue.append(
             {
@@ -71,10 +71,10 @@ class AuditRepository(IAuditRepository):
         )
 
     async def flush(self, connection: AsyncConnection) -> None:
-        """Bulk-INSERT all queued entries and clear the queue.
+        """Hace INSERT masivo de todas las entradas en cola y vacía la cola.
 
-        Uses raw SQLAlchemy Core DML on the audit_log table, consistent
-        with the project's existing repository pattern.
+        Usa DML de SQLAlchemy Core directamente sobre la tabla audit_log, de
+        forma consistente con el patrón de repository existente en el proyecto.
         """
         if not self._queue:
             return
@@ -84,9 +84,9 @@ class AuditRepository(IAuditRepository):
         self._queue.clear()
 
     def clear(self) -> None:
-        """Drop queued entries without persisting (e.g. on rollback)."""
+        """Descarta las entradas en cola sin persistirlas (p. ej. ante un rollback)."""
         self._queue.clear()
 
     def queue_length(self) -> int:
-        """Return the number of entries waiting to be flushed."""
+        """Devuelve el número de entradas pendientes de volcado."""
         return len(self._queue)

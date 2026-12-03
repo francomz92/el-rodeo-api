@@ -6,11 +6,11 @@ KEY_PREFIX = "blacklist:"
 
 
 class RedisTokenBlacklistService(ITokenBlacklistService):
-    """Stores revoked token IDs (jti) in Redis with TTL matching the token's
-    remaining validity.
+    """Almacena en Redis los IDs de token revocados (jti) con un TTL igual a la
+    validez restante del token.
 
-    Keys are auto-expired by Redis once the token would have naturally
-    expired, keeping the blacklist size bounded.
+    Redis expira las claves automáticamente cuando el token habría caducado
+    de forma natural, manteniendo acotado el tamaño de la lista negra.
     """
 
     def __init__(self, redis: Redis) -> None:

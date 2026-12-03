@@ -1,10 +1,10 @@
-"""Retention purge: batch DELETE old audit_log entries.
+"""Purga de retención: DELETE por lotes de entradas antiguas de audit_log.
 
-Usage:
+Uso:
     python -m src.common.infrastructure.tasks.retention_purge --days 180
 
-Deletes entries older than *retention_days* in batches of 1000 to avoid
-long-running locks on the audit_log table.
+Elimina las entradas más antiguas que *retention_days* en lotes de 1000 para
+evitar bloqueos prolongados sobre la tabla audit_log.
 """
 
 import argparse
@@ -25,18 +25,18 @@ async def purge_old_audit_entries(
     connection: AsyncConnection | None = None,
     reference_date: datetime | None = None,
 ) -> int:
-    """Delete audit_log entries older than the retention period.
+    """Elimina las entradas de audit_log más antiguas que el período de retención.
 
-    Deletes in batches of {_BATCH_SIZE} to avoid long-running locks.
-    Each batch is self-contained — safe to interrupt and resume.
+    Elimina en lotes de {_BATCH_SIZE} para evitar bloqueos prolongados.
+    Cada lote es autocontenido — es seguro interrumpir y reanudar.
 
     Args:
-        retention_days: Age in days beyond which an entry is eligible for DELETE.
-        connection: An async DB connection. If None, creates its own (for CLI use).
-        reference_date: Override "now" for deterministic testing. Defaults to UTC now.
+        retention_days: Antigüedad en días a partir de la cual una entrada es elegible para DELETE.
+        connection: Conexión async a la base de datos. Si es None, crea la propia (para uso por CLI).
+        reference_date: Sustituye el "ahora" para tests deterministas. Por defecto, el UTC actual.
 
     Returns:
-        Number of rows deleted.
+        Número de filas eliminadas.
     """
     now = reference_date or get_current_datetime()
     cutoff = now - timedelta(days=retention_days)
@@ -67,11 +67,11 @@ async def purge_old_audit_entries(
     return total_deleted
 
 
-# ── CLI entry point ────────────────────────────────────────────────────────────
+# ── Punto de entrada de la CLI ─────────────────────────────────────────────────
 
 
 def main() -> None:
-    """CLI entry point for manual retention purge."""
+    """Punto de entrada de la CLI para la purga de retención manual."""
     parser = argparse.ArgumentParser(
         description="Delete old audit_log entries from the database.",
     )

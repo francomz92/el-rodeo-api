@@ -17,7 +17,7 @@ from src.common.infrastructure.persistence.tenant_context import TenantContext
 
 
 def _serialize_event(event: DomainEvent) -> dict:
-    """Compatibility wrapper for the original outbox serializer location."""
+    """Wrapper de compatibilidad para la ubicación original del serializador del outbox."""
     return serialize_event(event)
 
 
@@ -68,22 +68,22 @@ class UnitOfWork(IUoW):
         self.tenant_context.current_user = value
 
     async def _do_audit_flush(self) -> None:
-        """Flush queued audit entries within the current transaction."""
+        """Vuelca las entradas de auditoría en cola dentro de la transacción actual."""
         if self.audit_repository.queue_length() > 0:
             conn = await self.db.connection()
             await self.audit_repository.flush(conn)
 
     def _flush_outbox_events(self) -> None:
-        """Serialize queued domain events and persist them to the outbox table.
+        """Serializa los eventos de dominio en cola y los persiste en la tabla de outbox.
 
-        Called from ``commit()`` after audit flush and before
-        ``db.commit()``.  Each ``DomainEvent`` is serialised to a
-        JSON-safe dict (including subclass-specific fields via
-        ``dataclasses.asdict``), wrapped in an ``EventOutbox`` model
-        instance, and added to the current session.  The in-memory
-        queue is cleared after all rows are inserted.
+        Se llama desde ``commit()`` después del volcado de auditoría y antes de
+        ``db.commit()``. Cada ``DomainEvent`` se serializa a un dict seguro para
+        JSON (incluyendo los campos propios de la subclase mediante
+        ``dataclasses.asdict``), se envuelve en una instancia del modelo
+        ``EventOutbox`` y se añade a la sesión actual. La cola en memoria se
+        vacía después de insertar todas las filas.
 
-        If no events are queued, this is a no-op.
+        Si no hay eventos en cola, no hace nada.
         """
         self._outbox_collector.flush(self.db)
 
@@ -106,10 +106,10 @@ class UnitOfWork(IUoW):
         await self.dispose()
 
     async def commit(self):
-        """Execute before_commit hooks, flush audit, then commit.
+        """Ejecuta los hooks before_commit, vuelca la auditoría y luego hace commit.
 
-        Hooks execute in FIFO order. If any hook raises, the transaction
-        is rolled back and the exception propagates.
+        Los hooks se ejecutan en orden FIFO. Si algún hook lanza una excepción,
+        la transacción se revierte y la excepción se propaga.
         """
         try:
             for hook in self._before_commit_hooks:
@@ -134,22 +134,22 @@ class UnitOfWork(IUoW):
         await self.db.close()
 
     def add_before_commit_hook(self, hook: Callable[[], None]) -> None:
-        """Register a hook to execute before db.commit(), in FIFO order."""
+        """Registra un hook para que se ejecute antes de db.commit(), en orden FIFO."""
         self._before_commit_hooks.append(hook)
 
     def add_outbox_event(self, event: DomainEvent) -> None:
-        """Queue *event* for transactional outbox persistence."""
+        """Encola *event* para su persistencia en el outbox transaccional."""
         self._outbox_collector.add_event(event)
 
 
 class UnitOfWorkFactory(IUoWFactory):
-    """Creates a UnitOfWork with its own database session.
+    """Crea un UnitOfWork con su propia sesión de base de datos.
 
-    Each call to ``__call__`` creates a new ``AsyncSession`` via the
-    project's async session maker, ensuring the returned UoW has a
-    session that is **not** tied to any request lifecycle.
+    Cada llamada a ``__call__`` crea una nueva ``AsyncSession`` mediante el
+    async session maker del proyecto, lo que garantiza que el UoW devuelto
+    tenga una sesión que **no** está atada a ningún ciclo de vida de request.
     """
 
     def __call__(self) -> UnitOfWork:
-        """Create a new ``UnitOfWork`` with a fresh async session."""
+        """Crea un nuevo ``UnitOfWork`` con una sesión asíncrona nueva."""
         return UnitOfWork(session=AsyncSessionMaker())

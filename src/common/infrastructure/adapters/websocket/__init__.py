@@ -1,1 +1,1 @@
-"""WebSocket infrastructure package."""
+"""Paquete de infraestructura de WebSocket."""

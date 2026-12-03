@@ -1,4 +1,4 @@
-"""SQLAlchemy implementation of IAuditLogQueryRepository."""
+"""Implementación SQLAlchemy de IAuditLogQueryRepository."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ from src.common.infrastructure.persistence.models import AuditLog
 
 
 class AuditLogQueryRepository(IAuditLogQueryRepository):
-    """Common-owned audit log reads for GDPR export.
+    """Lecturas del log de auditoría propias de common para la exportación GDPR.
 
-    User-scoped and tenant-agnostic: current GDPR queries filter only by
-    ``user_id``. Executes inside the caller's Unit of Work transaction and
-    never commits.
+    Acotado al usuario y agnóstico al tenant: las consultas GDPR actuales
+    filtran solo por ``user_id``. Se ejecuta dentro de la transacción del Unit
+    of Work de quien invoca y nunca hace commit.
     """
 
     def __init__(self, session: AsyncSession) -> None:

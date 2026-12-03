@@ -1,4 +1,4 @@
-"""WebhookSubscription SQLAlchemy model for tenant webhook forwarding."""
+"""Modelo SQLAlchemy de WebhookSubscription para el reenvío de webhooks por tenant."""
 
 from datetime import datetime
 from uuid import UUID, uuid4
@@ -11,7 +11,7 @@ from src.common.infrastructure.persistence.models.base import Model
 
 
 class WebhookSubscription(Model):
-    """Tenant-scoped webhook subscription for forwarding domain events."""
+    """Suscripción de webhook acotada al tenant para reenviar eventos de dominio."""
 
     __tablename__ = "webhook_subscriptions"
 

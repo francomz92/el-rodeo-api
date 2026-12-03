@@ -35,12 +35,13 @@ register_cron_tasks(app)
 
 @worker_ready.connect
 def _setup_worker_logging(**kwargs) -> None:
-    """Configure structured logging on Celery worker start.
+    """Configura el logging estructurado al arrancar el worker de Celery.
 
-    This uses the same ``configure_logger()`` as the FastAPI app, so
-    Celery task logs use the same format (JSON or text) and handlers.
-    The ``WorkerReady`` signal fires once per worker process after
-    fork, so every child process gets its own Loguru configuration.
+    Usa el mismo ``configure_logger()`` que la aplicación FastAPI, de modo que
+    los logs de las tareas de Celery emplean el mismo formato (JSON o texto) y
+    los mismos handlers. La señal ``WorkerReady`` se dispara una vez por proceso
+    worker tras el fork, así que cada proceso hijo obtiene su propia
+    configuración de Loguru.
     """
     configure_logger()
 

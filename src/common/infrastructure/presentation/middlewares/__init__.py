@@ -4,7 +4,7 @@ from src.common.infrastructure.core import settings
 from src.common.infrastructure.presentation.middlewares.body_size_limit import configure_body_size_limit
 from src.common.infrastructure.presentation.middlewares.compresion import configure_compression_body
 
-# Observability middleware — only added when OBSERVABILITY_MIDDLEWARE_ENABLED=True
+# Middleware de observabilidad — solo se añade cuando OBSERVABILITY_MIDDLEWARE_ENABLED=True
 from src.common.infrastructure.presentation.middlewares.correlation_id import configure_correlation_id_middleware
 from src.common.infrastructure.presentation.middlewares.cors import configure_cors
 from src.common.infrastructure.presentation.middlewares.rate_limiter import configure_rate_limiter
@@ -14,40 +14,40 @@ from src.common.infrastructure.presentation.middlewares.trusted_host import conf
 
 
 def configure_middlewares(app: FastAPI):
-    """Register all middleware in the correct order.
+    """Registra todos los middleware en el orden correcto.
 
-    Order (outermost → innermost):
-        1. TrustedHost — validates Host header (before any body processing)
-        2. BodySizeLimit — reject oversized payloads before body is read
-        3. CORS — handles OPTIONS preflight
-        4. Rate Limiter — per-IP+endpoint limits (slowapi)
-        5. Security Headers — injects security headers on every response
-        6. Correlation ID — set ``X-Request-ID`` contextvar (observability)
-        7. Request Logging — log method/path before and duration after
-        8. GZip — compresses response body
+    Orden (de fuera hacia dentro):
+        1. TrustedHost — valida la cabecera Host (antes de procesar cualquier cuerpo)
+        2. BodySizeLimit — rechaza payloads demasiado grandes antes de leer el cuerpo
+        3. CORS — gestiona el preflight de OPTIONS
+        4. Rate Limiter — límites por IP+endpoint (slowapi)
+        5. Security Headers — inyecta las cabeceras de seguridad en cada response
+        6. Correlation ID — establece el contextvar ``X-Request-ID`` (observabilidad)
+        7. Request Logging — registra el método y la ruta antes, y la duración después
+        8. GZip — comprime el cuerpo de la response
     """
-    # 1. Trusted Host — outermost, validates Host header before anything else
+    # 1. Trusted Host — el más externo, valida la cabecera Host antes que nada
     configure_trusted_host(app)
 
-    # 2. Body Size Limit — rejects oversized payloads before body is read
+    # 2. Body Size Limit — rechaza payloads demasiado grandes antes de leer el cuerpo
     configure_body_size_limit(app)
 
-    # 3. CORS — handles OPTIONS preflight
+    # 3. CORS — gestiona el preflight de OPTIONS
     configure_cors(app)
 
-    # 4. Rate Limiter — slowapi middleware (registered inside configure_rate_limiter)
+    # 4. Rate Limiter — middleware de slowapi (registrado dentro de configure_rate_limiter)
     configure_rate_limiter(app)
 
-    # 5. Security Headers — ASGI-level, runs after Rate Limiter
+    # 5. Security Headers — a nivel ASGI, se ejecuta después del Rate Limiter
     configure_security_headers(app)
 
-    # 6. Correlation ID — ASGI-level, runs after Security Headers
+    # 6. Correlation ID — a nivel ASGI, se ejecuta después de Security Headers
     if settings.OBSERVABILITY_MIDDLEWARE_ENABLED:
         configure_correlation_id_middleware(app)
 
-    # 7. Request Logging — ASGI-level, runs after Correlation ID
+    # 7. Request Logging — a nivel ASGI, se ejecuta después del Correlation ID
     if settings.OBSERVABILITY_MIDDLEWARE_ENABLED:
         configure_request_logging_middleware(app)
 
-    # 8. GZip — compression (innermost)
+    # 8. GZip — compresión (el más interno)
     configure_compression_body(app)

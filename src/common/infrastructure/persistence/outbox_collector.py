@@ -1,4 +1,4 @@
-"""Collect and persist domain events within the active database transaction."""
+"""Recolecta y persiste los eventos de dominio dentro de la transacción activa de la base de datos."""
 
 import dataclasses
 from datetime import datetime
@@ -11,23 +11,23 @@ from src.common.infrastructure.persistence.models.event_outbox import EventOutbo
 
 
 def serialize_event(event: DomainEvent) -> dict:
-    """Serialize a domain event to a JSON-safe dict including subclass fields."""
+    """Serializa un evento de dominio a un dict seguro para JSON, incluyendo los campos de las subclases."""
     raw = dataclasses.asdict(event)
     return {key: str(value) if isinstance(value, (UUID, datetime)) else value for key, value in raw.items()}
 
 
 class OutboxCollector:
-    """Manage queued domain events and serialize them for the active session."""
+    """Gestiona los eventos de dominio en cola y los serializa para la sesión activa."""
 
     def __init__(self) -> None:
         self.events: list[DomainEvent] = []
 
     def add_event(self, event: DomainEvent) -> None:
-        """Append *event* to the FIFO queue without copying it."""
+        """Añade *event* a la cola FIFO sin copiarlo."""
         self.events.append(event)
 
     def flush(self, session: AsyncSession) -> None:
-        """Serialize queued events and add rows to the active transaction."""
+        """Serializa los eventos en cola y añade las filas a la transacción activa."""
         for event in self.events:
             session.add(
                 EventOutbox(
@@ -40,5 +40,5 @@ class OutboxCollector:
         self.clear()
 
     def clear(self) -> None:
-        """Clear the existing queue in place."""
+        """Vacía la cola existente en el mismo objeto."""
         self.events.clear()

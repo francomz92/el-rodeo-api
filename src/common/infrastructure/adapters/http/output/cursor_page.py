@@ -1,4 +1,4 @@
-"""Cursor-based pagination schema with compatibility exports for cursor helpers."""
+"""Esquema de paginación basada en cursor con exportaciones de compatibilidad para los helpers de cursor."""
 
 from typing import Generic, TypeVar
 
@@ -12,9 +12,9 @@ T = TypeVar("T")
 
 
 class CursorPage(BaseModel, Generic[T]):
-    """Generic cursor-paginated response.
+    """Respuesta genérica paginada por cursor.
 
-    Usage::
+    Uso::
 
         return CursorPage[AnimalSchema](
             items=[...],
@@ -38,5 +38,5 @@ class CursorPage(BaseModel, Generic[T]):
     @computed_field
     @property
     def has_next(self) -> bool:
-        """Whether there are more pages after this one."""
+        """Indica si hay más páginas después de esta."""
         return self.next_cursor is not None

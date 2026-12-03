@@ -1,18 +1,18 @@
-"""Request logging ASGI middleware.
+"""Middleware ASGI de logging de requests.
 
-Logs every incoming HTTP request (method, path, query, client IP, user
-agent, correlation ID) at INFO level, then captures the response status
-code and duration, logging the result at an appropriate level:
+Registra cada request HTTP entrante (método, path, query, IP del cliente, user
+agent, correlation ID) en nivel INFO y después captura el código de estado y la
+duración de la response, registrando el resultado en el nivel adecuado:
 
-- INFO for 2xx responses
-- WARNING for 4xx responses
-- ERROR for 5xx responses
+- INFO para responses 2xx
+- WARNING para responses 4xx
+- ERROR para responses 5xx
 
-Must be placed AFTER the Correlation ID middleware so the correlation ID
-is available when logging.
+Debe colocarse DESPUÉS del middleware de Correlation ID para que el correlation
+ID esté disponible al registrar.
 
-Sensitive query parameters (password, token, secret, key, etc.) are
-automatically redacted — their values are replaced with ``"***"``.
+Los parámetros de query sensibles (password, token, secret, key, etc.) se
+redactan automáticamente — sus valores se reemplazan por ``"***"``.
 """
 
 import time
@@ -27,10 +27,10 @@ from src.common.utils import log
 
 
 def _sanitize_query_string(raw: str) -> str:
-    """Parse and redact sensitive query parameters, returning a safe string.
+    """Analiza y redacta los parámetros de query sensibles y devuelve una cadena segura.
 
-    Replaces values of sensitive parameter names with ``"***"``.
-    Non-sensitive params are kept as-is.
+    Reemplaza los valores de los nombres de parámetro sensibles por ``"***"``.
+    Los parámetros no sensibles se conservan tal cual.
     """
     if not raw:
         return ""
@@ -46,9 +46,9 @@ def _sanitize_query_string(raw: str) -> str:
 
 
 class RequestLoggingMiddleware:
-    """ASGI middleware that logs HTTP request/response details.
+    """Middleware ASGI que registra los detalles de request/response HTTP.
 
-    Usage::
+    Uso::
 
         app.add_middleware(RequestLoggingMiddleware)
     """
@@ -61,7 +61,7 @@ class RequestLoggingMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # ── Extract request info ────────────────────────────────────────────
+        # ── Extrae la información del request ───────────────────────────────
         method = scope["method"]
         path = scope["path"]
         raw_query = scope.get("query_string", b"").decode()
@@ -72,7 +72,7 @@ class RequestLoggingMiddleware:
         user_agent = raw_headers.get("user-agent", "")
         cid = get_correlation_id()
 
-        # ── Log incoming request ────────────────────────────────────────────
+        # ── Registra el request entrante ────────────────────────────────────
         log.info(
             "Request: {method} {path}",
             method=method,
@@ -83,7 +83,7 @@ class RequestLoggingMiddleware:
             query_string=safe_query,
         )
 
-        # ── Capture start time and status code ──────────────────────────────
+        # ── Captura el tiempo de inicio y el código de estado ───────────────
         start = time.perf_counter()
         status_code: int = 0
 
@@ -93,10 +93,10 @@ class RequestLoggingMiddleware:
                 status_code = message["status"]
             await send(message)
 
-        # ── Process request ─────────────────────────────────────────────────
+        # ── Procesa el request ──────────────────────────────────────────────
         await self.app(scope, receive, send_wrapper)
 
-        # ── Log response ────────────────────────────────────────────────────
+        # ── Registra la response ────────────────────────────────────────────
         duration_ms = (time.perf_counter() - start) * 1000
         log_msg = f"Response: {method} {path} → {status_code} ({duration_ms:.0f}ms)"
         log_level = "info"

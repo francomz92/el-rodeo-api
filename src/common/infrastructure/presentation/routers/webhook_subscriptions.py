@@ -1,8 +1,8 @@
-"""RESTful CRUD for tenant-scoped WebhookSubscription management.
+"""CRUD RESTful para la gestión de WebhookSubscription acotada por tenant.
 
-Endpoints under ``/webhooks`` allow authenticated tenants to register,
-list, update, and delete webhook subscriptions.  The HMAC signing secret
-is auto-generated on creation and never returned in full after creation.
+Los endpoints bajo ``/webhooks`` permiten a los tenants autenticados registrar,
+listar, actualizar y eliminar suscripciones de webhook.  El secreto de firma
+HMAC se genera automáticamente al crear y nunca se devuelve completo después.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ async def create_webhook(
     current_user: GetCurrentUser,
     service: GetWebhookSubscriptionService,
 ) -> WebhookResponse:
-    """Register a new webhook subscription for the current tenant."""
+    """Registra una nueva suscripción de webhook para el tenant actual."""
     if current_user.tenant_id is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El usuario no tiene tenant")
     sub = await service.create(
@@ -55,7 +55,7 @@ async def list_webhooks(
     current_user: GetCurrentUser,
     service: GetWebhookSubscriptionService,
 ) -> list[WebhookResponse]:
-    """List all webhook subscriptions for the current tenant."""
+    """Lista todas las suscripciones de webhook del tenant actual."""
     if current_user.tenant_id is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El usuario no tiene tenant")
     subs = await service.list_for_tenant(tenant_id=current_user.tenant_id)
@@ -68,7 +68,7 @@ async def get_webhook(
     current_user: GetCurrentUser,
     service: GetWebhookSubscriptionService,
 ) -> WebhookResponse:
-    """Get a single webhook subscription by ID (tenant-scoped)."""
+    """Obtiene una suscripción de webhook por ID (acotada al tenant)."""
     if current_user.tenant_id is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El usuario no tiene tenant")
     sub = await service.get_by_id_for_tenant(
@@ -85,7 +85,7 @@ async def update_webhook(
     current_user: GetCurrentUser,
     service: GetWebhookSubscriptionService,
 ) -> WebhookResponse:
-    """Update a webhook subscription's URL, events, or active status."""
+    """Actualiza la URL, los eventos o el estado activo de una suscripción de webhook."""
     if current_user.tenant_id is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El usuario no tiene tenant")
     sub = await service.update(
@@ -104,7 +104,7 @@ async def delete_webhook(
     current_user: GetCurrentUser,
     service: GetWebhookSubscriptionService,
 ) -> None:
-    """Delete a webhook subscription by ID (tenant-scoped)."""
+    """Elimina una suscripción de webhook por ID (acotada al tenant)."""
     if current_user.tenant_id is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El usuario no tiene tenant")
     await service.delete(

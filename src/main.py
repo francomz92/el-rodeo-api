@@ -18,14 +18,14 @@ from src.common.infrastructure.presentation.dependencies.websocket import _get_w
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Use Alembic migrations when available; fall back to create_all for dev
+    # Usa las migraciones de Alembic cuando están disponibles; en desarrollo cae a create_all
     if settings.ENVIRONMENT is EnvironmentType.DEVELOPMENT:
         async with engine.begin() as conn:
             has_migrations = await conn.run_sync(lambda sync_conn: sync_conn.dialect.has_table(sync_conn, "alembic_version"))
             if not has_migrations:
                 await conn.run_sync(Model.metadata.create_all)
 
-    # ── WebSocket Pub/Sub subscriber ─────────────────────────────────────
+    # ── Subscriber de Pub/Sub de WebSocket ───────────────────────────────
 
     ws_manager = _get_ws_manager()
     ws_subscriber = RedisPubSubSubscriber(
@@ -34,12 +34,12 @@ async def lifespan(app: FastAPI):
     )
     await ws_subscriber.start()
 
-    # Store subscriber in app state for potential lifecycle access
+    # Guarda el subscriber en el estado de la app para un eventual acceso desde el ciclo de vida
     app.state.ws_subscriber = ws_subscriber
 
     yield
 
-    # ── Shutdown ─────────────────────────────────────────────────────────
+    # ── Apagado ──────────────────────────────────────────────────────────
     await ws_subscriber.stop()
     await ws_manager.close_all()
     await close_shared_mercadopago_client()
@@ -55,8 +55,8 @@ app = FastAPI(
 )
 configure_app(app)
 
-# ── Prometheus metrics ──────────────────────────────────────────────────────
-# Must be configured AFTER the middleware chain so it wraps the entire app.
+# ── Métricas de Prometheus ──────────────────────────────────────────────────
+# Debe configurarse DESPUÉS de la cadena de middleware para envolver toda la app.
 if settings.PROMETHEUS_ENABLED:
     from prometheus_fastapi_instrumentator import Instrumentator
 

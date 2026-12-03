@@ -1,12 +1,12 @@
-"""Body size limit ASGI middleware.
+"""Middleware ASGI de límite de tamaño del cuerpo.
 
-Checks the ``Content-Length`` header of incoming HTTP requests against
-a configurable maximum. Returns ``413 Payload Too Large`` when the body
-exceeds the limit.
+Comprueba la cabecera ``Content-Length`` de los requests HTTP entrantes contra
+un máximo configurable. Devuelve ``413 Payload Too Large`` cuando el cuerpo
+supera el límite.
 
-Must be placed early in the middleware chain (after TrustedHost, before
-body is read by downstream middleware) to reject oversized payloads
-before they are processed.
+Debe colocarse al principio de la cadena de middleware (después de TrustedHost
+y antes de que el middleware siguiente lea el cuerpo) para rechazar los
+payloads demasiado grandes antes de que se procesen.
 """
 
 from fastapi import FastAPI
@@ -26,13 +26,13 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class BodySizeLimitMiddleware:
-    """ASGI middleware that rejects requests with oversized bodies.
+    """Middleware ASGI que rechaza los requests con cuerpos demasiado grandes.
 
-    Checks ``Content-Length`` header against a configurable maximum size.
-    Returns 413 Payload Too Large with a standard error response format
-    when the limit is exceeded.
+    Comprueba la cabecera ``Content-Length`` contra un tamaño máximo
+    configurable. Devuelve 413 Payload Too Large con el formato estándar de
+    respuesta de error cuando se supera el límite.
 
-    Usage::
+    Uso::
 
         app.add_middleware(BodySizeLimitMiddleware, max_size=10_485_760)
     """

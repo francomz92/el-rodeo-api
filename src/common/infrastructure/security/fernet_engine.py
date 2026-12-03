@@ -1,9 +1,8 @@
-"""Fernet encryption utility for encrypting webhook secrets at rest.
+"""Utilidad de cifrado Fernet para cifrar los secretos de webhook en reposo.
 
-Derives a Fernet-compatible 32-byte key from ``settings.SECRET``
-via SHA-256 with domain separation so that no additional key
-management is needed. The derived key is cached at module level
-for performance.
+Deriva una clave compatible con Fernet de 32 bytes a partir de ``settings.SECRET``
+mediante SHA-256 con separación de dominio, de modo que no hace falta gestionar
+claves adicionales. La clave derivada se cachea a nivel de módulo por rendimiento.
 """
 
 import base64
@@ -13,35 +12,35 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from src.common.infrastructure.core import settings
 
-# Domain-separation context string — ensures the derived key for
-# Fernet is NEVER the same as any other derivation from SECRET
-# (e.g. JWT HMAC signing).
+# Cadena de contexto de separación de dominio — garantiza que la clave derivada
+# para Fernet NUNCA sea igual a cualquier otra derivación desde SECRET
+# (por ejemplo, la firma HMAC de JWT).
 _DOMAIN_SEPARATION_CONTEXT = b"fernet-key-derivation:v1"
 
 
 def _derive_key() -> bytes:
-    """Derive a Fernet-compatible 32-byte url-safe base64 key from settings.SECRET.
+    """Deriva una clave base64 url-safe de 32 bytes compatible con Fernet desde settings.SECRET.
 
-    Uses SHA-256 of ``_DOMAIN_SEPARATION_CONTEXT + settings.SECRET``
-    so the key is always exactly 32 bytes (Fernet requirement) and
-    domain-separated from other uses of SECRET.
+    Usa SHA-256 de ``_DOMAIN_SEPARATION_CONTEXT + settings.SECRET`` para que la
+    clave mida siempre exactamente 32 bytes (requisito de Fernet) y quede
+    separada por dominio de los demás usos de SECRET.
     """
     digest = hashlib.sha256(_DOMAIN_SEPARATION_CONTEXT + settings.SECRET.encode()).digest()
     return base64.urlsafe_b64encode(digest)
 
 
-# Cached Fernet instance derived from the current SECRET.
+# Instancia de Fernet cacheada y derivada del SECRET actual.
 _fernet: Fernet = Fernet(_derive_key())
 
 
 class FernetEncryptionError(Exception):
-    """Raised when decryption fails — corrupted data or SECRET rotation."""
+    """Se lanza cuando el descifrado falla — datos corruptos o rotación del SECRET."""
 
 
 class FernetEngine:
-    """Static encrypt/decrypt utility for webhook secrets.
+    """Utilidad estática de cifrado y descifrado para secretos de webhook.
 
-    Usage::
+    Uso::
 
         encrypted = FernetEngine.encrypt_secret("my-plaintext-secret")
         decrypted = FernetEngine.decrypt_secret(encrypted)
@@ -49,16 +48,16 @@ class FernetEngine:
 
     @staticmethod
     def encrypt_secret(secret: str) -> str:
-        """Encrypt *secret* and return a url-safe base64 ciphertext string."""
+        """Cifra *secret* y devuelve una cadena de texto cifrado en base64 url-safe."""
         return _fernet.encrypt(secret.encode()).decode()
 
     @staticmethod
     def decrypt_secret(encrypted: str) -> str:
-        """Decrypt an encrypted secret back to plain text.
+        """Descifra un secreto cifrado y lo devuelve como texto plano.
 
         Raises:
-            FernetEncryptionError: If the token is invalid, corrupted,
-                or was encrypted with a different key.
+            FernetEncryptionError: Si el token es inválido, está corrupto
+                o se cifró con una clave distinta.
         """
         try:
             return _fernet.decrypt(encrypted.encode()).decode()

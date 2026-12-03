@@ -18,7 +18,7 @@ class TokenService(ITokenService):
         self.secret = secret
         self.algorithm = algorithm
 
-    # ── Base methods ──────────────────────────────────────────────────────────
+    # ── Métodos base ──────────────────────────────────────────────────────────
 
     def generate(self, data: dict, exp_minutes: int) -> str:
         payload = data.copy()
@@ -42,7 +42,7 @@ class TokenService(ITokenService):
         except pyjwt.InvalidTokenError:
             raise InvalidCredentialError("Token no válido")
 
-    # ── Refresh token methods ─────────────────────────────────────────────────
+    # ── Métodos de refresh token ──────────────────────────────────────────────
 
     def generate_refresh_token(
         self,
@@ -50,11 +50,12 @@ class TokenService(ITokenService):
         family_id: str | None = None,
         tenant_id: str | None = None,
     ) -> str:
-        """Generate a refresh token JWT with type='refresh' and 7-day expiry.
+        """Genera un JWT de refresh token con type='refresh' y vencimiento a 7 días.
 
-        The token carries a `refresh_token_id` claim that matches the database
-        entity's primary key, enabling direct DB lookup without bcrypt hashing.
-        When tenant_id is provided, it is included for token rotation support.
+        El token lleva un claim `refresh_token_id` que coincide con la clave
+        primaria de la entidad en la base de datos, lo que permite una búsqueda
+        directa sin hashing con bcrypt. Cuando se proporciona tenant_id, se
+        incluye para soportar la rotación de tokens.
         """
         current_datetime = get_current_datetime()
         expire_datetime = current_datetime + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
@@ -73,12 +74,12 @@ class TokenService(ITokenService):
         return pyjwt.encode(payload, self.secret, self.algorithm)
 
     def decode_refresh_token(self, token: str) -> dict:
-        """Decode and validate a refresh token.
+        """Decodifica y valida un refresh token.
 
-        Raises InvalidCredentialError if:
-        - The token is expired
-        - The token is malformed
-        - The token type is not 'refresh'
+        Lanza InvalidCredentialError si:
+        - El token está vencido
+        - El token está mal formado
+        - El tipo de token no es 'refresh'
         """
         try:
             payload = pyjwt.decode(token, self.secret, [self.algorithm])
@@ -97,17 +98,17 @@ class TokenService(ITokenService):
         old_token: str,
         repo: IRefreshTokenRepository,
     ) -> tuple[str, str]:
-        """Rotate an old refresh token.
+        """Rota un refresh token antiguo.
 
-        Flow:
-        1. Decode old token → get user_id, family_id, refresh_token_id
-        2. Look up token in DB by refresh_token_id
-        3. If token is already revoked → revoke entire family (reuse detection)
-        4. If token is active → revoke it, create new pair in same family
-        5. Persist new token entity
+        Flujo:
+        1. Decodifica el token antiguo → obtiene user_id, family_id, refresh_token_id
+        2. Busca el token en la base de datos por refresh_token_id
+        3. Si el token ya está revocado → revoca la familia completa (detección de reutilización)
+        4. Si el token está activo → lo revoca y crea un par nuevo en la misma familia
+        5. Persiste la nueva entidad de token
 
-        Returns (access_token, new_refresh_token) strings.
-        Raises InvalidCredentialError with 'token_family_revoked' on reuse.
+        Devuelve las cadenas (access_token, new_refresh_token).
+        Lanza InvalidCredentialError con 'token_family_revoked' si se detecta reutilización.
         """
         payload = self.decode_refresh_token(old_token)
         user_id: str = payload["user_id"]
@@ -116,15 +117,15 @@ class TokenService(ITokenService):
         family_id = UUID(family_id_str)
         token_id = UUID(refresh_token_id_str)
 
-        # Look up token in DB
+        # Busca el token en la base de datos
         stored_entity = await repo.find_by_id(token_id)
 
         if stored_entity and stored_entity.is_revoked:
-            # Reuse detection: this token was already rotated
+            # Detección de reutilización: este token ya fue rotado
             await repo.revoke_family(family_id)
             raise InvalidCredentialError("token_family_revoked")
 
-        # Generate new token pair with tenant context
+        # Genera el nuevo par de tokens con el contexto de tenant
         token_payload: dict = {"user_id": user_id}
         if "tenant_id" in payload:
             token_payload["tenant_id"] = payload["tenant_id"]
@@ -138,19 +139,19 @@ class TokenService(ITokenService):
             tenant_id=payload.get("tenant_id"),
         )
 
-        # Decode new refresh to get its token_id for storage
+        # Decodifica el nuevo refresh para obtener su token_id y almacenarlo
         new_payload = self.decode_refresh_token(new_refresh_token)
         new_token_id_str: str = new_payload.get("refresh_token_id", new_payload["jti"])
 
-        # Revoke old token in DB
+        # Revoca el token antiguo en la base de datos
         if stored_entity:
             await repo.revoke_token(stored_entity)
 
-        # Persist new token entity
+        # Persiste la nueva entidad de token
         new_entity = RefreshTokenEntity(
             id=UUID(new_token_id_str),
             user_id=UUID(user_id),
-            token_hash=new_token_id_str,  # use token ID as unique hash (ID-based lookup)
+            token_hash=new_token_id_str,  # se usa el ID del token como hash único (búsqueda por ID)
             family_id=family_id,
             expires_at=get_current_datetime() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
             is_revoked=False,
@@ -164,7 +165,7 @@ class TokenService(ITokenService):
         token: str,
         repo: IRefreshTokenRepository,
     ) -> None:
-        """Revoke a specific refresh token by decoding it and looking up its ID."""
+        """Revoca un refresh token específico decodificándolo y buscando su ID."""
         payload = self.decode_refresh_token(token)
         refresh_token_id_str: str = payload.get("refresh_token_id", payload["jti"])
         token_id = UUID(refresh_token_id_str)
@@ -193,5 +194,5 @@ class TokenService(ITokenService):
         user_id: UUID,
         repo: IRefreshTokenRepository,
     ) -> None:
-        """Revoke ALL refresh tokens for the given user."""
+        """Revoca TODOS los refresh tokens del usuario indicado."""
         await repo.revoke_all_user_tokens(user_id)

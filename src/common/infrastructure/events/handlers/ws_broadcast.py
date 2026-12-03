@@ -1,5 +1,5 @@
-"""EventBus handler that publishes domain events to Redis Pub/Sub
-for cross-instance WebSocket delivery.
+"""Handler del EventBus que publica los eventos de dominio en Redis Pub/Sub
+para la entrega por WebSocket entre instancias.
 """
 
 from __future__ import annotations
@@ -11,19 +11,19 @@ from src.common.utils import log
 
 
 class WebSocketBroadcastHandler:
-    """EventBus handler that publishes domain events to Redis Pub/Sub
-    for cross-instance WebSocket delivery.
+    """Handler del EventBus que publica los eventos de dominio en Redis Pub/Sub
+    para la entrega por WebSocket entre instancias.
 
-    The Redis Pub/Sub subscriber in each app instance picks up these
-    messages and broadcasts them to local WebSocket connections.
+    El subscriber de Redis Pub/Sub de cada instancia de la aplicación recoge
+    estos mensajes y los retransmite a las conexiones WebSocket locales.
     """
 
     def __init__(self, redis_client) -> None:
         self._redis = redis_client
 
     async def __call__(self, event: DomainEvent) -> None:
-        """Publish *event* to Redis Pub/Sub for WebSocket delivery."""
-        # Extract tenant_id from event metadata
+        """Publica *event* en Redis Pub/Sub para la entrega por WebSocket."""
+        # Extrae el tenant_id de los metadatos del evento
         metadata = event.metadata or {}
         tenant_id = metadata.get("tenant_id")
         if tenant_id is None:
@@ -41,7 +41,7 @@ class WebSocketBroadcastHandler:
         await self._publish(channel, message)
 
     async def _publish(self, channel: str, message: dict) -> None:
-        """Publish *message* to Redis *channel*."""
+        """Publica *message* en el *channel* de Redis."""
         try:
             await self._redis.publish(
                 channel,

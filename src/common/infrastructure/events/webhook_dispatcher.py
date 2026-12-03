@@ -1,4 +1,4 @@
-"""Webhook dispatcher with HMAC-SHA256 signing and exponential backoff."""
+"""Despachador de webhooks con firma HMAC-SHA256 y backoff exponencial."""
 
 import asyncio
 import hashlib
@@ -12,11 +12,11 @@ from src.common.utils import log
 
 
 class WebhookDispatcher:
-    """Dispatches domain events to tenant webhook subscribers.
+    """Despacha los eventos de dominio a los subscribers de webhook de cada tenant.
 
-    Signs the payload with HMAC-SHA256 using the subscriber's secret,
-    POSTs to the subscriber URL, and implements exponential backoff
-    (1s, 2s, 4s, 8s — 4 sleeps between 5 attempts, total up to 15s).
+    Firma el payload con HMAC-SHA256 usando el secreto del subscriber, hace el
+    POST a la URL del subscriber e implementa un backoff exponencial
+    (1s, 2s, 4s, 8s — 4 esperas entre 5 intentos, hasta 15s en total).
     """
 
     MAX_RETRIES = 5
@@ -31,10 +31,10 @@ class WebhookDispatcher:
         payload: dict[str, Any],
         event_id: str = "",
     ) -> bool:
-        """POST *payload* to *url* signed with HMAC-SHA256 using *secret*.
+        """Hace POST de *payload* a *url* firmado con HMAC-SHA256 usando *secret*.
 
-        Retries up to MAX_RETRIES with exponential backoff (1, 2, 4, 8s).
-        Returns True on success, False after all retries fail.
+        Reintenta hasta MAX_RETRIES con backoff exponencial (1, 2, 4, 8s).
+        Devuelve True si tiene éxito y False cuando fallan todos los reintentos.
         """
         body = json.dumps(payload, default=str)
         signature = hmac.new(

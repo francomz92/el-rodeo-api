@@ -1,8 +1,9 @@
-"""Correlation ID management via contextvars.
+"""Gestión del correlation ID mediante contextvars.
 
-Provides async-safe correlation ID propagation using Python's
-``contextvars.ContextVar``. Every request gets a unique ID, either
-from a client-provided ``X-Request-ID`` header or auto-generated.
+Proporciona propagación del correlation ID segura para asincronía usando
+``contextvars.ContextVar`` de Python. Cada request recibe un ID único, ya sea
+a partir de una cabecera ``X-Request-ID`` provista por el cliente o generado
+automáticamente.
 """
 
 import uuid
@@ -12,15 +13,15 @@ correlation_id_var: ContextVar[str] = ContextVar("correlation_id", default="")
 
 
 def get_correlation_id() -> str:
-    """Return the current correlation ID, or ``""`` if none is set."""
+    """Devuelve el correlation ID actual, o ``""`` si no hay ninguno establecido."""
     return correlation_id_var.get()
 
 
 def set_correlation_id(value: str | None = None) -> tuple[str, Token]:
-    """Set and return a correlation ID for the current context.
+    """Establece y devuelve un correlation ID para el contexto actual.
 
-    If *value* is ``None`` (default) a new UUID hex string is generated.
-    Otherwise *value* is stored as-is.
+    Si *value* es ``None`` (por defecto) se genera una nueva cadena UUID en
+    hexadecimal. En caso contrario *value* se almacena tal cual.
     """
     cid = value if value is not None else uuid.uuid4().hex
     token = correlation_id_var.set(cid)
@@ -28,7 +29,7 @@ def set_correlation_id(value: str | None = None) -> tuple[str, Token]:
 
 
 def reset_correlation_id(token: Token) -> None:
-    """Reset the correlation ID for the current context to ``""``."""
+    """Restablece a ``""`` el correlation ID del contexto actual."""
     correlation_id_var.reset(token)
 
 

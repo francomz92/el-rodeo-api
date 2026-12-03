@@ -1,5 +1,5 @@
-"""Background asyncio task that subscribes to Redis Pub/Sub and forwards
-messages to local WebSocket connections.
+"""Tarea asyncio en segundo plano que se suscribe a Redis Pub/Sub y reenvía
+los mensajes a las conexiones WebSocket locales.
 """
 
 from __future__ import annotations
@@ -12,11 +12,12 @@ from src.common.utils import log
 
 
 class RedisPubSubSubscriber:
-    """Background asyncio task that listens to Redis Pub/Sub channels
-    and broadcasts messages to local WebSocket connections.
+    """Tarea asyncio en segundo plano que escucha los canales de Redis Pub/Sub
+    y retransmite los mensajes a las conexiones WebSocket locales.
 
-    One instance per app process. Subscribes to ``notifications:*`` channels
-    and forwards messages to the appropriate tenant's connections.
+    Una instancia por proceso de la aplicación. Se suscribe a los canales
+    ``notifications:*`` y reenvía los mensajes a las conexiones del tenant
+    correspondiente.
     """
 
     def __init__(
@@ -30,13 +31,13 @@ class RedisPubSubSubscriber:
         self._running = False
 
     async def start(self) -> None:
-        """Start the background subscriber task."""
+        """Inicia la tarea del subscriber en segundo plano."""
         self._running = True
         self._task = asyncio.create_task(self._run())
         log.info("Redis Pub/Sub subscriber started")
 
     async def stop(self) -> None:
-        """Stop the background subscriber task."""
+        """Detiene la tarea del subscriber en segundo plano."""
         self._running = False
         if self._task:
             self._task.cancel()
@@ -48,7 +49,7 @@ class RedisPubSubSubscriber:
         log.info("Redis Pub/Sub subscriber stopped")
 
     async def _run(self) -> None:
-        """Subscribe to ``notifications:*`` channels and forward messages."""
+        """Se suscribe a los canales ``notifications:*`` y reenvía los mensajes."""
         while self._running:
             pubsub = None
             try:
@@ -71,11 +72,11 @@ class RedisPubSubSubscriber:
                     await pubsub.close()
 
     async def _handle_message(self, message: dict) -> None:
-        """Process a single Pub/Sub message and forward to the manager."""
+        """Procesa un único mensaje de Pub/Sub y lo reenvía al manager."""
         if message["type"] != "pmessage":
             return
         channel: str = message["channel"]
-        # Extract tenant_id from channel "notifications:{tenant_id}"
+        # Extrae el tenant_id del canal "notifications:{tenant_id}"
         tenant_id_str = channel.split(":", 1)[1] if ":" in channel else ""
         if not tenant_id_str:
             log.warning("Empty tenant_id in channel: {}", channel)

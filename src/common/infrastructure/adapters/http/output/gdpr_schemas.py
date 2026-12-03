@@ -1,4 +1,4 @@
-"""Pydantic schemas for GDPR endpoint responses."""
+"""Esquemas Pydantic para las respuestas de los endpoints de GDPR."""
 
 from datetime import datetime
 from uuid import UUID
@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class GDPRUserProfileSchema(BaseModel):
-    """User profile data for GDPR export (no password hash)."""
+    """Datos del perfil de usuario para la exportación GDPR (sin hash de contraseña)."""
 
     id: UUID
     name: str
@@ -18,7 +18,7 @@ class GDPRUserProfileSchema(BaseModel):
 
 
 class GDPRExportResponse(BaseModel):
-    """Complete GDPR data export response."""
+    """Respuesta completa de exportación de datos GDPR."""
 
     user_profile: GDPRUserProfileSchema | None = None
     buyers: list[dict] = []

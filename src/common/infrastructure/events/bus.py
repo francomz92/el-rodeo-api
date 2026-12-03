@@ -1,12 +1,12 @@
-"""In-memory event bus implementation.
+"""Implementación en memoria del event bus.
 
-Provides a dict-backed event bus that stores handlers per event type and
-dispatches events to all matching handlers in registration order.  Both
-sync and async handlers are supported — the bus inspects the return value
-and awaits it when it is a coroutine.
+Proporciona un event bus respaldado por un dict que almacena los handlers por
+tipo de evento y despacha los eventos a todos los handlers coincidentes en
+orden de registro. Se admiten handlers síncronos y asíncronos: el bus
+inspecciona el valor de retorno y lo espera cuando es una corrutina.
 
-Handler exceptions are caught individually so a failing handler does not
-block other handlers for the same event.
+Las excepciones de los handlers se capturan de forma individual para que un
+handler con error no bloquee a los demás handlers del mismo evento.
 """
 
 from __future__ import annotations
@@ -19,13 +19,13 @@ from src.common.utils import log
 
 
 class InMemoryEventBus(IEventBus):
-    """Dict-backed event bus that supports sync and async handlers.
+    """Event bus respaldado por un dict que admite handlers síncronos y asíncronos.
 
-    Handlers are stored per *event_type* and invoked in registration
-    order during ``dispatch()``.  If a handler returns an awaitable, the
-    bus awaits it before moving to the next handler.
+    Los handlers se almacenan por *event_type* y se invocan en orden de
+    registro durante ``dispatch()``. Si un handler devuelve un awaitable, el
+    bus lo espera antes de pasar al siguiente handler.
 
-    Usage::
+    Uso::
 
         bus = InMemoryEventBus()
         bus.register("animal.created", my_handler)
@@ -41,21 +41,21 @@ class InMemoryEventBus(IEventBus):
         event_type: str,
         handler: Handler,
     ) -> None:
-        """Register a handler for a given event type."""
+        """Registra un handler para un tipo de evento dado."""
         if event_type not in self._handlers:
             self._handlers[event_type] = []
         self._handlers[event_type].append(handler)
 
     async def dispatch(self, event: DomainEvent) -> None:
-        """Dispatch *event* to all registered handlers.
+        """Despacha *event* a todos los handlers registrados.
 
-        Sync handlers are called directly; async handlers are awaited.
-        If a handler raises, the exception is logged and remaining
-        handlers continue execution.
+        Los handlers síncronos se llaman directamente; los asíncronos se esperan.
+        Si un handler lanza una excepción, esta se registra en el log y los
+        handlers restantes continúan su ejecución.
 
-        Handlers registered for ``"*"`` are invoked for every event type.
+        Los handlers registrados para ``"*"`` se invocan para todos los tipos de evento.
         """
-        # Exact-match handlers first, then wildcard ``"*"`` handlers.
+        # Primero los handlers de coincidencia exacta y luego los handlers comodín ``"*"``.
         handlers = list(self._handlers.get(event.event_type, []))
         handlers.extend(self._handlers.get("*", []))
         for handler in handlers:

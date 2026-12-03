@@ -13,7 +13,7 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 async def _rate_limit_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Custom 429 handler that includes a Retry-After header."""
+    """Handler personalizado de 429 que incluye la cabecera Retry-After."""
     cid = get_correlation_id()
     log.warning(
         "Rate limit exceeded: {path}",

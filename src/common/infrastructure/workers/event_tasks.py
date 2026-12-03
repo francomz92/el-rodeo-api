@@ -1,9 +1,9 @@
-"""Celery periodic task for forwarding pending outbox events to webhook subscribers.
+"""Tarea periódica de Celery que reenvía los eventos pendientes del outbox a los suscriptores de webhook.
 
-The ``outbox_forwarder_task`` runs every 60 seconds (configured in
-``cron_tasks_register.py``), picks up PENDING ``EventOutbox`` rows,
-matches them against active ``WebhookSubscription`` records by event
-type, and delivers signed HTTP POST requests.
+La tarea ``outbox_forwarder_task`` se ejecuta cada 60 segundos (configurada en
+``cron_tasks_register.py``), toma las filas PENDING de ``EventOutbox``, las
+cruza con los registros activos de ``WebhookSubscription`` por tipo de evento y
+entrega requests HTTP POST firmados.
 """
 
 from __future__ import annotations
@@ -28,18 +28,18 @@ MAX_OUTBOX_RETRIES = 5
 
 @shared_task
 def outbox_forwarder_task() -> dict:
-    """Forward pending outbox events to matching webhook subscribers.
+    """Reenvía los eventos pendientes del outbox a los suscriptores de webhook que correspondan.
 
-    Queries up to ``OUTBOX_BATCH_LIMIT`` PENDING events, finds all active
-    WebhookSubscriptions whose ``subscribed_events`` list contains the
-    event type, and POSTs a signed payload to each subscriber URL.
+    Consulta hasta ``OUTBOX_BATCH_LIMIT`` eventos PENDING, busca todas las
+    WebhookSubscription activas cuya lista ``subscribed_events`` contiene el tipo
+    de evento y hace POST de un payload firmado a la URL de cada suscriptor.
 
-    Events are marked SENT only when all deliveries succeed.
-    If any delivery fails, the event is marked FAILED and the
-    subscriber's ``failure_count`` is incremented (auto-deactivated at 5).
+    Los eventos se marcan como SENT solo cuando todas las entregas tienen éxito.
+    Si alguna entrega falla, el evento se marca como FAILED y se incrementa el
+    ``failure_count`` del suscriptor (se desactiva automáticamente al llegar a 5).
 
     Returns:
-        A summary dict with ``processed``, ``succeeded``, ``failed`` counts.
+        Un dict resumen con los conteos ``processed``, ``succeeded`` y ``failed``.
     """
     log.info("outbox_forwarder_task started")
 
@@ -49,19 +49,19 @@ def outbox_forwarder_task() -> dict:
                 outbox_repo = OutboxRepository(uow.db)
                 webhook_repo: IWebhookSubscriptionRepository = uow.get_repository(IWebhookSubscriptionRepository)
 
-                # 1. Fetch pending + retryable failed events (oldest first, limited batch)
+                # 1. Obtiene los eventos pendientes y los FAILED reintentables (los más antiguos primero, lote limitado)
                 pending = await outbox_repo.get_pending(OUTBOX_BATCH_LIMIT)
 
                 if not pending:
                     log.info("outbox_forwarder_task — no pending events")
                     return {"processed": 0, "succeeded": 0, "failed": 0}
 
-                # 2. Fetch active webhook subscriptions (cross-tenant via bypass_filter)
+                # 2. Obtiene las suscripciones de webhook activas (cross-tenant mediante bypass_filter)
                 subscriptions = await webhook_repo.list_all_active()
 
                 if not subscriptions:
                     log.info("outbox_forwarder_task — no active subscriptions")
-                    # Mark all as SENT (no subscribers to notify)
+                    # Marca todos como SENT (no hay suscriptores a notificar)
                     for event in pending:
                         await outbox_repo.mark_sent(event)
                     await uow.commit()
@@ -71,7 +71,7 @@ def outbox_forwarder_task() -> dict:
                         "failed": 0,
                     }
 
-                # 3. Build subscriber index: event_type -> list of subscriptions
+                # 3. Construye el índice de suscriptores: event_type -> lista de suscripciones
                 subs_by_event: dict[str, list] = {}
                 for sub in subscriptions:
                     for evt_type in sub.subscribed_events:
@@ -81,20 +81,20 @@ def outbox_forwarder_task() -> dict:
                 succeeded = 0
                 failed = 0
 
-                # 4. Deliver each event
+                # 4. Entrega cada evento
                 for event in pending:
                     subscribers = subs_by_event.get(event.event_type, [])
                     if not subscribers:
-                        # No one subscribed to this event type — mark sent
+                        # Nadie está suscrito a este tipo de evento — se marca como sent
                         await outbox_repo.mark_sent(event)
                         succeeded += 1
                         continue
 
                     all_ok = True
                     for sub in subscribers:
-                        # Decrypt the secret — stored encrypted, used plaintext for HMAC
-                        # Falls back to the raw value for backward compatibility with
-                        # secrets stored before encryption was added.
+                        # Descifra el secreto — se guarda cifrado y se usa en claro para el HMAC
+                        # Recurre al valor sin cifrar por compatibilidad con los secretos
+                        # guardados antes de añadir el cifrado.
                         try:
                             plain_secret = FernetEngine.decrypt_secret(sub.secret)
                         except Exception:

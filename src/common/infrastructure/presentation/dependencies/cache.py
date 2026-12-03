@@ -8,7 +8,7 @@ from src.common.infrastructure.presentation.dependencies.redis import GetRedisCl
 
 
 def _get_cache_service(redis: GetRedisClient) -> ICacheService:  # type: ignore[reportInvalidTypeForm]
-    """Build a Redis-backed cache service."""
+    """Construye un servicio de cache respaldado por Redis."""
     return RedisCacheService(redis=redis)
 
 

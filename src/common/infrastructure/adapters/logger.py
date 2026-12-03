@@ -1,13 +1,13 @@
-"""Loguru logger configuration with structured JSON/text output.
+"""Configuración del logger Loguru con salida estructurada en JSON/texto.
 
-Provides ``configure_logger()`` (cached) that sets up:
+Proporciona ``configure_logger()`` (cacheada) que configura:
 
-- Stdout sink at ``LOG_LEVEL`` level, format determined by ``LOG_FORMAT``
-- ``{project_root}/logs/error.log`` — ERROR+, 10 MB rotation, 30-day retention
-- ``{project_root}/logs/app_{date}.log`` — INFO+, 10 MB rotation, 30-day retention (only non-DEBUG)
+- Sink de stdout en el nivel ``LOG_LEVEL``, con formato determinado por ``LOG_FORMAT``
+- ``{project_root}/logs/error.log`` — ERROR+, rotación de 10 MB, retención de 30 días
+- ``{project_root}/logs/app_{date}.log`` — INFO+, rotación de 10 MB, retención de 30 días (solo no-DEBUG)
 
-A ``correlation_filter`` function injects the active correlation ID
-into every log record's ``extra`` dict before formatting.
+La función ``correlation_filter`` inyecta el correlation ID activo
+en el dict ``extra`` de cada registro de log antes de formatearlo.
 """
 
 import json
@@ -22,18 +22,18 @@ from loguru._logger import Logger
 from src.common.infrastructure.adapters.correlation import get_correlation_id
 from src.common.infrastructure.core import settings
 
-# ── Text format template ──────────────────────────────────────────────────────
+# ── Plantilla de formato de texto ─────────────────────────────────────────────
 
 _TEXT_FORMAT = "{time:%d-%m-%Y %H:%M:%S} | {level:8} | {name}:{function}:{line} - {message}"
 
 
-# ── Correlation filter ────────────────────────────────────────────────────────
+# ── Filtro de correlation ─────────────────────────────────────────────────────
 
 
 def correlation_filter(record: object) -> bool:
-    """Loguru filter: inject current correlation_id into *record* ``extra``.
+    """Filtro de Loguru: inyecta el correlation_id actual en el ``extra`` de *record*.
 
-    Always returns ``True`` (never drops records).
+    Siempre devuelve ``True`` (nunca descarta registros).
     """
     log_record = cast(dict[str, Any], record)
     cid = get_correlation_id()
@@ -42,11 +42,11 @@ def correlation_filter(record: object) -> bool:
     return True
 
 
-# ── Format helpers ─────────────────────────────────────────────────────────────
+# ── Helpers de formato ────────────────────────────────────────────────────────
 
 
 def _make_json_record(record: dict) -> dict:
-    """Convert a Loguru record dict into a JSON-safe dictionary."""
+    """Convierte el dict de un registro de Loguru en un diccionario seguro para JSON."""
     timestamp = record["time"]
     if isinstance(timestamp, datetime):
         timestamp = timestamp.isoformat()
@@ -65,41 +65,41 @@ def _make_json_record(record: dict) -> dict:
 
 
 def _json_format(record: object) -> str:
-    """Callable format for JSON log output.
+    """Formato invocable para la salida de log en JSON.
 
-    Returns a format template that Loguru can process via ``format_map``.
-    JSON braces are escaped so they pass through literally, while the
-    ``{exception}`` placeholder is preserved for Loguru to resolve.
-    Angle brackets in the JSON are escaped to avoid Loguru's color-tag
-    parser raising ``ValueError``.
+    Devuelve una plantilla de formato que Loguru puede procesar mediante
+    ``format_map``. Las llaves del JSON se escapan para que pasen de forma
+    literal, mientras que el marcador ``{exception}`` se conserva para que
+    Loguru lo resuelva. Los signos de menor y mayor del JSON se escapan para
+    evitar que el parser de etiquetas de color de Loguru lance ``ValueError``.
     """
     d = _make_json_record(cast(dict[str, Any], record))
     raw = json.dumps(d, default=str)
-    # Escape JSON structural braces so format_map treats them literally
+    # Escapa las llaves estructurales del JSON para que format_map las trate de forma literal
     escaped = raw.replace("{", "{{").replace("}", "}}")
-    # Escape angle brackets for Loguru's Colorizer.
-    # Use the JSON unicode escape \u003C (U+003C = '<') so the final
-    # output is still valid JSON after format_map resolves.
+    # Escapa los signos de menor y mayor para el Colorizer de Loguru.
+    # Se usa el escape unicode de JSON \u003C (U+003C = '<') para que la salida
+    # final siga siendo JSON válido una vez que format_map lo resuelve.
     escaped = escaped.replace("<", "\\u003C")
-    # Append exception placeholder (Loguru resolves this via format_map)
+    # Añade el marcador de excepción (Loguru lo resuelve mediante format_map)
     return f"{escaped}\n{{exception}}"
 
 
-# ── Public API ─────────────────────────────────────────────────────────────────
+# ── API pública ───────────────────────────────────────────────────────────────
 
 
 @lru_cache
 def configure_logger() -> Logger:
-    """Configure Loguru sinks.
+    """Configura los sinks de Loguru.
 
-    Call once at application startup. Subsequent calls are no-ops
-    thanks to ``@lru_cache``.
+    Se llama una sola vez al arrancar la aplicación. Las llamadas
+    posteriores no hacen nada gracias a ``@lru_cache``.
     """
     logger.remove()
 
     is_json = settings.LOG_FORMAT == "json"
 
-    # --- Stdout sink -------------------------------------------------------
+    # --- Sink de stdout ----------------------------------------------------
     logger.add(
         sys.stdout,
         level=settings.LOG_LEVEL,
@@ -110,7 +110,7 @@ def configure_logger() -> Logger:
         diagnose=settings.DEBUG,
     )  # ty:ignore[no-matching-overload]
 
-    # --- Error file sink ---------------------------------------------------
+    # --- Sink de archivo de errores ----------------------------------------
     logger.add(  # type: ignore[call-overload]
         settings.LOG_DIR / "error.log",
         level="ERROR",
@@ -123,7 +123,7 @@ def configure_logger() -> Logger:
         diagnose=settings.DEBUG,
     )
 
-    # --- Application file sink (non-DEBUG only) ----------------------------
+    # --- Sink de archivo de la aplicación (solo no-DEBUG) ------------------
     if not settings.DEBUG:
         logger.add(  # type: ignore[call-overload]
             settings.LOG_DIR / "app_{time:YYYY-MM-DD}.log",

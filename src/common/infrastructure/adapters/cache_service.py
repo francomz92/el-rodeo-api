@@ -1,10 +1,12 @@
-"""Redis-backed cache service adapter.
+"""Adaptador de servicio de cache respaldado por Redis.
 
-Implements :class:`ICacheService` using a shared ``redis.asyncio.Redis``
-connection.  Values are JSON-serialised with Pydantic model support.
+Implementa :class:`ICacheService` sobre una conexión compartida
+``redis.asyncio.Redis``. Los valores se serializan como JSON con soporte
+para modelos Pydantic.
 
-All Redis operations are wrapped in try/except so a Redis outage
-degrades gracefully (cache miss / no-op) instead of raising 500.
+Todas las operaciones de Redis se envuelven en try/except para que una caída
+de Redis degrade de forma controlada (cache miss / no-op) en vez de devolver
+un 500.
 """
 
 from __future__ import annotations
@@ -21,10 +23,11 @@ from src.common.utils import log
 
 
 def _safe_key(key: str) -> str:
-    """Sanitise a cache key for logging — truncate and hash sensitive segments.
+    """Sanitiza una clave de cache para el logging: trunca y hashea los segmentos sensibles.
 
-    Replaces anything after the first colon with a SHA-256 prefix so PII
-    (e.g. emails, user IDs in key values) never appears raw in logs.
+    Reemplaza todo lo que sigue a los dos puntos por un prefijo SHA-256 para que la
+    información personal identificable (p. ej. correos o IDs de usuario en los valores
+    de la clave) nunca aparezca en claro en los logs.
     """
     import hashlib
 
@@ -35,11 +38,11 @@ def _safe_key(key: str) -> str:
     return key
 
 
-# All cache keys are prefixed to avoid collisions with other Redis consumers
-# (e.g. the token blacklist).
+# Todas las claves de cache llevan un prefijo para evitar colisiones con otros
+# consumidores de Redis (p. ej. la lista negra de tokens).
 _KEY_PREFIX = "cache:"
 
-# Default per-domain TTLs in seconds.
+# TTL por defecto de cada dominio, en segundos.
 _DEFAULT_TTLS: dict[str, int] = {
     "animals": 60,
     "users": 120,
@@ -50,7 +53,7 @@ _DEFAULT_TTL = 300
 
 
 def _serialize(value: Any) -> str:
-    """JSON-serialise *value*, handling Pydantic models transparently."""
+    """Serializa *value* como JSON, manejando modelos Pydantic de forma transparente."""
     if isinstance(value, BaseModel):
         value = value.model_dump(mode="json")
     elif isinstance(value, dict):
@@ -61,12 +64,12 @@ def _serialize(value: Any) -> str:
 
 
 def _serialize_dict(d: dict[str, Any]) -> dict[str, Any]:
-    """Recursively serialise a dict, converting non-serialisable values."""
+    """Serializa un dict de forma recursiva, convirtiendo los valores no serializables."""
     return {k: _serialize_value(v) for k, v in d.items()}
 
 
 def _serialize_value(value: Any) -> Any:
-    """Convert a single value to a JSON-safe type."""
+    """Convierte un valor individual a un tipo seguro para JSON."""
     if isinstance(value, BaseModel):
         return value.model_dump(mode="json")
     if isinstance(value, dict):
@@ -77,26 +80,27 @@ def _serialize_value(value: Any) -> Any:
 
 
 def _deserialize(data: str) -> Any:
-    """Return the Python object decoded from a JSON *data* string."""
+    """Devuelve el objeto Python decodificado a partir de la cadena JSON *data*."""
     return json.loads(data)
 
 
 class RedisCacheService(ICacheService):
-    """Cache-aside adapter backed by a shared ``redis.asyncio.Redis`` pool.
+    """Adaptador cache-aside respaldado por un pool compartido de ``redis.asyncio.Redis``.
 
-    Parameters
+    Parámetros
     ----------
     redis:
-        The shared Redis client (usually from ``connections/redis.py``).
+        El cliente Redis compartido (normalmente de ``connections/redis.py``).
     domain_ttls:
-        Optional mapping of domain name → TTL in seconds.  Merged on top of
-        the built-in defaults so callers can override or extend per-domain
-        TTLs without replacing the whole dictionary.
+        Mapeo opcional de nombre de dominio → TTL en segundos. Se combina
+        sobre los valores por defecto integrados para que quien invoca pueda
+        sobrescribir o extender los TTL por dominio sin reemplazar el
+        diccionario completo.
     key_prefix:
-        Optional key prefix (default ``"cache:"``).
+        Prefijo de clave opcional (por defecto ``"cache:"``).
     default_ttl:
-        Fallback TTL when no domain-specific TTL is configured and no
-        explicit *ttl* is passed to ``set()``.
+        TTL de respaldo cuando no hay un TTL por dominio configurado y no se
+        pasa un *ttl* explícito a ``set()``.
     """
 
     def __init__(
@@ -109,7 +113,7 @@ class RedisCacheService(ICacheService):
         self._redis = redis
         self._key_prefix = key_prefix or _KEY_PREFIX
 
-        # Merge caller domain TTLs over built-in defaults.
+        # Se combinan los TTL por dominio recibidos sobre los valores por defecto integrados.
         merged = dict(_DEFAULT_TTLS)
         if domain_ttls:
             merged.update(domain_ttls)
@@ -118,17 +122,17 @@ class RedisCacheService(ICacheService):
         self._default_ttl = default_ttl or _DEFAULT_TTL
 
     # ------------------------------------------------------------------
-    # Internal helpers
+    # Helpers internos
     # ------------------------------------------------------------------
 
     def _prefixed(self, key: str) -> str:
-        """Return *key* with the application key prefix."""
+        """Devuelve *key* con el prefijo de claves de la aplicación."""
         return f"{self._key_prefix}{key}"
 
     def _resolve_ttl(self, ttl: int | None, domain: str | None) -> int:
-        """Determine the effective TTL for a ``set()`` call.
+        """Determina el TTL efectivo de una llamada a ``set()``.
 
-        Precedence: explicit *ttl* > domain default > application default.
+        Precedencia: *ttl* explícito > valor por dominio > valor por defecto de la aplicación.
         """
         if ttl is not None:
             return ttl
@@ -141,9 +145,9 @@ class RedisCacheService(ICacheService):
     # ------------------------------------------------------------------
 
     async def get(self, key: str) -> Any | None:
-        """Return deserialised value for *key*, or ``None``.
+        """Devuelve el valor deserializado de *key*, o ``None``.
 
-        Returns ``None`` on any Redis error (cache miss degradation).
+        Devuelve ``None`` ante cualquier error de Redis (degradación como cache miss).
         """
         try:
             raw = await self._redis.get(self._prefixed(key))
@@ -161,9 +165,9 @@ class RedisCacheService(ICacheService):
         ttl: int | None = None,
         domain: str | None = None,
     ) -> None:
-        """JSON-serialise *value* and store under *key* with resolved TTL.
+        """Serializa *value* como JSON y lo guarda en *key* con el TTL resuelto.
 
-        Silently no-ops on Redis error (write-through degradation).
+        Ante un error de Redis no hace nada, de forma silenciosa (degradación write-through).
         """
         try:
             effective_ttl = self._resolve_ttl(ttl, domain)
@@ -173,9 +177,9 @@ class RedisCacheService(ICacheService):
             log.exception("Redis SET failed for key={} — degrading silently", key)
 
     async def delete(self, key: str) -> None:
-        """Remove the entry at *key* (no-op if missing).
+        """Elimina la entrada de *key* (no-op si no existe).
 
-        Silently no-ops on Redis error.
+        Ante un error de Redis no hace nada, de forma silenciosa.
         """
         try:
             await self._redis.delete(self._prefixed(key))
@@ -189,9 +193,9 @@ class RedisCacheService(ICacheService):
         factory: Callable[[], Awaitable[Any]],
         domain: str | None = None,
     ) -> Any:
-        """Cache-aside: return cached value or call *factory*, cache, return.
+        """Cache-aside: devuelve el valor cacheado o llama a *factory*, lo cachea y lo devuelve.
 
-        Falls through to *factory* on any Redis error.
+        Ante cualquier error de Redis continúa con *factory*.
         """
         try:
             cached = await self.get(key)
@@ -208,9 +212,9 @@ class RedisCacheService(ICacheService):
         return value
 
     async def invalidate_pattern(self, pattern: str) -> None:
-        """Remove all keys matching *pattern* via non-blocking SCAN.
+        """Elimina todas las claves que coinciden con *pattern* mediante SCAN no bloqueante.
 
-        Silently no-ops on Redis error.
+        Ante un error de Redis no hace nada, de forma silenciosa.
         """
         try:
             prefixed_pattern = self._prefixed(pattern)

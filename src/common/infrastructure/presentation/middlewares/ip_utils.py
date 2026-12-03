@@ -1,24 +1,24 @@
-"""IP utility functions for middleware.
+"""Funciones de utilidad de IP para el middleware.
 
-Provides a helper to determine the real client IP behind reverse
-proxies by reading the ``X-Forwarded-For`` header first.
+Proporciona un helper para determinar la IP real del cliente detrás de proxies
+inversos leyendo primero la cabecera ``X-Forwarded-For``.
 """
 
 from fastapi import Request
 
 
 def get_client_ip(request: Request) -> str:
-    """Resolve the originating client IP from a request.
+    """Resuelve la IP del cliente que origina un request.
 
-    Reads ``X-Forwarded-For`` first (taking the leftmost address),
-    then falls back to ``request.client.host`` and finally to the
-    loopback address ``127.0.0.1``.
+    Lee primero ``X-Forwarded-For`` (tomando la dirección más a la izquierda),
+    después recurre a ``request.client.host`` y finalmente a la dirección de
+    loopback ``127.0.0.1``.
 
     Args:
-        request: The incoming FastAPI ``Request`` instance.
+        request: La instancia de ``Request`` de FastAPI entrante.
 
     Returns:
-        A string representation of the client IP address.
+        Una representación en cadena de la dirección IP del cliente.
     """
     forwarded = request.headers.get("X-Forwarded-For", "")
     if forwarded:

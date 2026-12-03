@@ -10,11 +10,11 @@ from src.common.infrastructure.persistence.connections.redis import Redis, _redi
 
 
 async def _get_redis_client() -> AsyncGenerator[Redis, None]:
-    """Yield the shared Redis connection.
+    """Devuelve la conexión compartida de Redis.
 
-    Uses a module-level singleton to avoid creating a new TCP connection
-    (and connection pool) per request. The pool is managed by redis-py
-    internally — connections are borrowed and returned transparently.
+    Usa un singleton a nivel de módulo para evitar crear una nueva conexión TCP
+    (y un pool de conexiones) por request. El pool lo gestiona redis-py de forma
+    interna: las conexiones se toman y se devuelven de manera transparente.
     """
     yield _redis_client
 

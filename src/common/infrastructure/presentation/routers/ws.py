@@ -1,7 +1,7 @@
-"""WebSocket notification endpoint.
+"""Endpoint WebSocket de notificaciones.
 
-Provides a ``/ws/notifications`` WebSocket endpoint that validates JWT
-tokens and manages per-tenant connections via ``ConnectionManager``.
+Proporciona un endpoint WebSocket ``/ws/notifications`` que valida tokens JWT y
+gestiona las conexiones por tenant mediante ``ConnectionManager``.
 """
 
 from __future__ import annotations
@@ -21,10 +21,10 @@ async def websocket_notifications(
     manager: GetWsManager,
     token: str = Query(...),
 ) -> None:
-    """Accept a WebSocket connection for real-time notifications.
+    """Acepta una conexión WebSocket para notificaciones en tiempo real.
 
-    Validates a short-lived WS-specific token (not the REST access token).
-    Closes with code 4001 on invalid, expired, or missing token.
+    Valida un token de corta duración específico de WS (no el access token REST).
+    Cierra con el código 4001 si el token es inválido, expiró o falta.
     """
     try:
         from src.common.infrastructure.adapters.security.tokens import TokenService
@@ -36,7 +36,7 @@ async def websocket_notifications(
         )
         payload = token_service.decode(token)
 
-        # Must be a WS-specific token
+        # Debe ser un token específico de WS
         if payload.get("type") != "ws" or payload.get("purpose") != "websocket":
             await websocket.close(code=4001)
             return
@@ -57,8 +57,8 @@ async def websocket_notifications(
         return
     try:
         while True:
-            # Keep connection alive by waiting for messages
-            # (we don't process client messages in this version)
+            # Mantiene la conexión viva esperando mensajes
+            # (en esta versión no se procesan los mensajes del cliente)
             await websocket.receive_text()
     except WebSocketDisconnect:
         pass

@@ -1,7 +1,7 @@
-"""WebSocket-related dependency injection.
+"""Inyección de dependencias relacionada con WebSocket.
 
-Provides the singleton ``ConnectionManager`` instance (app-scoped, not
-request-scoped) and related dependencies.
+Proporciona la instancia singleton de ``ConnectionManager`` (con alcance de
+aplicación, no de request) y las dependencias relacionadas.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ _manager: ConnectionManager | None = None
 
 
 def _get_ws_manager() -> ConnectionManager:
-    """Return the singleton ConnectionManager instance."""
+    """Devuelve la instancia singleton de ConnectionManager."""
     global _manager
     if _manager is None:
         _manager = ConnectionManager()
