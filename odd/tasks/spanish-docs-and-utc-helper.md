@@ -15,18 +15,20 @@ Gates: `uv run ruff check src/`, `uv run ruff format --check src/`, `uv run pyri
 
 ## Tasks
 
-- T1 S3,S4 — replace direct current-datetime construction with `get_current_datetime()` across `src/` (inline) —
-- T2 S1,S2,S6 — translate documentation of `src/common/` (worker) —
-- T3 S1,S2,S6 — translate documentation of `src/billing/` (worker) —
-- T4 S1,S2,S6 — translate documentation of `src/auth/` (worker) —
-- T5 S1,S2,S6 — translate documentation of `src/cattle/` (worker) —
-- T6 S1,S2,S6 — translate documentation of `src/calendar/` and `src/finance/` (worker) —
-- T7 S1,S2,S6 — translate documentation of `src/market/` and `src/reports/` (worker) —
-- T8 S5 — align `README.md` with verified structure and commands (inline) —
-- T9 — run the gates and close the feature (inline/verifier) —
+- T1 S3,S4 — replace direct current-datetime construction with `get_current_datetime()` across `src/` (inline) — DONE (`93023ad`)
+- T2 S1,S2,S6 — translate documentation of `src/common/` (worker) — domain+application DONE (`b71d455`); infrastructure translated, commit pending
+- T3 S1,S2,S6 — translate documentation of `src/billing/` (worker) — DONE, commit pending (domain+application, infrastructure)
+- T4 S1,S2,S6 — translate documentation of `src/auth/` (worker) — DONE, commit pending
+- T5 S1,S2,S6 — translate documentation of `src/cattle/` (worker) — in progress
+- T6 S1,S2,S6 — translate documentation of `src/calendar/` and `src/finance/` (worker) — in progress
+- T7 S1,S2,S6 — translate documentation of `src/market/` and `src/reports/` (worker) — DONE, commit pending
+- T8 S5 — align `README.md` with verified structure and commands (inline) — written and verified, commit pending
+- T9 — run the gates and close the feature (inline/verifier) — pending
 
 ## Log
 
 - L1 (user, verbatim): "traduzcamos la documentacion existente del codigo del proyecto al Español, luego actualiza el README.md, y por ultimo quiero que veas en donde se crean fechas actuales al estilo datetime.no(tz.utc) o similares y reemplacemosla por la utilidad que esta en common que hace esto mismo que se llama get_current_datetime o algo asi, cualquier duda o sugerencia que tengas me la consultas antes de asumirlo o hacer algo"
 - L2 (user decisions, verbatim): docs scope = "Docstring y comentarios en src/, tene en cuenta que si existe un string multilinea y es asignado a una variable por ejemplo ese string no es documentación"; README mode = "Alinearlo con la estructura real"; datetime scope = "Solo src/, dejar date.today()".
 - L3 (evidence, exploration): `src/common/utils/date_utils.py:6` defines `get_current_datetime()` returning `datetime.now(timezone.utc)`; 23 direct `datetime.now/utcnow/today` hits exist in `src/`, one of them being the utility itself. English documentation inventory: ~257 files, ~510 comment lines, ~833 docstrings, ~2140 lines to touch; `src/billing/` (~720) and `src/common/` (~687) are the heavy ones. Already-Spanish spots that must not be rewritten: `src/calendar/infrastructure/adapters/http/input/calendar_event_schemas.py`, `src/common/application/ports/uow.py:22,27`. Real README contradictions: claims Uvicorn (not a dependency; production runs granian via `server.py`), claims "4 bounded contexts" and lists 6 while `src/` has 8, omits `reports` and `common`, omits `ruff format --check` and `scripts/check_architecture.py`.
+- L4 (incident, worker quota): launching eight translation workers in one pass exhausted the subagent provider quota and seven of them died mid-task, leaving 108 partially edited files. Nothing was corrupted: an AST comparison against `HEAD` with docstrings stripped proved all 108 files semantically identical, so the partial work was safe to resume. Recovered by running three workers per wave; the first probe (16 pending items) succeeded, which confirmed the cause was concurrency saturation rather than a task defect.
+- L5 (evidence, verification defect): the first docs-only checker stripped only the docstring at `body[0]`, so translating a PEP 258 attribute docstring inside the `TenantEntitlements` dataclass (`src/billing/application/ports/tenant_entitlements.py`) was reported as a semantic change. The worker was right and the checker was wrong. Fixed by stripping every bare string expression statement in every block, which is sound because such a statement is unreachable at runtime. Lesson: a docs-only proof must cover attribute docstrings, not just module/class/function docstrings.
