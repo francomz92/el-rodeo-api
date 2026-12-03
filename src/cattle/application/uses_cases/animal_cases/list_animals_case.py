@@ -18,7 +18,7 @@ class ListAnimalsCase:
         order_by: str,
         cursor: str | None = None,
     ) -> ListAnimalsResult:
-        """List animals and return the page data and cursor continuation state."""
+        """Lista los animales y devuelve los datos de la página y el estado de continuación del cursor."""
         async with self.uow as uow:
             repository = uow.get_repository(IAnimalsRepository)
             items, total, has_next = await self.service.get_animals(

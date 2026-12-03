@@ -1,4 +1,4 @@
-"""Repository port for Cattle-owned GDPR unlink and export reads."""
+"""Puerto de repository para las lecturas GDPR de desvinculación y exportación de datos de Cattle."""
 
 from __future__ import annotations
 
@@ -9,27 +9,27 @@ from src.common.domain.repository import IRepository
 
 
 class ICattleGDPRDataRepository(IRepository):
-    """Cattle-owned GDPR data access.
+    """Acceso a datos GDPR de Cattle.
 
-    Implementations operate inside the caller's Unit of Work transaction
-    boundary and never commit.
+    Las implementaciones operan dentro del límite transaccional de la Unit of Work
+    del llamador y nunca hacen commit.
     """
 
     @abstractmethod
     async def unlink_user_data(self, user_id: UUID) -> None:
-        """Detach the user from Cattle-owned business rows.
+        """Desvincula al usuario de las filas de negocio de Cattle.
 
-        Sets ``user_id`` to NULL on ``Animal`` and ``AnimalProtocols`` rows
-        matching the user. Rows are preserved.
+        Establece ``user_id`` en NULL en las filas de ``Animal`` y ``AnimalProtocols``
+        que coinciden con el usuario. Las filas se conservan.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def fetch_animals(self, user_id: UUID) -> list[dict]:
-        """Return all-column mappings of ``Animal`` rows for the user."""
+        """Devuelve los mapeos de todas las columnas de las filas de ``Animal`` del usuario."""
         raise NotImplementedError
 
     @abstractmethod
     async def fetch_animal_protocols(self, user_id: UUID) -> list[dict]:
-        """Return all-column mappings of ``AnimalProtocols`` rows for the user."""
+        """Devuelve los mapeos de todas las columnas de las filas de ``AnimalProtocols`` del usuario."""
         raise NotImplementedError

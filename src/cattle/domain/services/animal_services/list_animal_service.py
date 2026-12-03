@@ -13,10 +13,10 @@ class ListAnimalService:
         order_by: str,
         cursor: str | None = None,
     ) -> tuple[list[AnimalEntity], int, bool]:
-        """List animals matching *query* filters.
+        """Lista los animales que coinciden con los filtros de *query*.
 
-        Returns ``(items, total_count, has_next)``.
-        When *cursor* is provided, cursor-based pagination is used.
+        Devuelve ``(items, total_count, has_next)``.
+        Cuando se proporciona *cursor*, se usa la paginación por cursor.
         """
         animals, total, has_next = await repository.list_for_user(
             filters=query,

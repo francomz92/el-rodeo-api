@@ -100,20 +100,21 @@ class AnimalRepository(IAnimalsRepository, TenantAwareRepository, AuditableRepos
         ]
         base_join = Animal.type_id == AnimalType.id
 
-        # ── Explicit order column resolution ────────────────────────
-        # A raw string order_by ("id") is ambiguous once the AnimalType
-        # join enters the FROM clause: ambiguous keyset pages emit the
-        # wrong row as the continuation token and the next page comes
-        # back empty. Animals override the shared catalog options with
-        # the columns that actually exist on this table; anything else
-        # falls back to id so sort and keyset stay coherent.
+        # ── Resolución explícita de la columna de orden ────────────────────────
+        # Un order_by de tipo string sin procesar ("id") es ambiguo en cuanto el
+        # join con AnimalType entra en la cláusula FROM: las páginas keyset
+        # ambiguas emiten la fila equivocada como token de continuación y la
+        # página siguiente vuelve vacía. Animals sobrescribe las opciones del
+        # catálogo compartido con las columnas que existen realmente en esta
+        # tabla; cualquier otra cosa vuelve a id para que el orden y el keyset
+        # sigan siendo coherentes.
         order_column = {
             "id": Animal.id,
             "created_at": Animal.created_at,
             "updated_at": Animal.updated_at,
         }.get(order_by, Animal.id)
 
-        # ── Count total (filter-wide, not cursor-sliced) ────────────
+        # ── Recuento total (de todo el filtro, no por cursor) ────────────
         query = (
             select(
                 func.count(),
@@ -126,7 +127,7 @@ class AnimalRepository(IAnimalsRepository, TenantAwareRepository, AuditableRepos
         total_result = await self.db.execute(count_query)
         total = total_result.scalar_one()
 
-        # ── Data query ───────────────────────────────────────────────
+        # ── Consulta de datos ───────────────────────────────────────────────
         has_next = False
         if cursor is not None:
             cursor_data = decode_cursor(cursor)
@@ -135,7 +136,7 @@ class AnimalRepository(IAnimalsRepository, TenantAwareRepository, AuditableRepos
                 select(*base_columns)
                 .where(*conditions, Animal.id > cursor_id)
                 .order_by(order_column)
-                .limit(limit + 1)  # fetch one extra to detect next page
+                .limit(limit + 1)  # se obtiene una fila extra para detectar la página siguiente
                 .outerjoin(AnimalType, base_join)
             )
         else:
@@ -151,9 +152,9 @@ class AnimalRepository(IAnimalsRepository, TenantAwareRepository, AuditableRepos
         result = await self.db.execute(query)
         animal_list_db = result.mappings().all()
 
-        # Both modes fetch one extra row (limit+1) so has_next is always
-        # observable — the first offset page must be able to hand the FE the
-        # next_cursor for keyset navigation.
+        # Ambos modos obtienen una fila extra (limit+1) para que has_next sea
+        # siempre observable: la primera página por offset debe poder entregar al
+        # frontend el next_cursor para la navegación por keyset.
         if len(animal_list_db) > limit:
             has_next = True
             animal_list_db = animal_list_db[:limit]
@@ -182,7 +183,7 @@ class AnimalRepository(IAnimalsRepository, TenantAwareRepository, AuditableRepos
         return new_entity  # type: ignore
 
     async def update_data(self, id: UUID, data: AnimalUpdateValueObject) -> AnimalEntity:
-        # Capture old values before update
+        # Se capturan los valores anteriores antes de actualizar
         old_row = await self.db.execute(self._filter_tenant(select(Animal.__table__).where(Animal.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         kws = {k: v for k, v in vars(data).items() if v is not Sentinel.UNSET and k != "user_id"}

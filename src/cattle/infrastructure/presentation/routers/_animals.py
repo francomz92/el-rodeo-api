@@ -75,10 +75,11 @@ async def register_animal(
     summary="Update an animal in the database",
     response_model=AnimalSchema,
     responses={409: {}},
-    # S9: editing animal data keeps the counted usage unchanged (``neutral``),
-    # so it is blocked only while the tenant is above its plan limit. A SOLD
-    # animal cannot be reactivated here: ``AnimalEntity.can_update`` is false
-    # for it, so this endpoint can never grow the count.
+    # S9: editar los datos de un animal mantiene el uso contabilizado sin cambios
+    # (``neutral``), por lo que solo se bloquea mientras el tenant está por encima
+    # de su límite de plan. Un animal SOLD no puede reactivarse aquí:
+    # ``AnimalEntity.can_update`` es falso para él, así que este endpoint nunca
+    # puede aumentar el recuento.
     dependencies=[
         require_role(UserRole.EDITOR),
         require_feature("cattle.write"),
@@ -106,8 +107,8 @@ async def update_animal(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete an animal in the database",
     responses={404: {}, 409: {}},
-    # S9/S2: deleting an animal frees a slot (``shrink``), so this is the
-    # escape hatch out of read-only mode and is never blocked by the quota.
+    # S9/S2: eliminar un animal libera una plaza (``shrink``), por lo que es la
+    # vía de escape del modo de solo lectura y nunca la bloquea la cuota.
     dependencies=[
         require_role(UserRole.ADMIN),
         require_feature("cattle.write"),

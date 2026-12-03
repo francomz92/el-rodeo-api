@@ -7,7 +7,7 @@ from src.common.infrastructure.adapters.http.input.query_params import StandardQ
 
 
 def _reject_blank_name(value: str) -> str:
-    """Reject an empty or whitespace-only name before any duplicate lookup."""
+    """Rechaza un nombre vacío o compuesto solo por espacios antes de cualquier búsqueda de duplicados."""
     if not value.strip():
         raise ValueError("El nombre no puede estar vacío.")
     return value

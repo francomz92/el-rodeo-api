@@ -1,4 +1,4 @@
-"""Read-only animal inventory report query implementation."""
+"""Implementación de solo lectura de la consulta del reporte de inventario de animales."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from src.cattle.infrastructure.persistence.models._animal_models import (
 
 
 class AnimalInventoryReportQueryRepository(IAnimalInventoryReportQuery):
-    """Read-only inventory aggregation with an explicit tenant boundary."""
+    """Agregación de inventario de solo lectura con un límite de tenant explícito."""
 
     def __init__(self, session: AsyncSession) -> None:
         self.db = session
@@ -28,14 +28,14 @@ class AnimalInventoryReportQueryRepository(IAnimalInventoryReportQuery):
         *,
         tenant_id: UUID,
     ) -> dict:
-        """Return animal counts grouped by status and by type for a tenant."""
-        # ── Total count ──────────────────────────────────────────────
+        """Devuelve los recuentos de animales agrupados por estado y por tipo para un tenant."""
+        # ── Recuento total ──────────────────────────────────────────────
         total_stmt = select(func.count(Animal.id)).where(
             Animal.tenant_id == tenant_id,
         )
         total = (await self.db.execute(total_stmt)).scalar() or 0
 
-        # ── By status — explicit zero for every known status ──────────
+        # ── Por estado: cero explícito para cada estado conocido ──────────
         status_stmt = (
             select(
                 Animal.status,
@@ -50,7 +50,7 @@ class AnimalInventoryReportQueryRepository(IAnimalInventoryReportQuery):
             skey = row.status.value if hasattr(row.status, "value") else str(row.status)
             by_status[skey] = row._mapping["count"]
 
-        # ── By type + status ──────────────────────────────────────────
+        # ── Por tipo + estado ──────────────────────────────────────────
         type_stmt = (
             select(
                 AnimalType.name.label("type_name"),

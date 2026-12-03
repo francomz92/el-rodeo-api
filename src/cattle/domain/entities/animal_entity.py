@@ -4,7 +4,7 @@ from uuid import UUID
 
 from src.cattle.domain.constants.animal import AnimalStatus
 
-# TODO: move AnimalTypeEntity to its own module: src/cattle/domain/entities/animal_type_entity.py
+# TODO: mover AnimalTypeEntity a su propio módulo: src/cattle/domain/entities/animal_type_entity.py
 
 
 @dataclass
@@ -33,7 +33,7 @@ class AnimalEntity:
         if self.initial_weight_date < self.date_of_birth:
             raise ValueError("La fecha del pesaje inicial no debe ser anterior a la fecha de nacimiento")
 
-    # TODO: wire this validation into the registration flow
+    # TODO: conectar esta validación con el flujo de registro
 
     def can_update(self) -> bool:
         return self.status != AnimalStatus.SOLD

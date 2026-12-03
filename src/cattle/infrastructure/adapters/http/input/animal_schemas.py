@@ -24,7 +24,7 @@ class AnimalCreationSchema(BaseModel):
 
 
 class AnimalUpdateSchema(BaseModel):
-    # The use-case VO requires type_id: keep it mandatory so partial bodies reach a 422, not a 500.
+    # El VO del use case requiere type_id: se mantiene obligatorio para que los cuerpos parciales lleguen a un 422, no a un 500.
     type_id: UUID
     caravana: str | None = None
     date_of_birth: date | None = None

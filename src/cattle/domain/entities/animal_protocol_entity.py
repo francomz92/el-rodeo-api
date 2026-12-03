@@ -19,7 +19,7 @@ class AnimalProtocolEntity:
     sale_permission_date: date | None
 
     def __post_init__(self) -> None:
-        """Validate consistency at construction time."""
+        """Valida la consistencia en el momento de la construcción."""
         self.validate_updated_dates(
             vaccinated=self.vaccinated,
             vaccinated_date=self.vaccinated_date,

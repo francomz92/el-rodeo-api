@@ -11,7 +11,7 @@ from src.cattle.infrastructure.presentation.dependencies.animal_type import GetL
 animal_type_params_router = APIRouter(
     prefix="/params",
     responses={401: {}, 403: {}},
-    # Router-level VIEWER keeps parity with the animal-types list endpoint
+    # El VIEWER a nivel de router mantiene la paridad con el endpoint de listado de tipos de animal
     dependencies=[require_role(UserRole.VIEWER), require_feature("cattle.read")],
 )
 

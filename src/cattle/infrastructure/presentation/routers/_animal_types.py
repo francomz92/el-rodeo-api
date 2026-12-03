@@ -30,7 +30,7 @@ from src.cattle.infrastructure.presentation.dependencies.animal_type import (
 animal_type_router = APIRouter(
     prefix="/animal-types",
     responses={401: {}, 403: {}},
-    # Router-level VIEWER + endpoint-level ADMIN is defense-in-depth
+    # VIEWER a nivel de router + ADMIN a nivel de endpoint es defensa en profundidad
     dependencies=[require_role(UserRole.VIEWER), require_feature("cattle.read")],
 )
 

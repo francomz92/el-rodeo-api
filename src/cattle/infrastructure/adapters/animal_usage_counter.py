@@ -1,7 +1,7 @@
-"""Animal usage counter — counts the tenant's existing animals (S5).
+"""Contador de uso de animales: cuenta los animales existentes del tenant (S5).
 
-Counts on the table that owns the resource (``animals``), never on
-``subscription.metadata``, and uses the session of the caller's unit of work.
+Cuenta en la tabla que es dueña del recurso (``animals``), nunca en
+``subscription.metadata``, y usa la sesión de la unit of work del llamador.
 """
 
 from uuid import UUID
@@ -15,13 +15,13 @@ from src.cattle.infrastructure.persistence.models import Animal
 
 
 class AnimalUsageCounter(IResourceUsageCounter):
-    """Counts ``animals`` rows of a tenant on the owning table.
+    """Cuenta las filas de ``animals`` de un tenant en la tabla que las posee.
 
-    ``SOLD`` animals are excluded: ``AnimalEntity.can_update`` and
-    ``can_delete`` treat ``SOLD`` as the terminal status of an animal, so a
-    sold animal no longer occupies a slot in the tenant's herd. ``READY`` and
-    ``NOT_READY`` both count as existing animals. There is no soft-delete
-    column on ``Animal`` (deletes are physical).
+    Los animales ``SOLD`` se excluyen: ``AnimalEntity.can_update`` y
+    ``can_delete`` consideran ``SOLD`` como el estado terminal de un animal, así que
+    un animal vendido ya no ocupa una plaza en el hato del tenant. ``READY`` y
+    ``NOT_READY`` cuentan ambos como animales existentes. No existe una columna de
+    borrado lógico en ``Animal`` (los borrados son físicos).
     """
 
     resource = "animals"

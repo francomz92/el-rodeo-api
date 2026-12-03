@@ -1,4 +1,4 @@
-"""Row-to-entity builders for the cattle repositories."""
+"""Constructores de entidades a partir de filas para los repository de cattle."""
 
 from sqlalchemy import RowMapping
 
@@ -7,10 +7,10 @@ from src.cattle.domain.entities.animal_protocol_entity import AnimalProtocolEnti
 
 
 def build_animal_with_type(animal_data: RowMapping) -> AnimalEntity:
-    """Build an AnimalEntity with its AnimalType from a SQLAlchemy RowMapping.
+    """Construye un AnimalEntity con su AnimalType a partir de un RowMapping de SQLAlchemy.
 
-    The mapping is expected to contain columns from Animal and AnimalType
-    tables via outer join.
+    Se espera que el mapeo contenga las columnas de las tablas Animal y AnimalType
+    mediante un outer join.
     """
     return AnimalEntity(
         id=animal_data["id"],
@@ -34,7 +34,7 @@ def build_animal_with_type(animal_data: RowMapping) -> AnimalEntity:
 
 
 def build_animal_type(type_data: RowMapping) -> AnimalTypeEntity:
-    """Build an AnimalTypeEntity from a SQLAlchemy RowMapping."""
+    """Construye un AnimalTypeEntity a partir de un RowMapping de SQLAlchemy."""
     return AnimalTypeEntity(
         id=type_data["id"],
         name=type_data["name"],
@@ -42,10 +42,10 @@ def build_animal_type(type_data: RowMapping) -> AnimalTypeEntity:
 
 
 def build_animal_protocol(protocol: RowMapping) -> AnimalProtocolEntity:
-    """Build an AnimalProtocolEntity from an animal-protocol row mapping.
+    """Construye un AnimalProtocolEntity a partir del mapeo de una fila de protocolo de animal.
 
-    The mapping is expected to contain columns from AnimalProtocols plus the
-    outer-joined Animal and AnimalType columns.
+    Se espera que el mapeo contenga las columnas de AnimalProtocols más las columnas
+    de Animal y AnimalType unidas por outer join.
     """
     animal_type = (
         AnimalTypeEntity(

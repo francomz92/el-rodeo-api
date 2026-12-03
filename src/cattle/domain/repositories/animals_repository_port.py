@@ -38,15 +38,15 @@ class IAnimalsRepository(IRepository):
         order_by: str,
         cursor: str | None = None,
     ) -> tuple[list[AnimalEntity], int, bool]:
-        """List animals matching filters with pagination.
+        """Lista los animales que coinciden con los filtros, con paginación.
 
-        When *cursor* is provided, cursor-based pagination is used
-        (``WHERE id > :cursor_id ORDER BY id ASC``) and offset is ignored.
-        When *cursor* is ``None``, the legacy offset/limit pagination is used.
+        Cuando se proporciona *cursor*, se usa la paginación por cursor
+        (``WHERE id > :cursor_id ORDER BY id ASC``) y se ignora el offset.
+        Cuando *cursor* es ``None``, se usa la paginación heredada por offset/limit.
 
-        Returns ``(items, total_count, has_next)``.
-        ``has_next`` is ``True`` when there are more items after the returned page
-        (cursor mode only; always ``False`` when cursor is ``None``).
+        Devuelve ``(items, total_count, has_next)``.
+        ``has_next`` es ``True`` cuando hay más elementos después de la página devuelta
+        (solo en modo cursor; siempre ``False`` cuando cursor es ``None``).
         """
         raise NotImplementedError
 
@@ -60,7 +60,7 @@ class IAnimalsRepository(IRepository):
 
     @abstractmethod
     async def update_status(self, id: UUID, status: AnimalStatus) -> None:
-        # TODO: unused — remove if no caller emerges after refactoring
+        # TODO: sin uso — eliminar si no aparece ningún llamador después de la refactorización
         raise NotImplementedError
 
     @abstractmethod

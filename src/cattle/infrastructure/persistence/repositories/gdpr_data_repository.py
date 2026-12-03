@@ -1,4 +1,4 @@
-"""SQLAlchemy implementation of ICattleGDPRDataRepository."""
+"""Implementación con SQLAlchemy de ICattleGDPRDataRepository."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ from src.cattle.infrastructure.persistence.models import Animal, AnimalProtocols
 
 
 class CattleGDPRDataRepository(ICattleGDPRDataRepository):
-    """Cattle-owned GDPR unlink and export queries.
+    """Consultas GDPR de desvinculación y exportación de datos de Cattle.
 
-    User-scoped and tenant-agnostic: current GDPR queries filter only by
-    ``user_id``. Executes inside the caller's Unit of Work transaction and
-    never commits.
+    Acotadas por usuario y ajenas al tenant: las consultas GDPR actuales filtran
+    solo por ``user_id``. Se ejecutan dentro de la transacción de la Unit of Work
+    del llamador y nunca hacen commit.
     """
 
     def __init__(self, session: AsyncSession) -> None:

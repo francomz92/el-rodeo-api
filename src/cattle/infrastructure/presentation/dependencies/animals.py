@@ -31,7 +31,7 @@ def _get_event_bus(
     cache_service: GetCacheService,
     redis_client: GetRedisClient,
 ) -> IEventBus:
-    """Decorate the request-scoped event bus with cattle handlers."""
+    """Decora el event bus de alcance de request con los handlers de cattle."""
     bus.register("*", WebSocketBroadcastHandler(redis_client))
     bus.register("animal.created", AnimalCacheInvalidationHandler(cache_service))
     bus.register("animal.updated", AnimalCacheInvalidationHandler(cache_service))

@@ -1,4 +1,4 @@
-"""Animal domain events."""
+"""Eventos de dominio de animales."""
 
 from uuid import UUID
 
@@ -6,7 +6,7 @@ from src.common.domain.events.base import DomainEvent
 
 
 class AnimalCreated(DomainEvent):
-    """Emitted when a new animal is registered in the system."""
+    """Se emite cuando se registra un animal nuevo en el sistema."""
 
     def __init__(
         self,
@@ -21,7 +21,7 @@ class AnimalCreated(DomainEvent):
 
 
 class AnimalUpdated(DomainEvent):
-    """Emitted when an animal is updated."""
+    """Se emite cuando se actualiza un animal."""
 
     def __init__(
         self,
@@ -36,7 +36,7 @@ class AnimalUpdated(DomainEvent):
 
 
 class AnimalDeleted(DomainEvent):
-    """Emitted when an animal is deleted."""
+    """Se emite cuando se elimina un animal."""
 
     def __init__(
         self,
@@ -51,7 +51,7 @@ class AnimalDeleted(DomainEvent):
 
 
 class AnimalProtocolCreated(DomainEvent):
-    """Emitted when an animal protocol is created."""
+    """Se emite cuando se crea un protocolo de animal."""
 
     def __init__(
         self,
@@ -66,7 +66,7 @@ class AnimalProtocolCreated(DomainEvent):
 
 
 class AnimalProtocolUpdated(DomainEvent):
-    """Emitted when an animal protocol is updated."""
+    """Se emite cuando se actualiza un protocolo de animal."""
 
     def __init__(
         self,

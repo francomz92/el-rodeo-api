@@ -40,8 +40,9 @@ class AnimalTypeRepository(IAnimalTypesRepository, TenantAwareRepository, Audita
         return build_animal_type(animal_type_db) if animal_type_db else None
 
     async def list_all(self) -> list[AnimalTypeEntity]:
-        # AnimalType is a deployment-wide shared catalog (no tenant_id column):
-        # unpaginated reference reads stay scoped exactly like the sibling list.
+        # AnimalType es un catálogo compartido de todo el despliegue (sin columna
+        # tenant_id): las lecturas de referencia sin paginación mantienen exactamente
+        # el mismo alcance que la lista asociada.
         query = select(
             AnimalType.id,
             AnimalType.name,
