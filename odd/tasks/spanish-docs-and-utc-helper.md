@@ -24,9 +24,9 @@ Gates: `uv run ruff check src/`, `uv run ruff format --check src/`, `uv run pyri
 - T6 S1,S2,S6 — translate documentation of `src/calendar/` and `src/finance/` (worker) — in progress
 - T7 S1,S2,S6 — translate documentation of `src/market/` and `src/reports/` (worker) — DONE, commit pending
 - T8 S5 — align `README.md` with verified structure and commands (inline) — DONE (`93fa8f1`)
-- T9 — run the gates and close the feature (inline/verifier) — in progress
-- T10 S7 — translate the OpenAPI `summary`/`description` strings and `Field(description=...)` to Spanish (workers) — pending
-- T11 S7 — prove `/openapi.json` changed only in `summary`/`description`/`title` (inline) — pending
+- T9 — run the gates and close the feature (inline/verifier) — DONE
+- T10 S7 — translate the OpenAPI `summary`/`description` strings and `Field(description=...)` to Spanish (workers) — DONE (`eac1326`)
+- T11 S7 — prove `/openapi.json` changed only in `summary`/`description`/`title` (inline) — DONE: 209 differences, all allowed, 0 outside; 48 paths and 80 schemas unchanged
 
 ## Log
 
@@ -36,3 +36,5 @@ Gates: `uv run ruff check src/`, `uv run ruff format --check src/`, `uv run pyri
 - L4 (incident, worker quota): launching eight translation workers in one pass exhausted the subagent provider quota and seven of them died mid-task, leaving 108 partially edited files. Nothing was corrupted: an AST comparison against `HEAD` with docstrings stripped proved all 108 files semantically identical, so the partial work was safe to resume. Recovered by running three workers per wave; the first probe (16 pending items) succeeded, which confirmed the cause was concurrency saturation rather than a task defect.
 - L5 (evidence, verification defect): the first docs-only checker stripped only the docstring at `body[0]`, so translating a PEP 258 attribute docstring inside the `TenantEntitlements` dataclass (`src/billing/application/ports/tenant_entitlements.py`) was reported as a semantic change. The worker was right and the checker was wrong. Fixed by stripping every bare string expression statement in every block, which is sound because such a statement is unreachable at runtime. Lesson: a docs-only proof must cover attribute docstrings, not just module/class/function docstrings.
 - L6 (user decisions, verbatim): OpenAPI descriptions = "Traducirlos a español"; English prose inside commented-out dead code = "Dejarlos como están (estado actual)". Consequence: the OpenAPI change is a contract change for the frontend, documented first in `fronend_doc/contracts/openapi-spanish-descriptions.md` as the repository convention requires. Note that a Pydantic v2 model docstring is published as the schema `description`, so the already-committed docstring translation had already changed that part of the contract.
+- L7 (evidence, close): final gates on the delivered work: `ruff check src/` clean, `ruff format --check src/` 668 files, `pyright src/` 25 errors (baseline 25), `scripts/check_architecture.py` 17 findings (baseline 17), `pytest tests/unit` 1234 passed. `pytest tests/integration` skipped all 301 tests because PostgreSQL and Redis are not available in this environment, so integration coverage is unavailable rather than passing. The only remaining `datetime.now` in `src/` is inside `get_current_datetime` itself. Ten commits on `feat/spanish-docs-and-utc-helper`, none pushed.
+- L8 (scope, accepted residue): English left in place by explicit decision or by the S2 rule: 9 comment lines inside commented-out dead code (user chose to leave them), docstring section labels `Args:`/`Returns:`/`Raises:` (Google style, consistent with the files that were already Spanish), tool directives, and Celery/CLI `description=` strings that never reach OpenAPI.
