@@ -1,8 +1,9 @@
-"""PDF report rendering via reportlab, driven by declarative ReportSpec.
+"""Generación de report en PDF mediante reportlab, guiada por ReportSpec declarativos.
 
-``render_pdf()`` is report-agnostic: it paints any ``ReportSpec`` with a
-header, period line, table sections, totals sections, and a generation
-stamp. Report-specific layout lives in application-spec builders, not here.
+``render_pdf()`` es agnóstico al tipo de report: dibuja cualquier ``ReportSpec``
+con un encabezado, la línea de período, las secciones de tabla, las secciones de
+totales y un sello de generación. El diseño específico de cada report vive en los
+constructores de especificaciones de la capa de aplicación, no aquí.
 """
 
 from __future__ import annotations
@@ -24,13 +25,13 @@ from src.reports.application.dto.report_spec import (
 
 
 def render_pdf(spec: ReportSpec) -> bytes:
-    """Render a ``ReportSpec`` as a PDF document.
+    """Genera un ``ReportSpec`` como documento PDF.
 
     Args:
-        spec: Declarative report layout with pre-formatted values.
+        spec: Diseño declarativo del report con valores preformateados.
 
     Returns:
-        PDF document as bytes, ready for streaming.
+        Documento PDF como bytes, listo para streaming.
     """
     buf = BytesIO()
     doc = SimpleDocTemplate(
@@ -44,7 +45,7 @@ def render_pdf(spec: ReportSpec) -> bytes:
     styles = getSampleStyleSheet()
     elements: list = []
 
-    # ── Header ────────────────────────────────────────────────────────
+    # ── Encabezado ───────────────────────────────────────────────────
     elements.append(Paragraph(spec.title, styles["Title"]))
     elements.append(Spacer(1, 6 * mm))
     if spec.period_text is not None:
@@ -53,7 +54,7 @@ def render_pdf(spec: ReportSpec) -> bytes:
     elements.append(Paragraph(f"Generado: {generated_at}", styles["Normal"]))
     elements.append(Spacer(1, 10 * mm))
 
-    # ── Sections ──────────────────────────────────────────────────────
+    # ── Secciones ────────────────────────────────────────────────────
     for idx, section in enumerate(spec.sections):
         if idx > 0:
             elements.append(Spacer(1, 8 * mm))
@@ -74,7 +75,7 @@ def render_pdf(spec: ReportSpec) -> bytes:
             totals_table.setStyle(_totals_style())
             elements.append(totals_table)
 
-    # ── Build ─────────────────────────────────────────────────────────
+    # ── Construcción ─────────────────────────────────────────────────
     doc.build(elements)
     pdf_bytes = buf.getvalue()
     buf.close()
@@ -82,7 +83,7 @@ def render_pdf(spec: ReportSpec) -> bytes:
 
 
 def _table_style() -> TableStyle:
-    """Return a standardised ``TableStyle`` for report tables."""
+    """Devuelve un ``TableStyle`` estandarizado para las tablas del report."""
     return TableStyle(
         [
             ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
@@ -99,7 +100,7 @@ def _table_style() -> TableStyle:
 
 
 def _totals_style() -> TableStyle:
-    """Return the ``TableStyle`` for two-column totals tables."""
+    """Devuelve el ``TableStyle`` para las tablas de totales de dos columnas."""
     return TableStyle(
         [
             ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),

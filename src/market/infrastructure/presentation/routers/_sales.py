@@ -47,11 +47,11 @@ sale_router = APIRouter(
     summary="Create a new sale in the database",
     response_model=SaleSchema,
     responses={409: {}},
-    # S9: selling an animal moves it to SOLD, which is the ``shrink``
-    # operation of the ``animals`` aggregate. It is the escape hatch out of
-    # read-only mode (S2), so its quota gate never blocks; the classification
-    # is mounted here so the inventory can prove that this write is a
-    # reduction and not a silently open growth path.
+    # S9: vender un animal lo mueve a SOLD, que es la operación ``shrink``
+    # del agregado ``animals``. Es la salida del modo de solo lectura (S2),
+    # por lo que su gate de cuota nunca bloquea; la clasificación se monta
+    # aquí para que el inventario pueda demostrar que esta escritura es una
+    # reducción y no una vía de crecimiento abierta en silencio.
     dependencies=[
         require_role(UserRole.EDITOR),
         require_feature("market.write"),

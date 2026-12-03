@@ -1,4 +1,4 @@
-"""Builders that translate report data dicts into declarative ReportSpecs."""
+"""Constructores que traducen los dict de datos del report a ReportSpec declarativos."""
 
 from __future__ import annotations
 
@@ -29,18 +29,18 @@ def build_sales_summary_spec(
     to_date: date,
     data: dict,
 ) -> ReportSpec:
-    """Build the sales summary report layout from a ReportsService data dict.
+    """Construye el diseño del report de resumen de ventas a partir del dict de datos de ReportsService.
 
     Args:
-        tenant_name: Display name for the report header.
-        from_date: Start of the report date range.
-        to_date: End of the report date range.
-        data: Sales summary dict — same shape as returned by
-            ``ReportsService.get_sales_summary()`` (keys ``weekly``,
+        tenant_name: Nombre visible para el encabezado del report.
+        from_date: Inicio del rango de fechas del report.
+        to_date: Fin del rango de fechas del report.
+        data: Dict de resumen de ventas — misma forma que devuelve
+            ``ReportsService.get_sales_summary()`` (claves ``weekly``,
             ``monthly``, ``total``).
 
     Returns:
-        A ``ReportSpec`` ready for any ``IReportExporter`` implementation.
+        Un ``ReportSpec`` listo para cualquier implementación de ``IReportExporter``.
     """
     weekly_rows = [
         [

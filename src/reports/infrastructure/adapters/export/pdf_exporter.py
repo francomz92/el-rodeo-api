@@ -7,7 +7,7 @@ from src.reports.infrastructure.adapters.export.pdf_renderer import render_pdf
 
 
 class PdfExporter:
-    """Renders ReportSpec documents as downloadable PDFs."""
+    """Genera documentos ReportSpec como PDF descargables."""
 
     media_type: ClassVar[str] = "application/pdf"
     file_extension: ClassVar[str] = "pdf"

@@ -44,7 +44,7 @@ class BuyersRepository(IBuyersRepository, TenantAwareRepository, AuditableReposi
         limit: int,
         offset: int,
         order_by: str,
-        user_id: UUID | None = None,  # NOTE: not yet applied as a WHERE filter
+        user_id: UUID | None = None,  # NOTA: todavía no se aplica como filtro WHERE
     ) -> list[BuyerEntity]:
         ALLOWED_ORDER_BY = {"name", "created_at"}
         if order_by not in ALLOWED_ORDER_BY:
@@ -81,7 +81,7 @@ class BuyersRepository(IBuyersRepository, TenantAwareRepository, AuditableReposi
         id: UUID,
         data: BuyerUpdateValueObject,
     ) -> BuyerEntity | None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de actualizar
         old_row = (await self.db.execute(self._filter_tenant(select(Buyer.__table__).where(Buyer.id == id)))).mappings().one_or_none()
         if old_row is None:
             return None
@@ -96,7 +96,7 @@ class BuyersRepository(IBuyersRepository, TenantAwareRepository, AuditableReposi
         return new_entity  # type: ignore
 
     async def delete(self, id: UUID) -> bool:
-        # Capture old values before delete
+        # Captura los valores anteriores antes de eliminar
         old_row = (await self.db.execute(self._filter_tenant(select(Buyer.__table__).where(Buyer.id == id)))).mappings().one_or_none()
         if old_row is None:
             return False

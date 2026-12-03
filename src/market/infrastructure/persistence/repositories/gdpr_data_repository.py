@@ -1,4 +1,4 @@
-"""SQLAlchemy implementation of IMarketGDPRDataRepository."""
+"""Implementación con SQLAlchemy de IMarketGDPRDataRepository."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ from src.market.infrastructure.persistence.models import Buyer, Sale
 
 
 class MarketGDPRDataRepository(IMarketGDPRDataRepository):
-    """Market-owned GDPR unlink and export queries.
+    """Consultas de desvinculación y exportación de datos GDPR del contexto Market.
 
-    User-scoped and tenant-agnostic: current GDPR queries filter only by
-    ``user_id``. Executes inside the caller's Unit of Work transaction and
-    never commits.
+    Acotadas al usuario y ajenas al tenant: las consultas GDPR actuales filtran
+    solo por ``user_id``. Se ejecuta dentro de la transacción de la Unit of Work
+    de quien invoca y nunca hace commit.
     """
 
     def __init__(self, session: AsyncSession) -> None:

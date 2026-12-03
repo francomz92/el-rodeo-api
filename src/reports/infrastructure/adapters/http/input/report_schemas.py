@@ -1,4 +1,4 @@
-"""Pydantic schemas for report query parameters."""
+"""Esquemas Pydantic para los parámetros de consulta de report."""
 
 from datetime import date, timedelta
 from enum import Enum
@@ -7,16 +7,16 @@ from pydantic import BaseModel, field_validator, model_validator
 
 
 class ReportExportFormat(str, Enum):
-    """Download formats for report export endpoints."""
+    """Formatos de descarga para los endpoint de exportación de report."""
 
     PDF = "pdf"
     XLSX = "xlsx"
 
 
 class SalesSummaryQuery(BaseModel):
-    """Query parameters for the sales summary report.
+    """Parámetros de consulta para el report de resumen de ventas.
 
-    Requires a date range with a maximum span of 365 days.
+    Requiere un rango de fechas con una extensión máxima de 365 días.
     """
 
     from_date: date

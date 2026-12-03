@@ -1,8 +1,9 @@
-"""Declarative report layout specification.
+"""Especificación declarativa del diseño de un report.
 
-Reports describe *what* to render as plain data; exporters decide *how*
-to paint bytes (PDF, XLSX, ...). Values arrive pre-formatted as strings so
-every exporter produces identical text across formats.
+Los report describen *qué* representar como datos simples; los exportadores
+deciden *cómo* generar los bytes (PDF, XLSX, ...). Los valores llegan
+preformateados como cadenas para que cada exportador produzca el mismo texto
+en todos los formatos.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class TableSection:
-    """A titled data table with a fixed header row and formatted rows."""
+    """Tabla de datos con título, una fila de encabezados fija y filas formateadas."""
 
     title: str
     headers: list[str]
@@ -22,7 +23,7 @@ class TableSection:
 
 @dataclass(frozen=True)
 class TotalsSection:
-    """A titled two-column totals table (label, value)."""
+    """Tabla de totales de dos columnas con título (etiqueta, valor)."""
 
     title: str
     rows: list[list[str]]
@@ -30,7 +31,7 @@ class TotalsSection:
 
 @dataclass(frozen=True)
 class ReportSpec:
-    """Full document layout: title, optional period line, ordered sections."""
+    """Diseño completo del documento: título, línea de período opcional y secciones ordenadas."""
 
     title: str
     period_text: str | None

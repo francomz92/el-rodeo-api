@@ -31,8 +31,8 @@ class ISalesRepository(IRepository):
         order_by: str,
         user_id: UUID | None = None,
     ) -> list[SaleEntity]:
-        # NOTE: user_id is accepted for API/documentation purposes.
-        #       The infra implementation may not enforce it as a filter yet.
+        # NOTA: user_id se acepta por motivos de API/documentación.
+        #       La implementación de infraestructura puede no aplicarlo todavía como filtro.
         raise NotImplementedError
 
     @abstractmethod

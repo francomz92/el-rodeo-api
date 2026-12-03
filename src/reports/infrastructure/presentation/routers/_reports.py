@@ -1,11 +1,11 @@
-"""RESTful report endpoints for tenant-scoped analytics.
+"""Endpoint REST de report para analítica acotada al tenant.
 
-Three read-only endpoints under ``/reports`` — all require ``ADMIN`` role:
+Tres endpoint de solo lectura bajo ``/reports`` — todos requieren el rol ``ADMIN``:
 
-* ``GET /reports/inventory-summary`` — animals grouped by status and type
-* ``GET /reports/sales-summary`` — revenue aggregated by week/month
-* ``GET /reports/export/sales-summary`` — same data as a downloadable
-  report (PDF by default, XLSX with ``format=xlsx``)
+* ``GET /reports/inventory-summary`` — animales agrupados por estado y tipo
+* ``GET /reports/sales-summary`` — ingresos agregados por semana/mes
+* ``GET /reports/export/sales-summary`` — los mismos datos como report
+  descargable (PDF por defecto, XLSX con ``format=xlsx``)
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ async def inventory_summary(
     inventory_summary_case: GetInventorySummaryCaseDep,
     response: Response,
 ) -> ReportWrapper[InventorySummaryData]:
-    """Return animal inventory grouped by status and type."""
+    """Devuelve el inventario de animales agrupado por estado y tipo."""
     data = await inventory_summary_case.execute(current_user.tenant_id)
     # response.headers["Cache-Control"] = f"private, max-age={CACHE_TTL}"
     setattr(response.headers, "Cache-Control", f"private, max-age={CACHE_TTL}")
@@ -82,7 +82,7 @@ async def sales_summary(
     sales_summary_case: GetSalesSummaryCaseDep,
     response: Response,
 ) -> ReportWrapper[SalesSummaryData]:
-    """Return sales aggregated by week and month within a date range."""
+    """Devuelve las ventas agregadas por semana y por mes dentro de un rango de fechas."""
     data = await sales_summary_case.execute(current_user.tenant_id, query.from_date, query.to_date)
 
     # response.headers["Cache-Control"] = f"private, max-age={CACHE_TTL}"
@@ -105,7 +105,7 @@ async def export_sales_summary(
     use_case: GetExportSalesSummaryCase,
     exporter: GetReportExporter,
 ) -> StreamingResponse:
-    """Download the sales summary report (PDF by default, XLSX with format=xlsx)."""
+    """Descarga el report de resumen de ventas (PDF por defecto, XLSX con format=xlsx)."""
     report_bytes = await use_case.execute(current_user.tenant_id, query.from_date, query.to_date)
     filename = f"sales-report-{query.from_date.isoformat()}-{query.to_date.isoformat()}.{exporter.file_extension}"
     return StreamingResponse(

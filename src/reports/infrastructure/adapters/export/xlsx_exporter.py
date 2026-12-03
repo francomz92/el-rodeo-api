@@ -1,8 +1,8 @@
-"""XLSX report rendering via xlsxwriter, driven by declarative ReportSpec.
+"""Generación de report en XLSX mediante xlsxwriter, guiada por ReportSpec declarativos.
 
-``render_xlsx()`` is report-agnostic: it mirrors the PDF layout — a
-titled sheet with the period line, then each section as a titled block
-with headers and one row per table row.
+``render_xlsx()`` es agnóstico al tipo de report: replica el diseño del PDF — una
+hoja con título y la línea de período, y luego cada sección como un bloque
+titulado con encabezados y una fila por cada fila de la tabla.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ FILE_EXTENSION = "xlsx"
 
 
 class XlsxExporter:
-    """Renders ReportSpec documents as XLSX workbooks."""
+    """Genera documentos ReportSpec como libros de trabajo XLSX."""
 
     media_type: ClassVar[str] = MIME_TYPE
     file_extension: ClassVar[str] = FILE_EXTENSION
@@ -34,13 +34,13 @@ class XlsxExporter:
 
 
 def render_xlsx(spec: ReportSpec) -> bytes:
-    """Render a ``ReportSpec`` as an XLSX workbook.
+    """Genera un ``ReportSpec`` como libro de trabajo XLSX.
 
     Args:
-        spec: Declarative report layout with pre-formatted values.
+        spec: Diseño declarativo del report con valores preformateados.
 
     Returns:
-        XLSX workbook as bytes, ready for streaming.
+        Libro de trabajo XLSX como bytes, listo para streaming.
     """
     buf = BytesIO()
     workbook = xlsxwriter.Workbook(buf, {"in_memory": True})
@@ -84,7 +84,7 @@ def render_xlsx(spec: ReportSpec) -> bytes:
                 sheet.write(row, 0, label, header_fmt)
                 sheet.write(row, 1, value, cell_fmt)
                 row += 1
-        row += 1  # blank line between sections
+        row += 1  # línea en blanco entre secciones
 
     workbook.close()
     return buf.getvalue()

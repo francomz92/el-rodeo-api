@@ -1,4 +1,4 @@
-"""Pydantic response schemas for report endpoints."""
+"""Esquemas Pydantic de response para los endpoint de report."""
 
 from __future__ import annotations
 
@@ -13,9 +13,10 @@ T = TypeVar("T")
 
 
 class ReportWrapper(BaseModel, Generic[T]):
-    """Generic wrapper for all report responses.
+    """Envoltorio genérico para todas las response de report.
 
-    Provides consistent envelope with data, generation timestamp, and period.
+    Proporciona un envelope consistente con los datos, la marca de tiempo de
+    generación y el período.
     """
 
     data: T
@@ -24,21 +25,21 @@ class ReportWrapper(BaseModel, Generic[T]):
 
 
 class StatusCount(BaseModel):
-    """Animal count for a single status value."""
+    """Cantidad de animales para un único valor de estado."""
 
     status: str
     count: int
 
 
 class TypeBreakdown(BaseModel):
-    """Animal counts by type, with per-status breakdown."""
+    """Cantidades de animales por tipo, con desglose por estado."""
 
     type: str
     by_status: dict[str, int]
 
 
 class InventorySummaryData(BaseModel):
-    """Inventory summary response body."""
+    """Cuerpo de la response del resumen de inventario."""
 
     total: int = 0
     by_status: dict[str, int] = {}
@@ -46,7 +47,7 @@ class InventorySummaryData(BaseModel):
 
 
 class PeriodSummary(BaseModel):
-    """Aggregated sales data for a single period (week or month)."""
+    """Datos de ventas agregados para un único período (semana o mes)."""
 
     week_start: str | None = None
     month_start: str | None = None
@@ -57,7 +58,7 @@ class PeriodSummary(BaseModel):
 
 
 class SalesTotals(BaseModel):
-    """Totals row for sales summary."""
+    """Fila de totales del resumen de ventas."""
 
     revenue: float = 0.0
     sales_count: int = 0
@@ -66,7 +67,7 @@ class SalesTotals(BaseModel):
 
 
 class SalesSummaryData(BaseModel):
-    """Sales summary response body."""
+    """Cuerpo de la response del resumen de ventas."""
 
     weekly: list[PeriodSummary] = []
     monthly: list[PeriodSummary] = []

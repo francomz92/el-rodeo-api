@@ -1,4 +1,4 @@
-"""SQLAlchemy Core aggregation query for market sales reports."""
+"""Consulta de agregación con SQLAlchemy Core para los report de ventas de market."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from src.market.infrastructure.persistence.models._sales import Sale
 
 
 class SalesSummaryReportQuery(ISalesSummaryReportQuery):
-    """Read-only sales aggregation query using a plain async session."""
+    """Consulta de agregación de ventas de solo lectura sobre una sesión async simple."""
 
     def __init__(self, session: AsyncSession) -> None:
         self.db = session
@@ -27,8 +27,8 @@ class SalesSummaryReportQuery(ISalesSummaryReportQuery):
         from_date: date,
         to_date: date,
     ) -> dict:
-        """Return sales aggregated by week and by month within a date range."""
-        # ── Weekly aggregation ────────────────────────────────────────
+        """Devuelve las ventas agregadas por semana y por mes dentro de un rango de fechas."""
+        # ── Agregación semanal ───────────────────────────────────────
         week_stmt = (
             select(
                 func.date_trunc("week", Sale.sale_date).label("week_start"),
@@ -57,7 +57,7 @@ class SalesSummaryReportQuery(ISalesSummaryReportQuery):
             for row in week_rows
         ]
 
-        # ── Monthly aggregation ────────────────────────────────────────
+        # ── Agregación mensual ────────────────────────────────────────
         month_stmt = (
             select(
                 func.date_trunc("month", Sale.sale_date).label("month_start"),
@@ -86,7 +86,7 @@ class SalesSummaryReportQuery(ISalesSummaryReportQuery):
             for row in month_rows
         ]
 
-        # ── Totals ────────────────────────────────────────────────────
+        # ── Totales ──────────────────────────────────────────────────
         total_stmt = select(
             func.coalesce(func.sum(Sale.price), 0).label("revenue"),
             func.count(Sale.id).label("sales_count"),

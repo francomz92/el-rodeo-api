@@ -18,7 +18,7 @@ class ListSaleService:
         repository: ISalesRepository,
         user_id: UUID | None = None,
     ) -> list[SaleEntity]:
-        # user_id is passed through to the repository for future filtering
+        # user_id se propaga al repository para un filtrado futuro
         return await repository.list_for_user(
             filters=filters,
             limit=limit,

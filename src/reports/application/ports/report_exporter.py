@@ -6,16 +6,16 @@ from src.reports.application.dto.report_spec import ReportSpec
 
 
 class IReportExporter(Protocol):
-    """Exports a declarative report spec into a downloadable byte format.
+    """Exporta una especificación declarativa de report a un formato de bytes descargable.
 
-    Implementations carry their transport metadata (``media_type`` and
-    ``file_extension``) as class attributes so routers can build responses
-    without knowing concrete formats.
+    Las implementaciones declaran sus metadatos de transporte (``media_type`` y
+    ``file_extension``) como atributos de clase para que los routers puedan armar
+    la response sin conocer los formatos concretos.
     """
 
     media_type: ClassVar[str]
     file_extension: ClassVar[str]
 
     def export(self, spec: ReportSpec) -> bytes:
-        """Render a declarative report specification as document bytes."""
+        """Genera una especificación declarativa de report como bytes de documento."""
         ...

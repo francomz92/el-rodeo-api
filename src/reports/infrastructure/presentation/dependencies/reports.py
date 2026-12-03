@@ -1,10 +1,10 @@
-"""FastAPI dependency injection for the reports module.
+"""Inyección de dependencias de FastAPI para el módulo reports.
 
-Wires the cache-backed ``ReportsService`` to report use cases. Each use case
-resolves its owning context's query port through the Unit of Work. Export
-use cases receive an ``IReportExporter`` resolved from the ``format`` query
-parameter through a registry, so new formats plug in without touching
-routers or use cases.
+Conecta el ``ReportsService`` respaldado por cache con los use case de report.
+Cada use case resuelve el puerto de consulta de su contexto mediante la Unit of
+Work. Los use case de exportación reciben un ``IReportExporter`` resuelto a
+partir del parámetro de consulta ``format`` mediante un registro, de modo que
+los formatos nuevos se enchufan sin tocar routers ni use case.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def _get_reports_service(cache: GetCacheService) -> ReportsService:
 def _get_exporter(
     format_query: Annotated[ReportExportFormat, Query(alias="format")] = ReportExportFormat.PDF,
 ) -> IReportExporter:
-    """Resolve the report exporter matching the requested ``format`` query param."""
+    """Resuelve el exportador de report que corresponde al parámetro de consulta ``format``."""
     return _FORMAT_EXPORTERS[format_query]()
 
 

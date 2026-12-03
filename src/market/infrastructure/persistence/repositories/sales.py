@@ -44,7 +44,7 @@ class SalesRepository(ISalesRepository, TenantAwareRepository, AuditableReposito
         limit: int,
         offset: int,
         order_by: str,
-        user_id: UUID | None = None,  # NOTE: not yet applied as a WHERE filter
+        user_id: UUID | None = None,  # NOTA: todavía no se aplica como filtro WHERE
     ) -> list[SaleEntity]:
         ALLOWED_ORDER_BY = {"sale_date", "price", "weight", "created_at"}
         if order_by not in ALLOWED_ORDER_BY:
@@ -77,7 +77,7 @@ class SalesRepository(ISalesRepository, TenantAwareRepository, AuditableReposito
         id: UUID,
         data: SaleUpdateValueObject,
     ) -> SaleEntity | None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de actualizar
         old_row = (await self.db.execute(self._filter_tenant(select(Sale.__table__).where(Sale.id == id)))).mappings().one_or_none()
         if old_row is None:
             return None
@@ -92,7 +92,7 @@ class SalesRepository(ISalesRepository, TenantAwareRepository, AuditableReposito
         return new_entity  # type: ignore
 
     async def delete(self, id: UUID) -> bool:
-        # Capture old values before delete
+        # Captura los valores anteriores antes de eliminar
         old_row = (await self.db.execute(self._filter_tenant(select(Sale.__table__).where(Sale.id == id)))).mappings().one_or_none()
         if old_row is None:
             return False

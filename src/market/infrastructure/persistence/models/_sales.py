@@ -15,9 +15,9 @@ class Sale(Model):
     buyer_id: Mapped[UUID] = mapped_column(ForeignKey("buyers.id", ondelete="SET NULL"), index=True)
     animal_id: Mapped[UUID] = mapped_column(ForeignKey("animals.id", ondelete="CASCADE"), index=True)
     sale_date: Mapped[date] = mapped_column(Date)
-    # TODO: Migrate these columns to Numeric (instead of Float) for full Decimal precision.
-    #       Float works with Decimal via conversion but can introduce rounding errors
-    #       in edge cases. Requires an Alembic migration.
+    # TODO: migrar estas columnas a Numeric (en lugar de Float) para obtener precisión Decimal completa.
+    #       Float funciona con Decimal mediante conversión, pero puede introducir errores de redondeo
+    #       en casos límite. Requiere una migración de Alembic.
     price: Mapped[float] = mapped_column(Float)
     price_per_kg: Mapped[float] = mapped_column(Float)
     weight: Mapped[float] = mapped_column(Float)

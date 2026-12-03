@@ -1,4 +1,4 @@
-"""Row-to-entity builders for the market repositories."""
+"""Constructores de entidad a partir de filas para los repository de market."""
 
 from decimal import Decimal
 
@@ -9,7 +9,7 @@ from src.market.domain.entities.sales import SaleEntity
 
 
 def build_buyer(buyer_data: RowMapping) -> BuyerEntity:
-    """Build a BuyerEntity from a SQLAlchemy RowMapping."""
+    """Construye un BuyerEntity a partir de un RowMapping de SQLAlchemy."""
     return BuyerEntity(
         id=buyer_data["id"],
         tenant_id=buyer_data["tenant_id"],
@@ -22,7 +22,7 @@ def build_buyer(buyer_data: RowMapping) -> BuyerEntity:
 
 
 def build_sale(sale_data: RowMapping) -> SaleEntity:
-    """Build a SaleEntity from a SQLAlchemy RowMapping (Sale columns only)."""
+    """Construye un SaleEntity a partir de un RowMapping de SQLAlchemy (solo columnas de Sale)."""
     return SaleEntity(
         id=sale_data["id"],
         tenant_id=sale_data["tenant_id"],
