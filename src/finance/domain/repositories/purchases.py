@@ -26,11 +26,11 @@ class IPurchasesRepository(IRepository):
         order_by: str,
         cursor: str | None = None,
     ) -> tuple[list[PurchaseEntity], int, bool]:
-        """List purchases; returns ``(items, total_count, has_next)``.
+        """Lista las compras; devuelve ``(items, total_count, has_next)``.
 
-        With ``cursor``, the page continues after that opaque token
-        (keyset on the purchases id); ``total`` always counts every row
-        matching the filters, independent of the cursor slice.
+        Con ``cursor``, la página continúa después de ese token opaco (keyset
+        sobre el id de las compras); ``total`` siempre cuenta todas las filas que
+        coinciden con los filtros, independientemente del recorte por cursor.
         """
         raise NotImplementedError
 
@@ -60,5 +60,5 @@ class IPurchasesRepository(IRepository):
 
     @abstractmethod
     async def mark_confirmed(self, id: UUID, confirmed_by: UUID) -> bool:
-        """Transition a pending purchase to confirmed; False if already confirmed."""
+        """Transiciona una compra pendiente a confirmada; False si ya estaba confirmada."""
         raise NotImplementedError

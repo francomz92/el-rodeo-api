@@ -57,8 +57,8 @@ class SupplyTypesRepository(ISupplyTypesRepository, TenantAwareRepository, Audit
         return build_supply_type(supply_db) if supply_db else None
 
     async def list_all(self) -> list[SupplyTypeEntity]:
-        # AnimalSupplyType is a deployment-wide shared catalog (no tenant_id
-        # column): unpaginated reference reads stay scoped like the sibling list.
+        # AnimalSupplyType es un catálogo compartido de todo el despliegue (sin
+        # columna tenant_id): las lecturas de referencia sin paginar quedan acotadas igual que la lista hermana.
         query = select(
             *AnimalSupplyType.__table__.columns,
         ).order_by(AnimalSupplyType.name)

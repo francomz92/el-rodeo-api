@@ -28,7 +28,7 @@ class DeletePurchaseCase:
             purchase = await repository.get_by_id(id=id)
             if purchase is not None:
                 if purchase.status == PurchaseStatus.CONFIRMED:
-                    # Deleting a confirmed purchase rolls back its stock entry
+                    # Eliminar una compra confirmada revierte su movimiento de stock
                     if user_role_rank < UserRole.ADMIN.rank:
                         raise NotPermissionError("Solo un admin o superior puede eliminar una compra confirmada")
                     supply_repository = uow.get_repository(IAnimalSuppliesRepository)

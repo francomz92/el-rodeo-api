@@ -1,4 +1,4 @@
-"""Row-to-entity builders for the finance repositories."""
+"""Constructores de entidad a partir de filas para los repositories de finance."""
 
 from typing import cast
 
@@ -9,10 +9,10 @@ from src.finance.domain.entities.purchases import PurchaseEntity
 
 
 def build_animal_supply_with_type(supply_data: RowMapping) -> AnimalSupplyEntity:
-    """Build an AnimalSupplyEntity from an animal-supply row mapping.
+    """Construye un AnimalSupplyEntity a partir del mapeo de una fila de insumo animal.
 
-    The mapping is expected to contain the AnimalSupply columns plus the
-    outer-joined AnimalSupplyType columns (``type_id``/``type_name``).
+    Se espera que el mapeo contenga las columnas de AnimalSupply más las columnas
+    de AnimalSupplyType unidas por outer join (``type_id``/``type_name``).
     """
     return AnimalSupplyEntity(
         id=supply_data["id"],
@@ -31,7 +31,7 @@ def build_animal_supply_with_type(supply_data: RowMapping) -> AnimalSupplyEntity
 
 
 def build_supply_type(supply_data: RowMapping) -> SupplyTypeEntity:
-    """Build a SupplyTypeEntity from a SQLAlchemy RowMapping."""
+    """Construye un SupplyTypeEntity a partir de un RowMapping de SQLAlchemy."""
     return SupplyTypeEntity(
         id=supply_data["id"],
         name=supply_data["name"],
@@ -39,10 +39,10 @@ def build_supply_type(supply_data: RowMapping) -> SupplyTypeEntity:
 
 
 def build_purchase_with_supply(purchase_data: RowMapping) -> PurchaseEntity:
-    """Build a PurchaseEntity from a purchase row mapping.
+    """Construye un PurchaseEntity a partir del mapeo de una fila de compra.
 
-    The mapping is expected to contain the Purchase columns plus the
-    outer-joined AnimalSupply columns (``supply_id``/``supply_name``).
+    Se espera que el mapeo contenga las columnas de Purchase más las columnas
+    de AnimalSupply unidas por outer join (``supply_id``/``supply_name``).
     """
     return PurchaseEntity(
         id=purchase_data["id"],

@@ -16,8 +16,8 @@ class DeleteAnimalSuppliesService:
         supply = await repository.get_by_id(id=id)
         if not supply:
             raise NotFoundError("Insumo no encontrado")
-        # list_for_user returns (items, total, has_next); only the items
-        # decide whether the supply has purchases.
+        # list_for_user devuelve (items, total, has_next); solo los items
+        # deciden si el insumo tiene compras.
         related_purchases, _total, _has_next = await purchase_repository.list_for_user(
             filters=PurchaseListQueryParamValueObject(supply_id=id),
             limit=1,

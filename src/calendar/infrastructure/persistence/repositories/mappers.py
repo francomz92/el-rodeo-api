@@ -1,4 +1,4 @@
-"""Row-to-entity builders for the calendar repositories."""
+"""Constructores de entidad a partir de filas para los repositories de calendar."""
 
 from sqlalchemy import RowMapping
 
@@ -6,7 +6,7 @@ from src.calendar.domain.entities.calendar_event_entity import CalendarEventEnti
 
 
 def build_calendar_event(data: RowMapping) -> CalendarEventEntity:
-    """Build a CalendarEventEntity from a SQLAlchemy RowMapping."""
+    """Construye un CalendarEventEntity a partir de un RowMapping de SQLAlchemy."""
     return CalendarEventEntity(
         id=data["id"],
         tenant_id=data["tenant_id"],

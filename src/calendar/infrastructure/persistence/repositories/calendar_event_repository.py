@@ -130,7 +130,7 @@ class CalendarEventRepository(ICalendarEventRepository, TenantAwareRepository, A
         id: UUID,
         data: CalendarEventUpdateValueObject,
     ) -> CalendarEventEntity:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(self._filter_tenant(select(CalendarEvent.__table__).where(CalendarEvent.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         kws = {k: v for k, v in vars(data).items() if v is not Sentinel.UNSET and k != "user_id" and k != "participants"}
@@ -142,7 +142,7 @@ class CalendarEventRepository(ICalendarEventRepository, TenantAwareRepository, A
         return new_entity  # type: ignore
 
     async def delete(self, id: UUID) -> None:
-        # Capture old values before delete
+        # Captura los valores anteriores antes de la eliminación
         old_row = await self.db.execute(self._filter_tenant(select(CalendarEvent.__table__).where(CalendarEvent.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         query = self._filter_tenant(delete(CalendarEvent).where(CalendarEvent.id == id))

@@ -1,4 +1,4 @@
-"""Repository port for Finance-owned GDPR unlink and export reads."""
+"""Puerto de repository para las lecturas GDPR de desvinculación y exportación de datos de Finance."""
 
 from __future__ import annotations
 
@@ -9,27 +9,27 @@ from src.common.domain.repository import IRepository
 
 
 class IFinanceGDPRDataRepository(IRepository):
-    """Finance-owned GDPR data access.
+    """Acceso a datos GDPR de Finance.
 
-    Implementations operate inside the caller's Unit of Work transaction
-    boundary and never commit.
+    Las implementaciones operan dentro del límite transaccional de la Unit of Work
+    del llamador y nunca hacen commit.
     """
 
     @abstractmethod
     async def unlink_user_data(self, user_id: UUID) -> None:
-        """Detach the user from Finance-owned business rows.
+        """Desvincula al usuario de las filas de negocio de Finance.
 
-        Sets ``user_id`` to NULL on ``Purchase`` and ``AnimalSupply`` rows
-        matching the user. Rows are preserved.
+        Establece ``user_id`` en NULL en las filas de ``Purchase`` y ``AnimalSupply``
+        que coinciden con el usuario. Las filas se conservan.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def fetch_purchases(self, user_id: UUID) -> list[dict]:
-        """Return all-column mappings of ``Purchase`` rows for the user."""
+        """Devuelve los mapeos de todas las columnas de las filas de ``Purchase`` del usuario."""
         raise NotImplementedError
 
     @abstractmethod
     async def fetch_animal_supplies(self, user_id: UUID) -> list[dict]:
-        """Return all-column mappings of ``AnimalSupply`` rows for the user."""
+        """Devuelve los mapeos de todas las columnas de las filas de ``AnimalSupply`` del usuario."""
         raise NotImplementedError

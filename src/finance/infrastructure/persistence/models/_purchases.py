@@ -31,7 +31,7 @@ class Purchase(Model):
         values_enum(PurchaseStatus),
         nullable=False,
         default=PurchaseStatus.PENDING,
-        # Native PG enum labels are the enum VALUES (backend-conventions-parity S6)
+        # Las etiquetas del enum nativo de PG son los VALUES del enum (backend-conventions-parity S6)
         server_default=PurchaseStatus.PENDING.value,
     )
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

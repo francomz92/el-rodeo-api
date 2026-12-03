@@ -113,13 +113,13 @@ async def get_purchases(
         cursor=filters.cursor,
     )
 
-    # Emit next_cursor whenever there is a next page, regardless of the
-    # incoming cursor: the first page must carry the continuation too.
+    # Emite next_cursor siempre que haya página siguiente, sin importar el
+    # cursor entrante: la primera página también debe llevar la continuación.
     next_cursor: str | None = None
     if result.has_next and result.items:
         next_cursor = encode_cursor(str(result.items[-1].id))
 
-    # Return cursor-paginated response (bypasses response_model validation)
+    # Devuelve una respuesta paginada por cursor (evita la validación de response_model)
     validated = [PurchaseSchema.model_validate(p) for p in result.items]
     page = CursorPage[PurchaseSchema](
         items=validated,

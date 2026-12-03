@@ -26,7 +26,7 @@ class ConfirmPurchaseCase:
                 repository=repository,
                 supply_repository=supply_repository,
             )
-            # Stock is added here, once, atomically with the status transition
+            # El stock se incrementa aquí, una sola vez, de forma atómica con la transición de estado
             await supply_repository.increase_stock(
                 id=purchase.supply_id,
                 amount_to_increase=purchase.amount,

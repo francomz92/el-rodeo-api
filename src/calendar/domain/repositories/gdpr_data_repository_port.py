@@ -1,4 +1,4 @@
-"""Repository port for Calendar-owned GDPR unlink and export reads."""
+"""Puerto de repository para las lecturas GDPR de desvinculación y exportación de datos de Calendar."""
 
 from __future__ import annotations
 
@@ -9,26 +9,27 @@ from src.common.domain.repository import IRepository
 
 
 class ICalendarGDPRDataRepository(IRepository):
-    """Calendar-owned GDPR data access.
+    """Acceso a datos GDPR de Calendar.
 
-    Implementations operate inside the caller's Unit of Work transaction
-    boundary and never commit.
+    Las implementaciones operan dentro del límite transaccional de la Unit of Work
+    del llamador y nunca hacen commit.
     """
 
     @abstractmethod
     async def unlink_user_data(self, user_id: UUID) -> None:
-        """Detach the user from Calendar-owned business rows.
+        """Desvincula al usuario de las filas de negocio de Calendar.
 
-        Sets ``CalendarEvent.user_id`` to NULL for matching rows and deletes
-        the user's ``CalendarEventParticipant`` rows (its ``user_id`` is a
-        non-null composite primary key column and cannot be nulled).
+        Establece ``CalendarEvent.user_id`` en NULL en las filas que coinciden y
+        elimina las filas de ``CalendarEventParticipant`` del usuario (su
+        ``user_id`` es una columna no nula de la clave primaria compuesta y no se
+        puede anular).
         """
         raise NotImplementedError
 
     @abstractmethod
     async def fetch_schedule_events(self, user_id: UUID) -> list[dict]:
-        """Return all-column mappings of ``CalendarEvent`` rows for the user.
+        """Devuelve los mapeos de todas las columnas de las filas de ``CalendarEvent`` del usuario.
 
-        Participant links are never exported.
+        Los vínculos de participante nunca se exportan.
         """
         raise NotImplementedError

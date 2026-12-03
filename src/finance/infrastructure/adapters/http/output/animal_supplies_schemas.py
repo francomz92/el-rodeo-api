@@ -22,14 +22,14 @@ class AnimalSupplySchema(BaseModel):
 
 
 class AnimalSuppliesListSchema(BaseModel):
-    "Offset/limit envelope for the finance animal-supplies list."
+    "Envoltorio offset/limit para la lista de insumos animales de finance."
 
     items: list[AnimalSupplySchema]
     total: int
 
 
 class AnimalSupplyParamSchema(BaseModel):
-    "Lean reference projection consumed by the dropdown params endpoints."
+    "Proyección de referencia liviana que consumen los endpoints params de los desplegables."
 
     id: UUID
     name: str

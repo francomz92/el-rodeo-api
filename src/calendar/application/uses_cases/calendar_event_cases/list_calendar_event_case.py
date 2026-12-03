@@ -5,7 +5,7 @@ from src.calendar.domain.services.calendar_event_services.list_calendar_event_se
 from src.calendar.domain.value_objects.calendar_event_value_object import CalendarEventsListQueryParamsValueObject
 from src.common.application.ports.uow import IUoW
 
-# TODO: implement cursor-based pagination for consistency with list_animals_case
+# TODO: implementar paginación basada en cursor para mantener la consistencia con list_animals_case
 
 
 class ListCalendarEventsCase:

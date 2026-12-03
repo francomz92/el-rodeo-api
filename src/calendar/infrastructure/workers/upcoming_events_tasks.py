@@ -17,14 +17,14 @@ from src.common.utils import log
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=60)
 def notify_upcoming_events(self: Task, tenant_id: str | None = None) -> None:
-    """Notify users about upcoming calendar events.
+    """Notifica a los usuarios los eventos próximos del calendario.
 
-    When tenant_id is provided: scope the notification to that tenant.
-    When tenant_id is None (Celery Beat calendar run): iterate all tenants.
+    Cuando se recibe tenant_id: acota la notificación a ese tenant.
+    Cuando tenant_id es None (corrida de Celery Beat del calendario): recorre todos los tenants.
 
     Args:
-        tenant_id: Optional UUID string identifying a single tenant.
-                   When None, all tenants are processed.
+        tenant_id: String UUID opcional que identifica a un único tenant.
+                   Cuando es None, se procesan todos los tenants.
     """
     log.info(
         "notify_upcoming_events called",
@@ -33,9 +33,9 @@ def notify_upcoming_events(self: Task, tenant_id: str | None = None) -> None:
 
     async def _run_single_tenant(tid: UUID | None) -> None:
         async with UnitOfWork(session=WorkerSessionMaker(), tenant_id=tid) as uow:
-            # The case is the single enforcement point for the PRO feature gate
-            # (odd/tasks/pro-feature-gate.md S1/S6/S9), so it receives the
-            # entitlements reader of this tenant's own unit of work.
+            # El case es el único punto de aplicación del feature gate PRO
+            # (odd/tasks/pro-feature-gate.md S1/S6/S9), así que recibe el
+            # reader de entitlements de la unidad de trabajo de este tenant.
             entitlements_reader: ITenantEntitlementsReader = uow.get_repository(ITenantEntitlementsReader)
             case = NotifyUpcomingEventsCase(
                 uow=uow,
@@ -46,7 +46,7 @@ def notify_upcoming_events(self: Task, tenant_id: str | None = None) -> None:
             await case.execute(tenant_id=tid)
 
     async def _run_all_tenants() -> None:
-        """Iterate all tenants and process each one."""
+        """Recorre todos los tenants y procesa cada uno."""
 
         async with UnitOfWork(session=WorkerSessionMaker(), bypass_filter=True) as uow:
             tenant_repo: ITenantRepository = uow.get_repository(ITenantRepository)

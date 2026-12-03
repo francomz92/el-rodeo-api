@@ -14,7 +14,7 @@ def assert_purchase_unit_matches(
     purchase_unit: UnitOfMeasurement,
     supply: AnimalSupplyEntity,
 ) -> None:
-    """Business rule: stock entries must share the supply's unit of measurement."""
+    """Regla de negocio: los movimientos de stock deben compartir la unidad de medida del insumo."""
     if purchase_unit != supply.unit_of_measurement:
         raise BusinessValidationError(
             message="Hay datos ingresados que no son válidos",

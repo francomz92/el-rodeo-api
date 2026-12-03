@@ -71,36 +71,36 @@ class PurchasesRepository(IPurchasesRepository, TenantAwareRepository, Auditable
         ]
         base_join = Purchase.supply_id == AnimalSupply.id
 
-        # ── Explicit order column resolution ────────────────────────
-        # A raw string order_by ("id") is ambiguous once the AnimalSupply
-        # join enters the FROM clause: ambiguous keyset pages emit the
-        # wrong row as the continuation token and the next page comes
-        # back empty. Purchases map only the columns that actually exist
-        # on this table (the shared catalog also allows "name", which
-        # this table has not); anything else falls back to id so sort and
-        # keyset stay coherent.
+        # ── Resolución explícita de la columna de orden ─────────────────────────────────────────────────────────────────
+        # Un order_by como string crudo ("id") es ambiguo cuando el join con
+        # AnimalSupply entra en la cláusula FROM: las páginas keyset ambiguas
+        # emiten la fila equivocada como token de continuación y la página
+        # siguiente vuelve vacía. Purchases mapea solo las columnas que existen
+        # realmente en esta tabla (el catálogo compartido también admite "name",
+        # que esta tabla no tiene); cualquier otro valor cae en id para que el
+        # orden y el keyset se mantengan coherentes.
         order_column = {
             "id": Purchase.id,
             "created_at": Purchase.created_at,
             "updated_at": Purchase.updated_at,
         }.get(order_by, Purchase.id)
 
-        # ── Count total (filter-wide, not cursor-sliced) ────────────
+        # ── Conteo del total (todo el filtro, sin recorte por cursor) ───────────────────────────
         count_query = self._filter_tenant(select(func.count()).select_from(Purchase).where(*conditions))
         total_result = await self.db.execute(count_query)
         total = total_result.scalar_one()
 
-        # ── Data query ──────────────────────────────────────────────
+        # ── Consulta de datos ─────────────────────────────────────────────────────────
         if cursor is not None:
             cursor_data = decode_cursor(cursor)
             cursor_id = cursor_uuid(cursor_data)
-            # The token carries id + sort_value, but only the id
-            # comparison applies here (same limitation as animals).
+            # El token lleva id + sort_value, pero aquí solo se aplica la
+            # comparación por id (misma limitación que en animals).
             query = self._filter_tenant(
                 select(*base_columns)
                 .where(*conditions, Purchase.id > cursor_id)
                 .order_by(order_column)
-                .limit(limit + 1)  # fetch one extra to detect next page
+                .limit(limit + 1)  # trae una fila extra para detectar la página siguiente
                 .outerjoin(AnimalSupply, base_join)
             )
         else:
@@ -116,8 +116,8 @@ class PurchasesRepository(IPurchasesRepository, TenantAwareRepository, Auditable
         result = await self.db.execute(query)
         purchases_list = result.mappings().all()
 
-        # Both modes fetch one extra row (limit+1) so has_next is always
-        # observable — the first page must hand the FE the next_cursor.
+        # Ambos modos traen una fila extra (limit+1) para que has_next sea
+        # siempre observable — la primera página debe entregar el next_cursor al FE.
         has_next = len(purchases_list) > limit
         if has_next:
             purchases_list = purchases_list[:limit]
@@ -131,7 +131,7 @@ class PurchasesRepository(IPurchasesRepository, TenantAwareRepository, Auditable
         data: PurchaseCreateValueObject,
     ) -> PurchaseEntity:
         kws = {k: v for k, v in vars(data).items() if v is not Sentinel.UNSET}
-        kws.pop("user_id", None)  # user_id is passed separately
+        kws.pop("user_id", None)  # user_id se pasa por separado
         query = (
             insert(Purchase)
             .values(
@@ -156,7 +156,7 @@ class PurchasesRepository(IPurchasesRepository, TenantAwareRepository, Auditable
         unit_price: float,
         unit_of_measurement: UnitOfMeasurement,
     ) -> None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(self._filter_tenant(select(Purchase.__table__).where(Purchase.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         new_values = {
@@ -182,7 +182,7 @@ class PurchasesRepository(IPurchasesRepository, TenantAwareRepository, Auditable
         self._audit_update("purchase", id, old_values, new_values)
 
     async def delete(self, id: UUID) -> None:
-        # Capture old values before delete
+        # Captura los valores anteriores antes de la eliminación
         old_row = await self.db.execute(self._filter_tenant(select(Purchase.__table__).where(Purchase.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         query = self._filter_tenant(delete(Purchase).where(Purchase.id == id))
@@ -190,10 +190,10 @@ class PurchasesRepository(IPurchasesRepository, TenantAwareRepository, Auditable
         self._audit_delete("purchase", id, old_values)
 
     async def mark_confirmed(self, id: UUID, confirmed_by: UUID) -> bool:
-        """Transition a pending purchase to confirmed.
+        """Transiciona una compra pendiente a confirmada.
 
-        Returns False when the purchase is not in ``pending`` status anymore
-        (concurrent confirmation), never mutating stock twice.
+        Devuelve False cuando la compra ya no está en estado ``pending``
+        (confirmación concurrente), sin mutar el stock dos veces.
         """
         old_row = await self.db.execute(self._filter_tenant(select(Purchase.status).where(Purchase.id == id)))
         old_status = old_row.scalars().first()

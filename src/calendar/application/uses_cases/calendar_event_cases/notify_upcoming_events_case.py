@@ -1,25 +1,27 @@
-"""NotifyUpcomingEventsCase — email reminders for upcoming calendar events.
+"""NotifyUpcomingEventsCase — recordatorios por email de los eventos próximos del calendario.
 
-PRO feature gate (``odd/tasks/pro-feature-gate.md`` S1/S6/S9): reminder emails
-are an out-of-band effect that never traverses an HTTP dependency, so the gate
-lives here, in the case, which is the single enforcement point. ``execute``
-resolves the tenant's entitlements **once** (S6: read at run time, never cached
-nor propagated from a previous request) and evaluates ``calendar.write`` with the
-pure helper ``is_feature_entitled``.
+Feature gate PRO (``odd/tasks/pro-feature-gate.md`` S1/S6/S9): los emails de
+recordatorio son un efecto fuera de banda que nunca atraviesa una dependencia
+HTTP, así que el gate vive aquí, en el case, que es el único punto de
+aplicación. ``execute`` resuelve los entitlements del tenant **una sola vez**
+(S6: se leen en tiempo de ejecución, nunca cacheados ni propagados desde un
+request anterior) y evalúa ``calendar.write`` con el helper puro
+``is_feature_entitled``.
 
-It fails closed (S9): no subscription, a non-active subscription, an absent
-``calendar.write`` or ``calendar.write`` with ``enabled: false`` all mean the
-tenant is skipped silently — no event is read, no email is sent and nothing is
-marked as notified. A reader error is logged and swallowed so a batch run keeps
-notifying the remaining tenants; the Celery task's per-tenant ``try/except``
-stays as the outer safety net for everything else.
+Falla cerrado (S9): sin suscripción, una suscripción no activa, un
+``calendar.write`` ausente o un ``calendar.write`` con ``enabled: false``
+significan que el tenant se omite en silencio — no se lee ningún evento, no se
+envía ningún email y nada queda marcado como notificado. Un error del reader se
+registra y se descarta para que un batch siga notificando al resto de los
+tenants; el ``try/except`` por tenant de la tarea Celery queda como la red de
+seguridad externa para todo lo demás.
 
-``tenant_id=None`` (the unscoped "all tenants" call) is deliberately not gated:
-entitlements are tenant-scoped, so there is no tenant whose plan could be
-resolved. The production caller never reaches that path with a real workload —
-the beat task fans out to one case instance per concrete tenant, each of them
-gated individually — and the legacy contract test pins the unscoped
-pass-through.
+``tenant_id=None`` (la llamada sin alcance de "todos los tenants") a propósito
+no pasa por el gate: los entitlements tienen alcance de tenant, así que no hay
+tenant cuyo plan se pueda resolver. El llamador de producción nunca llega a ese
+camino con una carga real — la tarea de beat se abre en abanico a una instancia
+del case por cada tenant concreto, cada una con su propio gate — y el test de
+contrato legacy fija el pass-through sin alcance.
 """
 
 from uuid import UUID
@@ -35,7 +37,7 @@ from src.common.application.ports.email_notifier import IEmailNotifier
 from src.common.application.ports.uow import IUoW
 from src.common.utils import log
 
-#: PRO feature that gates calendar writes and, with them, the reminder emails (S1).
+#: Feature PRO que controla las escrituras del calendario y, con ellas, los emails de recordatorio (S1).
 CALENDAR_WRITE_FEATURE = "calendar.write"
 
 
@@ -53,10 +55,10 @@ class NotifyUpcomingEventsCase:
         self.entitlements_reader = entitlements_reader
 
     async def _is_calendar_write_entitled(self, tenant_id: UUID) -> bool:
-        """Return True only when the tenant may write its calendar right now.
+        """Devuelve True solo cuando el tenant puede escribir su calendario en este momento.
 
-        A resolution failure is logged and treated as "not entitled", so one
-        tenant cannot abort the batch (S9).
+        Un fallo de resolución se registra y se trata como "sin entitlement", así
+        que un tenant no puede abortar el batch (S9).
         """
         try:
             entitlements = await self.entitlements_reader.get_entitlements_for_tenant(tenant_id)

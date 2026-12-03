@@ -64,18 +64,18 @@ class AnimalSuppliesRepository(IAnimalSuppliesRepository, TenantAwareRepository,
                 conditions.append(getattr(AnimalSupply, k) == v)
         base_join = AnimalSupply.type_id == AnimalSupplyType.id
 
-        # ── Filter-wide total (NOT offset-sliced) ────────────────────
+        # ── Total de todo el filtro (NO recortado por offset) ────────────────────────────────────────────────────
         count_result = await self.db.execute(
             self._filter_tenant(select(func.count()).select_from(AnimalSupply).outerjoin(AnimalSupplyType, base_join).where(*conditions))
         )
         total = count_result.scalar_one()
 
-        # ── Explicit order column resolution ────────────────────────
-        # A raw string order_by ("name" in particular) is ambiguous once
-        # the AnimalSupplyType join enters the FROM clause — animals hit
-        # this exact bug with cursor pages (L7): resolve against the
-        # columns that actually live on this table so sort and any
-        # keyset predicate never diverge.
+        # ── Resolución explícita de la columna de orden ─────────────────────────────────────────────────────────────────
+        # Un order_by como string crudo ("name" en particular) es ambiguo
+        # cuando el join con AnimalSupplyType entra en la cláusula FROM —
+        # animals sufrió exactamente este bug con las páginas por cursor (L7):
+        # se resuelve contra las columnas que existen realmente en esta tabla
+        # para que el orden y cualquier predicado keyset nunca diverjan.
         order_column = {
             "id": AnimalSupply.id,
             "created_at": AnimalSupply.created_at,
@@ -136,7 +136,7 @@ class AnimalSuppliesRepository(IAnimalSuppliesRepository, TenantAwareRepository,
         id: UUID,
         data: AnimalSuppliesUpdateValueObject,
     ) -> AnimalSupplyEntity:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(self._filter_tenant(select(AnimalSupply.__table__).where(AnimalSupply.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         kws = {k: v for k, v in vars(data).items() if v is not Sentinel.UNSET}
@@ -149,7 +149,7 @@ class AnimalSuppliesRepository(IAnimalSuppliesRepository, TenantAwareRepository,
         return new_entity  # type: ignore
 
     async def increase_stock(self, id: UUID, amount_to_increase: float) -> None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(self._filter_tenant(select(AnimalSupply.__table__).where(AnimalSupply.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         query = self._filter_tenant(
@@ -169,7 +169,7 @@ class AnimalSuppliesRepository(IAnimalSuppliesRepository, TenantAwareRepository,
         )
 
     async def decrease_stock(self, id: UUID, amount_to_decrease: float) -> None:
-        # Capture old values before update
+        # Captura los valores anteriores antes de la actualización
         old_row = await self.db.execute(self._filter_tenant(select(AnimalSupply.__table__).where(AnimalSupply.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         query = self._filter_tenant(
@@ -189,7 +189,7 @@ class AnimalSuppliesRepository(IAnimalSuppliesRepository, TenantAwareRepository,
         )
 
     async def delete(self, id: UUID) -> None:
-        # Capture old values before delete
+        # Captura los valores anteriores antes de la eliminación
         old_row = await self.db.execute(self._filter_tenant(select(AnimalSupply.__table__).where(AnimalSupply.id == id)))
         old_values = dict(old_row.mappings().one_or_none() or {}) if old_row else None
         query = self._filter_tenant(delete(AnimalSupply).where(AnimalSupply.id == id))

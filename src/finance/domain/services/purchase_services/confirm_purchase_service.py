@@ -34,7 +34,7 @@ class ConfirmPurchaseService:
         assert_purchase_unit_matches(purchase.unit_of_measurement, supply)
         confirmed = await repository.mark_confirmed(id=purchase.id, confirmed_by=user_id)
         if not confirmed:
-            # Concurrent confirmation won the race between the check and the update
+            # Una confirmación concurrente ganó la carrera entre la verificación y la actualización
             raise BusinessValidationError(message=ALREADY_CONFIRMED_MESSAGE)
         updated = await repository.get_by_id(id=purchase.id)
         if updated is None:

@@ -19,7 +19,7 @@ from src.finance.infrastructure.presentation.dependencies.animal_supply_type_dep
 supplies_params_router = APIRouter(
     prefix="/params",
     responses={401: {}, 403: {}},
-    # Router-level VIEWER keeps parity with the sibling list endpoints
+    # El VIEWER a nivel de router mantiene la paridad con los endpoints de lista hermanos
     dependencies=[require_role(UserRole.VIEWER), require_feature("finance.read")],
 )
 

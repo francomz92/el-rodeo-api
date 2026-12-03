@@ -1,4 +1,4 @@
-"""Animal domain events."""
+"""Eventos de dominio de Calendar."""
 
 from uuid import UUID
 
@@ -6,7 +6,7 @@ from src.common.domain.events.base import DomainEvent
 
 
 class CalendarEventCreated(DomainEvent):
-    """Emitted when a Calendar event is created."""
+    """Se emite cuando se crea un evento de Calendar."""
 
     def __init__(
         self,
@@ -21,7 +21,7 @@ class CalendarEventCreated(DomainEvent):
 
 
 class CalendarEventUpdated(DomainEvent):
-    """Emitted when a Calendar event is updated."""
+    """Se emite cuando se actualiza un evento de Calendar."""
 
     def __init__(
         self,
@@ -36,7 +36,7 @@ class CalendarEventUpdated(DomainEvent):
 
 
 class CalendarEventDeleted(DomainEvent):
-    """Emitted when a Calendar event is deleted."""
+    """Se emite cuando se elimina un evento de Calendar."""
 
     def __init__(
         self,

@@ -13,10 +13,10 @@ class ListPurchaseService:
         order_by: str,
         cursor: str | None = None,
     ) -> tuple[list[PurchaseEntity], int, bool]:
-        """List purchases matching *query* filters.
+        """Lista las compras que coinciden con los filtros de *query*.
 
-        Returns ``(items, total_count, has_next)``. When *cursor* is
-        provided the repository walks the keyset page after that token.
+        Devuelve ``(items, total_count, has_next)``. Cuando se recibe *cursor*,
+        el repository recorre la página keyset posterior a ese token.
         """
         return await repository.list_for_user(
             filters=query,

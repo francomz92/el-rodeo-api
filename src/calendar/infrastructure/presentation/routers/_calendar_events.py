@@ -32,7 +32,7 @@ from src.common.domain.exceptions import NotPermissionError
 
 
 def _get_calendar_tenant_id(current_user: GetCurrentUser) -> UUID:
-    """Require a tenant for calendar operations and return its identifier."""
+    """Exige un tenant para las operaciones de calendario y devuelve su identificador."""
     if current_user.tenant_id is None:
         raise NotPermissionError("Se requiere un tenant para acceder a los eventos del calendario.")
     return current_user.tenant_id

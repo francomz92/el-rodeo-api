@@ -11,7 +11,7 @@ from src.finance.domain.value_objects.purchase_value_objects import PurchaseList
 
 @dataclass
 class ListPurchasesResult:
-    """Page data plus cursor continuation state for the purchases list."""
+    """Datos de la página más el estado de continuación por cursor de la lista de compras."""
 
     items: list[PurchaseEntity]
     total: int
@@ -35,7 +35,7 @@ class ListPurchaseCase:
         order_by: str,
         cursor: str | None = None,
     ) -> ListPurchasesResult:
-        """List purchases and return the page data and cursor continuation state."""
+        """Lista las compras y devuelve los datos de la página y el estado de continuación por cursor."""
         async with self.uow as uow:
             repository = uow.get_repository(IPurchasesRepository)
             items, total, has_next = await self.service.get_purchases(
