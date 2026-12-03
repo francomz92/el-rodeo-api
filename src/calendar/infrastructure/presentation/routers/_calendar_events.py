@@ -50,7 +50,7 @@ events_router = APIRouter(
 @events_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Register a new user calendar event in the database",
+    summary="Registrar un nuevo evento de calendario del usuario en la base de datos.",
     response_model=CalendarEventSchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("calendar.write")],
 )
@@ -70,7 +70,7 @@ async def create_calendar_event(
 @events_router.put(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Update an event data in the database",
+    summary="Actualizar los datos de un evento en la base de datos.",
     response_model=CalendarEventSchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("calendar.write")],
 )
@@ -95,7 +95,7 @@ async def update_event(
 @events_router.delete(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete a calendar event in the database",
+    summary="Eliminar un evento de calendario de la base de datos.",
     dependencies=[require_role(UserRole.ADMIN), require_feature("calendar.write")],
 )
 async def delete_event(
@@ -112,7 +112,7 @@ async def delete_event(
 @events_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List all calendar events for a user",
+    summary="Listar todos los eventos de calendario de un usuario.",
     response_model=list[CalendarEventSchema],
 )
 async def list_calendar_events(

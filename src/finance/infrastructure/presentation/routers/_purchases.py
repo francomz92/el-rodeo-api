@@ -42,7 +42,7 @@ purchase_router = APIRouter(
 @purchase_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new user purchase in database",
+    summary="Crear una nueva compra del usuario en la base de datos.",
     response_model=PurchaseSchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
@@ -62,7 +62,7 @@ async def create_purchase(
 @purchase_router.post(
     path="/{id}/confirm",
     status_code=status.HTTP_200_OK,
-    summary="Confirm a pending purchase, adding its amount to the supply stock",
+    summary="Confirmar una compra pendiente y sumar su monto al stock del insumo.",
     response_model=PurchaseSchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
@@ -77,7 +77,7 @@ async def confirm_purchase(
 @purchase_router.delete(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete a user purchase from database",
+    summary="Eliminar una compra del usuario de la base de datos.",
     dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
 async def delete_purchase(
@@ -91,7 +91,7 @@ async def delete_purchase(
 @purchase_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="Get all user purchases from database",
+    summary="Obtener todas las compras del usuario de la base de datos.",
     response_model=CursorPage[PurchaseSchema],
 )
 async def get_purchases(
@@ -136,7 +136,7 @@ async def get_purchases(
 @purchase_router.get(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Get a user purchase from database",
+    summary="Obtener una compra del usuario de la base de datos.",
     response_model=PurchaseSchema,
 )
 async def get_purchase(

@@ -47,7 +47,7 @@ animals_router = APIRouter(
 @animals_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Creates a new animal in the database",
+    summary="Crear un nuevo animal en la base de datos.",
     response_model=AnimalSchema,
     responses={409: {}},
     dependencies=[
@@ -72,7 +72,7 @@ async def register_animal(
 @animals_router.put(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Update an animal in the database",
+    summary="Actualizar un animal en la base de datos.",
     response_model=AnimalSchema,
     responses={409: {}},
     # S9: editar los datos de un animal mantiene el uso contabilizado sin cambios
@@ -105,7 +105,7 @@ async def update_animal(
 @animals_router.delete(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete an animal in the database",
+    summary="Eliminar un animal de la base de datos.",
     responses={404: {}, 409: {}},
     # S9/S2: eliminar un animal libera una plaza (``shrink``), por lo que es la
     # vía de escape del modo de solo lectura y nunca la bloquea la cuota.
@@ -128,7 +128,7 @@ async def delete_animal(
 @animals_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List all animals by current user authenticated in the database",
+    summary="Listar todos los animales del usuario autenticado actual en la base de datos.",
     response_model=CursorPage[AnimalSchema],
 )
 async def list_animals_user(
@@ -172,7 +172,7 @@ async def list_animals_user(
 @animals_router.get(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Get an animal in the database",
+    summary="Obtener un animal de la base de datos.",
     response_model=AnimalSchema,
 )
 async def get_animal(

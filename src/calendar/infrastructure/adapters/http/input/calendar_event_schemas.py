@@ -10,22 +10,22 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class CalendarEventsQueryParams(BaseModel):
-    title: str | None = Field(None, max_length=50, description="Title for the event")
-    start: datetime = Field(..., description="Start date of event")
-    end: datetime = Field(..., description="End date of event")
-    order_by: str = Field("start", description="Order by field")
-    type: CalendarEventType | None = Field(None, description="Type of event")
-    participants: list[UUID] | None = Field(None, description="Participants of the event")
-    pending: bool | None = Field(None, description="Status of the event")
+    title: str | None = Field(None, max_length=50, description="Título del evento.")
+    start: datetime = Field(..., description="Fecha de inicio del evento.")
+    end: datetime = Field(..., description="Fecha de fin del evento.")
+    order_by: str = Field("start", description="Campo de ordenamiento.")
+    type: CalendarEventType | None = Field(None, description="Tipo de evento.")
+    participants: list[UUID] | None = Field(None, description="Participantes del evento.")
+    pending: bool | None = Field(None, description="Estado del evento.")
 
 
 class CalendarEventCreationSchema(BaseModel):
-    title: str = Field(..., max_length=50, description="Title for the event")
-    description: str = Field(..., max_length=255, description="Description about the event")
-    start: datetime = Field(..., description="Start date of event")
-    end: datetime = Field(..., description="End date of event")
-    type: CalendarEventType = Field(..., description="Type of event")
-    participants: list[UUID] = Field(..., description="Participants of the event")
+    title: str = Field(..., max_length=50, description="Título del evento.")
+    description: str = Field(..., max_length=255, description="Descripción del evento.")
+    start: datetime = Field(..., description="Fecha de inicio del evento.")
+    end: datetime = Field(..., description="Fecha de fin del evento.")
+    type: CalendarEventType = Field(..., description="Tipo de evento.")
+    participants: list[UUID] = Field(..., description="Participantes del evento.")
 
     @model_validator(mode="after")
     def validate_event_date(self) -> Self:
@@ -66,12 +66,12 @@ class CalendarEventCreationSchema(BaseModel):
 
 
 class CalendarEventUpdateSchema(BaseModel):
-    title: str = Field(..., max_length=50, description="Title for the event")
-    description: str = Field(..., max_length=255, description="Description about the event")
-    start: datetime = Field(..., description="Start date of event")
-    end: datetime = Field(..., description="End date of event")
-    type: CalendarEventType = Field(..., description="Type of event")
-    participants: list[UUID] = Field(..., description="Participants of the event")
+    title: str = Field(..., max_length=50, description="Título del evento.")
+    description: str = Field(..., max_length=255, description="Descripción del evento.")
+    start: datetime = Field(..., description="Fecha de inicio del evento.")
+    end: datetime = Field(..., description="Fecha de fin del evento.")
+    type: CalendarEventType = Field(..., description="Tipo de evento.")
+    participants: list[UUID] = Field(..., description="Participantes del evento.")
 
     @model_validator(mode="after")
     def validate_dates(self) -> Self:

@@ -45,8 +45,11 @@ def _is_xhr(request: Request) -> bool:
 @authentication_router.post(
     path="/login",
     status_code=status.HTTP_200_OK,
-    summary="Authenticate a registered user",
-    description="Returns access and refresh tokens. Sets HttpOnly cookies when X-Requested-With: XMLHttpRequest is present (web clients).",
+    summary="Autentica a un usuario registrado",
+    description=(
+        "Devuelve los tokens de access y refresh. "
+        "Establece cookies HttpOnly cuando el header X-Requested-With vale XMLHttpRequest (clientes web)."
+    ),
     response_model=LoginResponseSchema | SimpleMessageSchema,
 )
 @rate_limit("5/minute")
@@ -90,8 +93,13 @@ async def login_user(
 @authentication_router.get(
     path="/ws-token",
     status_code=status.HTTP_200_OK,
-    summary="Get a short-lived WebSocket token",
-    description="Returns a 5-minute JWT restricted to WebSocket connections. Requires authentication via Bearer token. The client should call this endpoint JUST before opening a WebSocket, passing the access_token in the Authorization header.",
+    summary="Obtiene un token WebSocket de vida corta",
+    description=(
+        "Devuelve un JWT de 5 minutos restringido a conexiones WebSocket. "
+        "Requiere autenticación mediante Bearer token. "
+        "El cliente debe llamar a este endpoint justo antes de abrir un WebSocket, pasando el access_token "
+        "en el header Authorization."
+    ),
     response_model=WsTokenResponse,
 )
 @rate_limit("10/minute")
@@ -115,8 +123,8 @@ async def get_ws_token(
 @authentication_router.post(
     path="/password-change",
     status_code=status.HTTP_200_OK,
-    summary="Change a registered user's password",
-    description="Requires authentication via Bearer token. Revokes all refresh tokens on success (forces re-login).",
+    summary="Cambia la contraseña de un usuario registrado",
+    description="Requiere autenticación mediante Bearer token. Revoca todos los refresh tokens al completarse (fuerza un nuevo login).",
     response_model=SimpleMessageSchema,
 )
 @rate_limit("3/minute")
@@ -138,8 +146,11 @@ async def change_password(
 @authentication_router.post(
     path="/logout",
     status_code=status.HTTP_200_OK,
-    summary="Invalidate the current token (logout)",
-    description="Blacklists the access token, clears auth cookies (XHR clients), and revokes the provided refresh token when it is still valid.",
+    summary="Invalida el token actual (logout)",
+    description=(
+        "Agrega el access token a la blacklist, limpia las cookies de autenticación (clientes XHR) "
+        "y revoca el refresh token recibido mientras siga vigente."
+    ),
     response_model=SimpleMessageSchema,
 )
 async def logout_user(
@@ -162,10 +173,10 @@ async def logout_user(
 @authentication_router.post(
     path="/refresh",
     status_code=status.HTTP_200_OK,
-    summary="Refresh authentication tokens",
-    description="Accepts a valid refresh token and returns a new access+refresh token pair. "
-    "The old refresh token is invalidated (rotated). "
-    "Rate limited at 10/min per IP.",
+    summary="Renueva los tokens de autenticación",
+    description="Acepta un refresh token válido y devuelve un nuevo par de tokens access y refresh. "
+    "El refresh token anterior se invalida (rotación). "
+    "Sujeto a un rate limit de 10 por minuto por IP.",
     response_model=RefreshResponseSchema | SimpleMessageSchema,
 )
 @rate_limit("10/minute")

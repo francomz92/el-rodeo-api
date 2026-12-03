@@ -38,7 +38,7 @@ animal_type_router = APIRouter(
 @animal_type_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new animal type in the database, only for administrators",
+    summary="Crear un nuevo tipo de animal en la base de datos, solo para administradores.",
     response_model=AnimalTypeSchema,
     dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],
 )
@@ -54,7 +54,7 @@ async def create_animal_type(
     path="/{id}",
     status_code=status.HTTP_200_OK,
     responses={404: {}},
-    summary="Update an animal type in the database, only for administrators",
+    summary="Actualizar un tipo de animal en la base de datos, solo para administradores.",
     response_model=AnimalTypeSchema,
     dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],
 )
@@ -70,7 +70,7 @@ async def update_animal_type(
 @animal_type_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List animal types from the database",
+    summary="Listar los tipos de animal de la base de datos.",
     response_model=list[AnimalTypeSchema],
 )
 async def list_animal_types(

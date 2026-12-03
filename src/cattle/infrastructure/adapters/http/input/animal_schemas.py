@@ -9,8 +9,8 @@ from src.common.infrastructure.adapters.http.input.query_params import StandardQ
 
 class AnimalsListQueryParamsSchema(StandardQueryParams):
     type_id: UUID | None = None
-    caravana: str | None = Field(default=None, max_length=50, description="Identifier of animal")
-    breed: str | None = Field(default=None, max_length=50, description="Breed of animal")
+    caravana: str | None = Field(default=None, max_length=50, description="Identificador del animal.")
+    breed: str | None = Field(default=None, max_length=50, description="Raza del animal.")
 
 
 class AnimalCreationSchema(BaseModel):

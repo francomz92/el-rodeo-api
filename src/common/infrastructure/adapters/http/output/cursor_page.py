@@ -26,13 +26,13 @@ class CursorPage(BaseModel, Generic[T]):
     items: list[T]
     cursor: str | None = Field(
         default=None,
-        description="Opaque cursor for the first item on this page",
+        description="Cursor opaco del primer elemento de esta página",
     )
     next_cursor: str | None = Field(
         default=None,
-        description="Opaque cursor for the next page (null if last page)",
+        description="Cursor opaco de la página siguiente (null si es la última página)",
     )
-    total: int = Field(description="Total number of items matching the query")
+    total: int = Field(description="Cantidad total de elementos que coinciden con la consulta")
     model_config = ConfigDict(ser_json_timedelta="iso8601")
 
     @computed_field

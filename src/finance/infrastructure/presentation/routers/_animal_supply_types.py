@@ -36,7 +36,7 @@ supply_type_router = APIRouter(
 @supply_type_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new supply type in the database",
+    summary="Crear un nuevo tipo de insumo en la base de datos.",
     response_model=SupplyTypeSchema,
     dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
@@ -53,7 +53,7 @@ async def create_supply_type(
 @supply_type_router.put(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Update a supply type in the database",
+    summary="Actualizar un tipo de insumo en la base de datos.",
     response_model=SupplyTypeSchema,
     dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
@@ -71,7 +71,7 @@ async def update_supply_type(
 @supply_type_router.delete(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete a supply type from the database",
+    summary="Eliminar un tipo de insumo de la base de datos.",
     dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
 async def delete_supply_type(
@@ -84,7 +84,7 @@ async def delete_supply_type(
 @supply_type_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List supply types from the database",
+    summary="Listar los tipos de insumo de la base de datos.",
     response_model=list[SupplyTypeSchema],
 )
 async def get_supply_types(

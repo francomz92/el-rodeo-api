@@ -30,8 +30,8 @@ tenant_router = APIRouter(tags=["Authentication"])
 @tenant_router.post(
     path="/register",
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new tenant with OWNER user",
-    description="SUPER_ADMIN only. Creates a tenant with the given slug and creates the first user as OWNER.",
+    summary="Crea un tenant nuevo con un usuario OWNER",
+    description="Solo SUPER_ADMIN. Crea un tenant con el slug indicado y crea el primer usuario como OWNER.",
     response_model=UserSchema,
     dependencies=[require_role(UserRole.SUPER_ADMIN)],
 )
@@ -54,8 +54,8 @@ async def register_user(
 @tenant_router.post(
     path="/invite",
     status_code=status.HTTP_201_CREATED,
-    summary="Invite a user to the tenant",
-    description="ADMIN or higher. Creates a user with role ≤ inviter's rank in the inviter's tenant.",
+    summary="Invita a un usuario al tenant",
+    description="Rol ADMIN o superior. Crea un usuario con un rol ≤ al rango de quien invita, en el tenant de quien invita.",
     response_model=UserSchema,
     responses={409: {}},
     # S1/S8 (odd/tasks/quota-enforcement.md): una invitación agrega un usuario activo,
@@ -83,7 +83,7 @@ async def invite_user(
 @tenant_router.get(
     path="/users/me/tenant",
     status_code=status.HTTP_200_OK,
-    summary="Get current tenant info",
+    summary="Obtiene la información del tenant actual",
     response_model=TenantResponseSchema,
 )
 async def get_my_tenant(

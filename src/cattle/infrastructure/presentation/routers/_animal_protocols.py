@@ -33,7 +33,7 @@ protocols_router = APIRouter(
 @protocols_router.put(
     path="/{id}",
     response_model=AnimalProtocolSchema,
-    summary="Update animal protocol by id",
+    summary="Actualizar el protocolo de un animal por id.",
     responses={404: {}},
     dependencies=[require_role(UserRole.EDITOR), require_feature("cattle.write")],
 )
@@ -54,7 +54,7 @@ async def update_animal_protocol(
 @protocols_router.get(
     path="",
     response_model=AnimalProtocolSchema,
-    summary="Get animal protocol by id",
+    summary="Obtener el protocolo de un animal por id.",
     responses={404: {}},
 )
 async def get_animal_protocol(
@@ -95,7 +95,7 @@ async def get_animal_protocol(
 
 @protocols_router.delete(
     path="/{id}",
-    summary="Delete animal protocol by id",
+    summary="Eliminar el protocolo de un animal por id.",
     responses={404: {}},
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[require_role(UserRole.ADMIN), require_feature("cattle.write")],

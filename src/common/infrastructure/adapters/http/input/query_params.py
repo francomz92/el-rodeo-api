@@ -15,10 +15,10 @@ class StandardQueryParams(BaseModel):
         default=pagination.ROW_PER_PAGE,
         ge=1,
         le=100,
-        description="Records per page",
+        description="Registros por página",
     )
-    offset: int = Field(default=0, ge=0, description="Page number (deprecated, use cursor)")
-    order_by: str = Field(default="id", max_length=50, description="List ordering")
+    offset: int = Field(default=0, ge=0, description="Número de página (obsoleto, use cursor)")
+    order_by: str = Field(default="id", max_length=50, description="Orden del listado")
 
     @field_validator("order_by")
     @classmethod
@@ -29,7 +29,7 @@ class StandardQueryParams(BaseModel):
 
     cursor: str | None = Field(
         default=None,
-        description="Cursor for cursor-based pagination (opaque base64 token)",
+        description="Cursor para la paginación basada en cursor (token base64 opaco)",
     )
 
     @model_validator(mode="after")

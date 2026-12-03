@@ -32,8 +32,8 @@ payment_router = APIRouter(
 @payment_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List payment history",
-    description="Return a cursor-paginated list of payments for the authenticated user's tenant.",
+    summary="Lista el historial de pagos",
+    description="Devuelve una lista de pagos paginada por cursor para el tenant del usuario autenticado.",
     response_model=CursorPage[PaymentSchema],
 )
 async def list_payments(

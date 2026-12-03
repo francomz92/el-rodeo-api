@@ -24,5 +24,5 @@ class PaginatedUsersSchema(BaseModel):
     per_page: int
     has_next: bool = Field(
         default=False,
-        description="Whether there are more pages after this one",
+        description="Indica si hay más páginas después de esta",
     )

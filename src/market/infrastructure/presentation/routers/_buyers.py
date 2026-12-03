@@ -36,7 +36,7 @@ buyer_router = APIRouter(
 @buyer_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new buyer for a user in the database",
+    summary="Crear un nuevo comprador para un usuario en la base de datos.",
     response_model=BuyerSchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
 )
@@ -55,7 +55,7 @@ async def create_buyer(
 @buyer_router.put(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Update a buyer in the database",
+    summary="Actualizar un comprador en la base de datos.",
     response_model=BuyerSchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
 )
@@ -74,7 +74,7 @@ async def update_buyer(
 @buyer_router.delete(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete a buyer from the database",
+    summary="Eliminar un comprador de la base de datos.",
     dependencies=[require_role(UserRole.ADMIN), require_feature("market.write")],
 )
 async def delete_buyer(
@@ -89,7 +89,7 @@ async def delete_buyer(
 @buyer_router.get(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Get a buyer from the database",
+    summary="Obtener un comprador de la base de datos.",
     response_model=BuyerSchema,
 )
 async def get_buyer(
@@ -104,7 +104,7 @@ async def get_buyer(
 @buyer_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List all buyers of a user from the database",
+    summary="Listar todos los compradores de un usuario de la base de datos.",
     response_model=list[BuyerSchema],
 )
 async def list_buyers(

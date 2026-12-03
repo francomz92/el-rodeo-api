@@ -39,10 +39,10 @@ subscription_router = APIRouter(
 @subscription_router.put(
     path="/plan",
     status_code=status.HTTP_200_OK,
-    summary="Change subscription plan",
-    description="Change the plan for the current tenant's subscription. "
-    "Upgrades to paid plans return a MercadoPago checkout URL. "
-    "Downgrades to the FREE plan are rejected (FREE is only the post-trial/post-cancellation state).",
+    summary="Cambia el plan de la subscription",
+    description="Cambia el plan de la subscription del tenant actual. "
+    "Las mejoras a planes de pago devuelven una URL de checkout de MercadoPago. "
+    "Las degradaciones al plan FREE se rechazan (FREE solo es el estado posterior al trial o a la cancelación).",
     response_model=PlanChangeResponseSchema,
 )
 @rate_limit("5/minute")
@@ -70,8 +70,12 @@ async def change_plan(
 @subscription_router.post(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="Activate recurring subscription",
-    description="Activate the tenant's existing subscription for MercadoPago auto-recurring billing. Requires a card_token_id from MercadoPago.js CardForm. The subscription row must already exist (trial or previous plan).",
+    summary="Activa la subscription recurrente",
+    description=(
+        "Activa la subscription existente del tenant para el cobro automático recurrente de MercadoPago. "
+        "Requiere un card_token_id de MercadoPago.js CardForm. "
+        "La subscription debe existir previamente (trial o plan anterior)."
+    ),
     response_model=SubscriptionSchema,
 )
 @rate_limit("5/minute")
@@ -94,8 +98,8 @@ async def create_subscription(
 @subscription_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List subscriptions",
-    description="List subscriptions for the current tenant with optional status filter.",
+    summary="Lista las subscriptions",
+    description="Lista las subscriptions del tenant actual con un filtro de estado opcional.",
     response_model=list[SubscriptionSchema],
 )
 async def list_subscriptions(
@@ -114,8 +118,8 @@ async def list_subscriptions(
 @subscription_router.get(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Get subscription by ID",
-    description="Return a single subscription by ID with tenant isolation.",
+    summary="Obtiene una subscription por ID",
+    description="Devuelve una subscription por ID con aislamiento por tenant.",
     response_model=SubscriptionSchema,
 )
 async def get_subscription(
@@ -134,8 +138,8 @@ async def get_subscription(
 @subscription_router.post(
     path="/{id}/cancel",
     status_code=status.HTTP_200_OK,
-    summary="Cancel subscription",
-    description="Cancel a subscription. Idempotent — cancelling an already cancelled sub returns 200.",
+    summary="Cancela la subscription",
+    description="Cancela una subscription. Es idempotente: cancelar una subscription ya cancelada devuelve 200.",
     response_model=SubscriptionSchema,
 )
 @rate_limit("5/minute")
@@ -156,8 +160,8 @@ async def cancel_subscription(
 @subscription_router.post(
     path="/{id}/payment-method",
     status_code=status.HTTP_200_OK,
-    summary="Update payment method",
-    description="Update the card on file for a subscription.",
+    summary="Actualiza el método de pago",
+    description="Actualiza la tarjeta registrada de una subscription.",
     response_model=SubscriptionSchema,
 )
 @rate_limit("5/minute")

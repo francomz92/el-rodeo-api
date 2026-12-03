@@ -32,15 +32,19 @@ webhook_router = APIRouter(
 @webhook_router.post(
     path="/mercadopago",
     status_code=status.HTTP_200_OK,
-    summary="Receive MercadoPago IPN webhook",
-    description="Public endpoint for MercadoPago IPN notifications. Returns 200 OK for accepted events (valid signature); 401 when the x-signature is invalid. Processing happens in a background task.",
+    summary="Recibe el webhook IPN de MercadoPago",
+    description=(
+        "Endpoint público para las notificaciones IPN de MercadoPago. "
+        "Devuelve 200 OK para los eventos aceptados (firma válida) y 401 cuando la x-signature no es válida. "
+        "El procesamiento se ejecuta en una tarea en segundo plano."
+    ),
 )
 @rate_limit("20/minute")
 async def mercadopago_webhook(
     request: Request,
     handle_ipn_case: GetHandleIpnCase,
-    topic: str = Query(..., description="Notification topic (payment, merchant_order)"),
-    id: str = Query(..., description="Resource ID"),
+    topic: str = Query(..., description="Tópico de la notificación (payment, merchant_order)"),
+    id: str = Query(..., description="ID del recurso"),
     x_signature: str = Header(..., alias="x-signature"),
     x_request_id: str = Header(..., alias="x-request-id"),
 ) -> Response:

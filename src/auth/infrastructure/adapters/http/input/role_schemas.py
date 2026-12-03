@@ -27,7 +27,7 @@ class UpdateRoleSchema(BaseModel):
 
     role: UserRole = Field(
         ...,
-        description="New role for the user: viewer, editor, admin, or owner",
+        description="Rol nuevo del usuario: viewer, editor, admin u owner",
     )
 
     @field_validator("role")

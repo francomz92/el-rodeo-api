@@ -27,7 +27,7 @@ supplies_params_router = APIRouter(
 @supplies_params_router.get(
     path="/animal-supply",
     status_code=status.HTTP_200_OK,
-    summary="List animal supplies as unpaginated reference params",
+    summary="Listar los insumos de animal como parámetros de referencia sin paginación.",
     response_model=list[AnimalSupplyParamSchema],
 )
 async def list_animal_supply_params(
@@ -39,7 +39,7 @@ async def list_animal_supply_params(
 @supplies_params_router.get(
     path="/animal-supply-type",
     status_code=status.HTTP_200_OK,
-    summary="List animal supply types as unpaginated reference params",
+    summary="Listar los tipos de insumo de animal como parámetros de referencia sin paginación.",
     response_model=list[SupplyTypeSchema],
 )
 async def list_animal_supply_type_params(

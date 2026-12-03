@@ -28,11 +28,11 @@ class HealthResponse(BaseModel):
     "/health",
     response_model=HealthResponse,
     responses={
-        200: {"description": "All services healthy"},
-        503: {"description": "One or more services unhealthy", "model": HealthResponse},
+        200: {"description": "Todos los servicios operativos"},
+        503: {"description": "Uno o más servicios no operativos", "model": HealthResponse},
     },
-    summary="Health check",
-    description="Returns connectivity status for database and Redis.",
+    summary="Verificación de estado",
+    description="Devuelve el estado de conectividad de la base de datos y Redis.",
     tags=["observability"],
 )
 async def health_check(response: Response, redis_client: GetRedisClient) -> HealthResponse:

@@ -53,7 +53,7 @@ user_router = APIRouter(prefix="/users")
 @user_router.get(
     path="/me",
     status_code=status.HTTP_200_OK,
-    summary="Get current user profile",
+    summary="Obtiene el perfil del usuario actual",
     response_model=UserSchema,
     tags=["Authentication"],
 )
@@ -78,7 +78,7 @@ async def get_current_user_profile(
 @user_router.put(
     path="/me",
     status_code=status.HTTP_200_OK,
-    summary="Update current user profile",
+    summary="Actualiza el perfil del usuario actual",
     response_model=UserSchema,
     responses={409: {}},
     # S9: editar los datos de un usuario mantiene el uso contado sin cambios (``neutral``), por lo que
@@ -112,8 +112,8 @@ async def update_current_user_profile(
 @user_router.put(
     path="/{user_id}/role",
     status_code=status.HTTP_200_OK,
-    summary="Update a user's role",
-    description="Only OWNER-level users can change roles. Self-escalation and last-OWNER demotion are blocked.",
+    summary="Actualiza el rol de un usuario",
+    description="Solo los usuarios con rol OWNER pueden cambiar roles. Se bloquean la autoescalada y la degradación del último OWNER.",
     response_model=UserRoleResponseSchema,
     responses={409: {}},
     # S2: un cambio de rol no agrega ni quita a nadie, por lo que es neutral y no
@@ -152,8 +152,8 @@ async def update_user_role(
 @user_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List users (admin)",
-    description="Requires ADMIN or higher role. Tenant-scoped.",
+    summary="Lista usuarios (administrador)",
+    description="Requiere rol ADMIN o superior. Acotado por tenant.",
     response_model=PaginatedUsersSchema,
     dependencies=[require_role(UserRole.ADMIN)],
     tags=["Role Management"],
@@ -161,11 +161,11 @@ async def update_user_role(
 async def list_users(
     current_user: GetCurrentUser,
     list_users_case: GetListUsersCase,
-    page: int = Query(default=1, ge=1, description="Page number (deprecated, use cursor)"),
-    per_page: int = Query(default=20, ge=1, le=100, description="Items per page"),
-    search: str | None = Query(default=None, description="Search by name or email"),
-    role: UserRole | None = Query(default=None, description="Filter by role"),
-    cursor: str | None = Query(default=None, description="Cursor for cursor-based pagination"),
+    page: int = Query(default=1, ge=1, description="Número de página (obsoleto, use cursor)"),
+    per_page: int = Query(default=20, ge=1, le=100, description="Elementos por página"),
+    search: str | None = Query(default=None, description="Busca por nombre o email"),
+    role: UserRole | None = Query(default=None, description="Filtra por rol"),
+    cursor: str | None = Query(default=None, description="Cursor para la paginación basada en cursor"),
 ):
     """Lista los usuarios del tenant actual con paginación y filtros opcionales."""
     users, total, next_cursor = await list_users_case.execute(
@@ -226,8 +226,8 @@ async def list_users(
 @user_router.get(
     path="/{user_id}",
     status_code=status.HTTP_200_OK,
-    summary="Get user by ID (admin)",
-    description="Requires ADMIN or higher role. Tenant-scoped.",
+    summary="Obtiene un usuario por ID (administrador)",
+    description="Requiere rol ADMIN o superior. Acotado por tenant.",
     response_model=UserSchema,
     dependencies=[require_role(UserRole.ADMIN)],
     tags=["Role Management"],
@@ -257,8 +257,8 @@ async def get_user_by_id(
 @user_router.delete(
     path="/{user_id}",
     status_code=status.HTTP_200_OK,
-    summary="Deactivate a user (admin)",
-    description="Requires ADMIN or higher role. Cannot deactivate self or last OWNER.",
+    summary="Desactiva un usuario (administrador)",
+    description="Requiere rol ADMIN o superior. No permite desactivar al propio usuario ni al último OWNER.",
     response_model=SimpleMessageSchema,
     # S9/S2: la desactivación libera una plaza (``shrink``), por lo que es la vía de escape
     # de usuarios del modo de solo lectura y nunca la bloquea la cuota.
@@ -288,8 +288,10 @@ async def deactivate_user(
 @user_router.get(
     path="/me/export",
     status_code=status.HTTP_200_OK,
-    summary="Export my data (GDPR)",
-    description="Returns all personal data associated with the current user across all contexts. Password hashes are never included.",
+    summary="Exporta mis datos (GDPR)",
+    description=(
+        "Devuelve todos los datos personales asociados al usuario actual en todos los contextos. Nunca incluye los hashes de contraseñas."
+    ),
     response_model=GDPRExportResponse,
     dependencies=[require_role(UserRole.VIEWER)],
     tags=["GDPR"],

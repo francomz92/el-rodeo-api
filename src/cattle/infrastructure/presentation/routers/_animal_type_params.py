@@ -19,7 +19,7 @@ animal_type_params_router = APIRouter(
 @animal_type_params_router.get(
     path="/animal-type",
     status_code=status.HTTP_200_OK,
-    summary="List animal types as unpaginated reference params",
+    summary="Listar los tipos de animal como parámetros de referencia sin paginación.",
     response_model=list[AnimalTypeSchema],
 )
 async def list_animal_type_params(

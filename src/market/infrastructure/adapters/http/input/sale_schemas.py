@@ -14,7 +14,7 @@ class SaleListQueryParamsSchema(StandardQueryParams):
     order_by: Literal["sale_date", "price", "weight", "created_at"] = Field(
         default="created_at",
         max_length=50,
-        description="List ordering",
+        description="Orden del listado.",
     )
     buyer_id: UUID | None = None
     sale_date: date | None = None

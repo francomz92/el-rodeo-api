@@ -26,7 +26,7 @@ from src.common.infrastructure.presentation.dependencies.uow import GetUnitOfWor
 
 oauth2_scheme = HTTPBearer(
     scheme_name="Bearer",
-    description="Bearer token for authentication.",
+    description="Token Bearer para autenticación.",
     auto_error=False,
 )
 

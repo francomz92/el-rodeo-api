@@ -11,7 +11,7 @@ class BuyerListQueryParamsSchema(StandardQueryParams):
     order_by: Literal["name", "created_at"] = Field(
         default="created_at",
         max_length=50,
-        description="List ordering",
+        description="Orden del listado.",
     )
     name: str | None = Field(None, max_length=100)
     contact_number: str | None = Field(None, max_length=10)

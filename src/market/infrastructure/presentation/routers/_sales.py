@@ -44,7 +44,7 @@ sale_router = APIRouter(
 @sale_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new sale in the database",
+    summary="Crear una nueva venta en la base de datos.",
     response_model=SaleSchema,
     responses={409: {}},
     # S9: vender un animal lo mueve a SOLD, que es la operación ``shrink``
@@ -73,7 +73,7 @@ async def create_sale(
 @sale_router.put(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Update a sale in the database",
+    summary="Actualizar una venta en la base de datos.",
     response_model=SaleSchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("market.write")],
 )
@@ -92,7 +92,7 @@ async def update_sale(
 @sale_router.delete(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete a sale from the database",
+    summary="Eliminar una venta de la base de datos.",
     dependencies=[require_role(UserRole.ADMIN), require_feature("market.write")],
 )
 async def delete_sale(
@@ -107,7 +107,7 @@ async def delete_sale(
 @sale_router.get(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Get a sale from the database",
+    summary="Obtener una venta de la base de datos.",
     response_model=SaleSchema,
 )
 async def get_sale(
@@ -122,7 +122,7 @@ async def get_sale(
 @sale_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List all sales of a user from the database",
+    summary="Listar todas las ventas de un usuario de la base de datos.",
     response_model=list[SaleSchema],
 )
 async def list_sale(

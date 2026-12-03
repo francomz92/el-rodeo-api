@@ -43,7 +43,7 @@ animal_supplies_router = APIRouter(
 @animal_supplies_router.post(
     path="",
     status_code=status.HTTP_201_CREATED,
-    summary="Create an animal supply in data base",
+    summary="Crear un insumo de animal en la base de datos.",
     response_model=AnimalSupplySchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
@@ -62,7 +62,7 @@ async def create_animal_supply(
 @animal_supplies_router.put(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Update an animal supply in data base",
+    summary="Actualizar un insumo de animal en la base de datos.",
     response_model=AnimalSupplySchema,
     dependencies=[require_role(UserRole.EDITOR), require_feature("finance.write")],
 )
@@ -84,7 +84,7 @@ async def update_animal_supply(
 @animal_supplies_router.delete(
     path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete an animal supply in data base",
+    summary="Eliminar un insumo de animal de la base de datos.",
     dependencies=[require_role(UserRole.ADMIN), require_feature("finance.write")],
 )
 async def delete_animal_supply(
@@ -100,7 +100,7 @@ async def delete_animal_supply(
 @animal_supplies_router.get(
     path="",
     status_code=status.HTTP_200_OK,
-    summary="List all animal supplies of the current user in data base",
+    summary="Listar todos los insumos de animal del usuario actual en la base de datos.",
     response_model=AnimalSuppliesListSchema,
 )
 async def list_animal_supplies(
@@ -126,7 +126,7 @@ async def list_animal_supplies(
 @animal_supplies_router.get(
     path="/{id}",
     status_code=status.HTTP_200_OK,
-    summary="Get an animal supply of the current user by id",
+    summary="Obtener un insumo de animal del usuario actual por id.",
     response_model=AnimalSupplySchema,
 )
 async def get_animal_supply(
