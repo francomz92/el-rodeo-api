@@ -1,4 +1,4 @@
-"""UpdatePaymentMethodCase — updates the card on an MP subscription."""
+"""UpdatePaymentMethodCase — actualiza la tarjeta de una suscripción de MP."""
 
 from dataclasses import replace
 from uuid import UUID
@@ -13,7 +13,7 @@ from src.common.domain.exceptions import BusinessValidationError, NotFoundError
 
 
 class UpdatePaymentMethodCase:
-    """Use case that updates the payment method (card) for an MP subscription."""
+    """Use case que actualiza el método de pago (tarjeta) de una suscripción de MP."""
 
     def __init__(
         self,
@@ -29,19 +29,19 @@ class UpdatePaymentMethodCase:
         tenant_id: UUID,
         card_token_id: str,
     ) -> SubscriptionEntity:
-        """Update the payment method (card) for an MP subscription.
+        """Actualiza el método de pago (tarjeta) de una suscripción de MP.
 
         Args:
-            subscription_id: The local subscription UUID.
-            tenant_id: The tenant requesting the update.
-            card_token_id: The new card token from MercadoPago.js CardForm.
+            subscription_id: El UUID local de la suscripción.
+            tenant_id: El tenant que solicita la actualización.
+            card_token_id: El token de la tarjeta nueva, proveniente de CardForm de MercadoPago.js.
 
         Returns:
-            The updated SubscriptionEntity entity with new gateway_card_id.
+            La entidad SubscriptionEntity actualizada con el nuevo gateway_card_id.
 
         Raises:
-            NotFoundError: If the subscription does not exist or belongs to
-                another tenant.
+            NotFoundError: Si la suscripción no existe o pertenece a otro
+                tenant.
         """
         async with self.uow as uow:
             subscription_repo = uow.get_repository(ISubscriptionRepository)
@@ -50,7 +50,7 @@ class UpdatePaymentMethodCase:
             if subscription is None or subscription.tenant_id != tenant_id:
                 raise NotFoundError(f"No existe la suscripción {subscription_id}")
 
-            # Update in gateway
+            # Actualiza en la pasarela
             if not subscription.gateway_subscription_id:
                 raise BusinessValidationError(
                     "La suscripción no está gestionada por la pasarela de pago; no se puede actualizar su método de pago",
@@ -61,7 +61,7 @@ class UpdatePaymentMethodCase:
             )
             new_card_id = result.card_id
 
-            # Update local
+            # Actualiza el estado local
             updated = replace(
                 subscription,
                 gateway_card_id=new_card_id,

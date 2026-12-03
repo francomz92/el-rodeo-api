@@ -1,20 +1,21 @@
-"""ReconcileExpiredSubscriptionsBatchCase — downgrades every lapsed ACTIVE subscription.
+"""ReconcileExpiredSubscriptionsBatchCase — degrada cada suscripción ACTIVE vencida.
 
-System-worker batch: iterates ALL tenants, so it sets ``bypass_filter`` on its
-unit of work — the standard cross-tenant signal for any ``TenantAwareRepository``
-the UoW builds. The billing repositories scope ``tenant_id`` explicitly per
-query and do not inherit ``TenantAwareRepository``, so the flag does not change
-their queries (F2-4 map #8). Each subscription is committed individually;
-errors are logged per subscription without crashing the batch.
+Batch de un worker de sistema: recorre TODOS los tenants, así que activa
+``bypass_filter`` en su unidad de trabajo — la señal estándar entre tenants para
+cualquier ``TenantAwareRepository`` que construya la UoW. Los repositories de
+billing acotan ``tenant_id`` de forma explícita en cada consulta y no heredan de
+``TenantAwareRepository``, así que el flag no cambia sus consultas (F2-4 map #8).
+Cada suscripción se confirma de forma individual; los errores se registran por
+suscripción sin romper el batch.
 
-Decision (odd/tasks/subscription-expiry-reconciliation.md S1/S2): no grace
-period. An ``ACTIVE`` row whose ``current_period_end`` already passed moves to
-``status = EXPIRED`` and ``plan_id = FREE`` in the same write, mirroring
+Decisión (odd/tasks/subscription-expiry-reconciliation.md S1/S2): sin período de
+gracia. Una fila ``ACTIVE`` cuyo ``current_period_end`` ya pasó se mueve a
+``status = EXPIRED`` y ``plan_id = FREE`` en la misma escritura, igual que
 ``ExpireTrialsBatchCase``.
 
-R4-lost-update: the transition is ONE guarded statement
-(``expire_if_still_lapsed``), so a row renewed after the point-in-time query is
-left untouched and counted as ``skipped`` instead of overwritten.
+R4-lost-update: la transición es UNA sola sentencia guardada
+(``expire_if_still_lapsed``), así que una fila renovada después de la consulta
+puntual queda intacta y se cuenta como ``skipped`` en lugar de sobrescribirse.
 """
 
 from __future__ import annotations
@@ -26,32 +27,33 @@ from src.common.utils import log
 
 
 class ReconcileExpiredSubscriptionsBatchCase:
-    """Use case that transitions every lapsed ACTIVE subscription to EXPIRED/FREE."""
+    """Use case que pasa cada suscripción ACTIVE vencida a EXPIRED/FREE."""
 
     def __init__(self, uow_factory: IUoWFactory) -> None:
         self.uow_factory = uow_factory
 
     async def execute(self) -> dict:
-        """Reconcile ACTIVE subscriptions whose current period has ended.
+        """Concilia las suscripciones ACTIVE cuyo período actual ya terminó.
 
-        Finds all subscriptions with status ACTIVE and a ``current_period_end``
-        in the past, sets their status to EXPIRED, and moves them to the FREE
-        plan. This closes the gap a lost billing webhook leaves open: the
-        feature gate reads the state at request time, so a reconciled tenant
-        loses the paid plan on its next request.
+        Busca todas las suscripciones con estado ACTIVE y un ``current_period_end``
+        en el pasado, les pone el estado EXPIRED y las mueve al plan FREE. Esto
+        cierra la brecha que deja abierta un webhook de facturación perdido: el
+        feature gate lee el estado en tiempo de request, así que un tenant
+        conciliado pierde el plan pago en su siguiente request.
 
-        Each row is downgraded by a single guarded write: a row that stopped
-        matching (renewed, or already reconciled) is left untouched and counted
-        as ``skipped``.
+        Cada fila se degrada con una única escritura guardada: una fila que dejó
+        de coincidir (se renovó, o ya estaba conciliada) queda intacta y se cuenta
+        como ``skipped``.
 
         Returns:
-            A summary dict with ``processed``, ``succeeded``, ``failed``, and
-            ``skipped`` counts for monitoring.
+            Un diccionario resumen con los conteos de ``processed``, ``succeeded``,
+            ``failed`` y ``skipped`` para el monitoreo.
         """
         uow = self.uow_factory()
-        # System worker iterating every tenant. No-op for the billing repos
-        # (they scope tenant_id per query — F2-4 map #8), but it is the
-        # standard signal for any TenantAwareRepository this UoW builds.
+        # Worker de sistema que recorre todos los tenants. No tiene efecto en los
+        # repositories de billing (acotan tenant_id por consulta — F2-4 map #8),
+        # pero es la señal estándar para cualquier TenantAwareRepository que
+        # construya esta UoW.
         uow.bypass_filter = True
 
         async with uow:
@@ -77,7 +79,7 @@ class ReconcileExpiredSubscriptionsBatchCase:
                 try:
                     downgraded = await sub_repo.expire_if_still_lapsed(sub.id, free_plan.id)
                     if not downgraded:
-                        # Renewed after the batch query — not a failure.
+                        # Se renovó después de la consulta del batch — no es un fallo.
                         log.info(
                             "reconcile_expired_subscriptions_batch — no longer lapsed, skipped",
                             tenant_id=str(sub.tenant_id),

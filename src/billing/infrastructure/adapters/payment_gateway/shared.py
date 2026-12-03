@@ -1,8 +1,9 @@
-"""Shared MercadoPago HTTP client lifecycle.
+"""Ciclo de vida compartido del cliente HTTP de MercadoPago.
 
-One ``httpx.AsyncClient`` per process instead of one leak per request or
-worker run (Fase 4 #3, odd/tasks/billing-refactor.md L14). The FastAPI
-lifespan closes it on shutdown; workers keep reusing it across runs.
+Un solo ``httpx.AsyncClient`` por proceso en lugar de una fuga por request o por
+ejecución del worker (Fase 4 #3, odd/tasks/billing-refactor.md L14). El lifespan
+de FastAPI lo cierra al apagar la aplicación; los workers lo siguen reutilizando
+entre ejecuciones.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ _shared: MercadoPagoHttpClient | None = None
 
 
 def get_shared_mercadopago_client() -> MercadoPagoHttpClient:
-    """Return the process-wide client, creating it on first use."""
+    """Devuelve el cliente compartido del proceso y lo crea en el primer uso."""
     global _shared
     if _shared is None:
         _shared = MercadoPagoHttpClient()
@@ -23,7 +24,7 @@ def get_shared_mercadopago_client() -> MercadoPagoHttpClient:
 
 
 async def close_shared_mercadopago_client() -> None:
-    """Close the shared client and reset the singleton (app shutdown)."""
+    """Cierra el cliente compartido y reinicia el singleton (apagado de la app)."""
     global _shared
     if _shared is not None:
         await _shared.close()

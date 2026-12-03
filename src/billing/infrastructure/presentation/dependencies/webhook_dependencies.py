@@ -1,4 +1,4 @@
-"""Dependency injection wiring for billing webhook cases."""
+"""Inyección de dependencias para los casos de webhook de billing."""
 
 from typing import Annotated
 
@@ -25,7 +25,7 @@ from src.common.infrastructure.presentation.dependencies.uow import (
 
 
 def _get_plan_repository(uow: GetUnitOfWork) -> IPlanRepository:
-    """Resolve IPlanRepository from the Unit of Work registry."""
+    """Resuelve IPlanRepository desde el registro de la Unit of Work."""
     return uow.get_repository(IPlanRepository)
 
 
@@ -35,12 +35,12 @@ def _get_handle_ipn_case(
     uow_factory: GetUoWFactory,
     notifier: GetNotifierClient,
 ) -> HandleIpnCase:
-    """Build HandleIpnCase.
+    """Construye HandleIpnCase.
 
-    The MercadoPago client is resolved through the public alias declared in
-    ``subscription_dependencies`` (the single owner of the gateway factory);
-    this module imports that alias instead of re-declaring it or reaching for
-    the private factory.
+    El cliente de MercadoPago se resuelve a través del alias público declarado en
+    ``subscription_dependencies`` (el único dueño de la factory del gateway); este
+    módulo importa ese alias en lugar de redeclararlo o ir a buscar la factory
+    privada.
     """
     event_bus_factory = PaymentEventBusFactory(notifier)
     return HandleIpnCase(
@@ -52,7 +52,8 @@ def _get_handle_ipn_case(
     )
 
 
-# ``GetMercadoPagoHttpClient`` is declared once, in ``subscription_dependencies``
-# (F2-4 map #20), and imported here so both dependency files share one factory.
+# ``GetMercadoPagoHttpClient`` se declara una sola vez, en ``subscription_dependencies``
+# (F2-4 map #20), y se importa aquí para que ambos archivos de dependencias compartan
+# una única factory.
 GetHandleIpnCase = Annotated[HandleIpnCase, Depends(_get_handle_ipn_case)]
 __all__ = ["GetHandleIpnCase", "GetMercadoPagoHttpClient"]

@@ -29,23 +29,23 @@ class SubscriptionEntity:
             raise ValueError(f"La suscripción {self.status.value} debe tener un current_period_end")
 
     def is_active(self) -> bool:
-        """Return True if the subscription is in an active or trial state."""
+        """Devuelve True si la suscripción está activa o en estado trial."""
         return self.status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIAL)
 
     def is_expired(self, now: datetime | None = None) -> bool:
-        """Return True if the subscription is expired or past its period end.
+        """Devuelve True si la suscripción está vencida o pasó el fin de su período.
 
-        A ``TRIAL`` row is not required to carry ``current_period_end``
-        (``__post_init__`` only enforces it for ACTIVE/PAST_DUE), so its
-        ``trial_end`` decides — otherwise a lapsed trial keeps granting the
-        plan until the nightly batch runs. A ``TRIAL`` with neither date is
-        not a valid trial and fails closed: the gate denies instead of
-        granting the plan forever.
+        Una fila ``TRIAL`` no está obligada a llevar ``current_period_end``
+        (``__post_init__`` solo lo exige para ACTIVE/PAST_DUE), así que su
+        ``trial_end`` decide — de lo contrario, un trial vencido seguiría
+        otorgando el plan hasta que se ejecute el batch nocturno. Un ``TRIAL``
+        sin ninguna de las dos fechas no es un trial válido y falla cerrado: el
+        gate niega en lugar de otorgar el plan para siempre.
 
-        ``now`` is the reference instant. Callers that already read the
-        subscription from the database pass the database clock captured in
-        that same read, so the request-time gate and the nightly batch judge
-        the row against one time source instead of two.
+        ``now`` es el instante de referencia. Los llamadores que ya leyeron la
+        suscripción de la base de datos pasan el reloj de la base capturado en
+        esa misma lectura, de modo que el gate de tiempo de request y el batch
+        nocturno juzgan la fila contra una única fuente de tiempo en lugar de dos.
         """
         reference = now if now is not None else get_current_datetime()
         if self.status in (SubscriptionStatus.EXPIRED, SubscriptionStatus.CANCELED):
@@ -60,11 +60,11 @@ class SubscriptionEntity:
         return False
 
     def can_cancel(self) -> bool:
-        """Return True if the subscription can be cancelled."""
+        """Devuelve True si la suscripción se puede cancelar."""
         return self.status not in (SubscriptionStatus.CANCELED, SubscriptionStatus.EXPIRED)
 
     def mark_as_canceled(self) -> "SubscriptionEntity":
-        """Return a new SubscriptionEntity with status set to CANCELED."""
+        """Devuelve una nueva SubscriptionEntity con el estado establecido en CANCELED."""
         from dataclasses import replace
 
         return replace(

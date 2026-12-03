@@ -1,4 +1,4 @@
-"""ListSubscriptionsCase — list a tenant's subscriptions."""
+"""ListSubscriptionsCase — lista las suscripciones de un tenant."""
 
 from uuid import UUID
 
@@ -9,10 +9,10 @@ from src.common.application.ports.uow import IUoW
 
 
 class ListSubscriptionsCase:
-    """Use case for listing a tenant's subscriptions.
+    """Use case para listar las suscripciones de un tenant.
 
-    All queries are scoped to the requesting tenant to enforce cross-tenant
-    isolation.
+    Todas las consultas están acotadas al tenant solicitante para hacer cumplir
+    el aislamiento entre tenants.
     """
 
     def __init__(self, uow: IUoW) -> None:
@@ -23,7 +23,7 @@ class ListSubscriptionsCase:
         tenant_id: UUID,
         status_filter: SubscriptionStatus | None = None,
     ) -> list[SubscriptionEntity]:
-        """Return the subscriptions of a tenant, optionally filtered by status."""
+        """Devuelve las suscripciones de un tenant, opcionalmente filtradas por estado."""
         async with self.uow as uow:
             sub_repo = uow.get_repository(ISubscriptionRepository)
             return await sub_repo.list_by_tenant(tenant_id, status_filter=status_filter)

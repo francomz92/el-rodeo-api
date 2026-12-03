@@ -17,16 +17,16 @@ from src.billing.infrastructure.persistence.repositories.mappers import (
 
 
 class TenantEntitlementsReader(ITenantEntitlementsReader):
-    """Resolve the tenant's plan and subscription in a single JOIN.
+    """Resuelve el plan y la subscription del tenant en un solo JOIN.
 
-    Mirrors ``TenantPlanReader``: it starts from the tenant's latest
-    subscription (``current_period_start`` desc, limit 1) and joins the plan,
-    but it also returns the subscription row so the gate can decide from the
-    subscription's status without a second round trip (S6).
+    Espeja a ``TenantPlanReader``: parte de la última subscription del tenant
+    (``current_period_start`` desc, limit 1) y une el plan, pero además devuelve la
+    fila de subscription para que el gate pueda decidir a partir del estado de la
+    subscription sin un segundo round trip (S6).
     """
 
-    #: Subscription columns selected alongside the plan, prefixed to avoid the
-    #: ``id``/audit-column collision with the joined plan row.
+    #: Columnas de subscription seleccionadas junto al plan, con prefijo para evitar
+    #: la colisión de ``id``/columnas de auditoría con la fila del plan unido.
     _SUB_COLUMNS = (
         Subscription.id,
         Subscription.tenant_id,

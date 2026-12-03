@@ -1,8 +1,8 @@
-"""Celery task for monthly billing preference creation.
+"""Tarea Celery para la creación de preferencias de facturación mensual.
 
-Thin wrapper: all orchestration lives in ``MonthlyBillingCase``
-(application layer). The task only wires the gateway, URLs, and the
-worker UoW factory, and returns the summary.
+Es un wrapper fino: toda la orquestación vive en ``MonthlyBillingCase`` (capa de
+aplicación). La tarea solo cablea el gateway, las URLs y la factory de UoW del
+worker, y devuelve el resumen.
 """
 
 from __future__ import annotations
@@ -24,17 +24,18 @@ from src.common.utils import log
 
 @shared_task
 def monthly_billing_task() -> dict:
-    """Create MercadoPago preferences for ACTIVE subscriptions near period end.
+    """Crea preferencias de MercadoPago para las subscriptions ACTIVE cerca del fin del período.
 
     Returns:
-        A summary dict with ``processed``, ``succeeded``, and ``failed``
-        counts for monitoring.
+        Un dict resumen con los conteos ``processed``, ``succeeded`` y ``failed``
+        para monitoreo.
     """
     log.info("monthly_billing_task started")
 
     async def _run() -> dict:
-        # Guard: MP client may raise if access token is missing. The shared
-        # client is reused across worker runs (closed only on app shutdown).
+        # Guarda: el cliente MP puede lanzar excepción si falta el access token. El
+        # cliente compartido se reutiliza entre corridas del worker (se cierra solo al
+        # apagar la app).
         try:
             gateway = get_shared_mercadopago_client()
         except Exception as exc:

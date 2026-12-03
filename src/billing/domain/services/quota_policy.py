@@ -1,24 +1,25 @@
-"""Quota policy — the pure quota-enforcement rule.
+"""Política de quota — la regla pura de aplicación de quotas.
 
-Decides whether a requested write still fits the tenant's plan quota. It is
-I/O-free on purpose (odd/tasks/pro-feature-gate.md S7): the caller resolves
-the matching quota from the plan and the current usage from the resource's
-owning table (S5), then delegates the decision here.
+Decide si una escritura solicitada todavía entra en la quota del plan del
+tenant. Es libre de I/O a propósito (odd/tasks/pro-feature-gate.md S7): el
+llamador resuelve la quota correspondiente desde el plan y el uso actual desde
+la tabla dueña del recurso (S5), y luego delega la decisión aquí.
 
-Two rules shape the decision:
+Dos reglas dan forma a la decisión:
 
-* the growth rule (S7 of ``pro-feature-gate.md``) — ``current_usage + delta``
-  must not exceed the limit;
-* the read-only rule (S2/S9 of ``odd/tasks/quota-enforcement.md``) — above the
-  limit only writes that reduce usage pass. A ``NEUTRAL`` write (an edit that
-  changes no counted row) is blocked exactly when usage is already above the
-  limit, and a ``SHRINK`` write is always allowed: without that exception a
-  tenant above the limit could not regularise itself, because selling and
-  deactivating are writes too.
+* la regla de crecimiento (S7 de ``pro-feature-gate.md``) — ``current_usage + delta``
+  no debe superar el límite;
+* la regla de solo lectura (S2/S9 de ``odd/tasks/quota-enforcement.md``) — por
+  encima del límite solo pasan las escrituras que reducen el uso. Una escritura
+  ``NEUTRAL`` (una edición que no cambia ninguna fila contada) se bloquea
+  exactamente cuando el uso ya está por encima del límite, y una escritura
+  ``SHRINK`` siempre se permite: sin esa excepción, un tenant por encima del
+  límite no podría regularizarse, porque vender y desactivar también son
+  escrituras.
 
-Kept out of ``CheckQuotaCase`` so quota math can be reused and tested
-without a unit of work, and so a caller that already owns the shared
-request-scoped UoW never re-enters it.
+Se mantiene fuera de ``CheckQuotaCase`` para que la aritmética de quotas se
+pueda reutilizar y probar sin una unidad de trabajo, y para que un llamador que
+ya posee la UoW compartida con alcance de request nunca vuelva a entrar en ella.
 """
 
 from enum import StrEnum
@@ -28,12 +29,12 @@ from src.billing.domain.exceptions import QuotaExceededException
 
 
 class QuotaOperation(StrEnum):
-    """What a write does to the usage counted for a resource (S9).
+    """Qué le hace una escritura al uso contado de un recurso (S9).
 
-    The axis is the one ``odd/tasks/quota-enforcement.md`` S9 fixes: a write
-    either adds usage (``GROW``), leaves it unchanged (``NEUTRAL``) or reduces
-    it (``SHRINK``). Above the limit only ``SHRINK`` survives (S2), because
-    otherwise a tenant above the limit could not regularise itself.
+    El eje es el que fija ``odd/tasks/quota-enforcement.md`` S9: una escritura o
+    suma uso (``GROW``), o lo deja igual (``NEUTRAL``) o lo reduce (``SHRINK``).
+    Por encima del límite solo sobrevive ``SHRINK`` (S2), porque de lo contrario
+    un tenant por encima del límite no podría regularizarse.
     """
 
     GROW = "grow"
@@ -49,38 +50,39 @@ def enforce_quota(
     resource_name: str,
     operation: QuotaOperation = QuotaOperation.GROW,
 ) -> None:
-    """Enforce one quota rule against already-resolved values.
+    """Aplica una regla de quota contra valores ya resueltos.
 
     Args:
-        quota: The plan quota matching the resource, or ``None`` when the
-            plan does not limit that resource (allowed).
-        current_usage: Usage counted on the table that owns the resource.
-        delta: The amount of resource a ``GROW`` requests. It is ignored for
-            the other operations, which do not add usage by definition.
-        resource_name: Resource being checked (e.g. ``"animals"``); only used
-            to build the exception payload.
-        operation: What the write does to the counted usage (S9). Defaults to
-            ``GROW``, the pre-existing rule.
+        quota: La quota del plan que corresponde al recurso, o ``None`` cuando el
+            plan no limita ese recurso (permitido).
+        current_usage: Uso contado en la tabla dueña del recurso.
+        delta: La cantidad de recurso que solicita un ``GROW``. Se ignora en las
+            demás operaciones, que por definición no suman uso.
+        resource_name: Recurso que se está verificando (por ejemplo, ``"animals"``);
+            solo se usa para armar el payload de la excepción.
+        operation: Qué le hace la escritura al uso contado (S9). Por defecto
+            ``GROW``, la regla preexistente.
 
     Raises:
-        QuotaExceededException: If a ``GROW`` would push usage over
-            ``quota.limit``, or if a ``NEUTRAL`` write is attempted while
-            usage is already above it (S2: read-only mode).
+        QuotaExceededException: Si un ``GROW`` llevaría el uso por encima de
+            ``quota.limit``, o si se intenta una escritura ``NEUTRAL`` cuando el
+            uso ya está por encima de ese límite (S2: modo de solo lectura).
 
     Returns:
-        None when the request fits the quota, is unlimited, or reduces usage.
+        None cuando el request entra en la quota, es ilimitado o reduce el uso.
     """
     if quota is None:
-        # No quota defined for this resource — allow.
+        # No hay quota definida para este recurso — se permite.
         return
 
     if quota.limit == -1:
-        # Unlimited quota never blocks.
+        # Una quota ilimitada nunca bloquea.
         return
 
     if operation is QuotaOperation.SHRINK:
-        # S2: an operation that reduces usage is always allowed, otherwise a
-        # tenant above the limit could never get back under it.
+        # S2: una operación que reduce el uso siempre se permite; de lo
+        # contrario, un tenant por encima del límite nunca podría volver a
+        # quedar por debajo de él.
         return
 
     requested = delta if operation is QuotaOperation.GROW else 0

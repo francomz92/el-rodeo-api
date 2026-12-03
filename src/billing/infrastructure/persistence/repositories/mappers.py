@@ -1,4 +1,4 @@
-"""Row-to-entity builders for the billing repositories."""
+"""Constructores de entidad a partir de filas para los repositories de billing."""
 
 from decimal import Decimal
 
@@ -18,7 +18,7 @@ from src.billing.domain.value_objects import MoneyVO, PaymentMethodVO
 
 
 def build_subscription(row: RowMapping) -> SubscriptionEntity:
-    """Build a SubscriptionEntity from a subscriptions row mapping."""
+    """Construye una SubscriptionEntity a partir de un row mapping de subscriptions."""
     return SubscriptionEntity(
         id=row["id"],
         tenant_id=row["tenant_id"],
@@ -38,7 +38,7 @@ def build_subscription(row: RowMapping) -> SubscriptionEntity:
 
 
 def build_payment(row: RowMapping) -> PaymentEntity:
-    """Build a PaymentEntity from a payments row mapping."""
+    """Construye una PaymentEntity a partir de un row mapping de payments."""
     raw_method = row.get("payment_method")
     payment_method: PaymentMethodVO | None = None
     if raw_method and "|" in raw_method:
@@ -67,13 +67,13 @@ def build_payment(row: RowMapping) -> PaymentEntity:
 
 
 def build_plan(plan_db: RowMapping) -> PlanEntity:
-    """Build a PlanEntity from a SQLAlchemy RowMapping.
+    """Construye una PlanEntity a partir de un RowMapping de SQLAlchemy.
 
-    Tolerates the legacy dual shape of the JSONB ``features``/``quotas``
-    columns (F2-5 map #8): ``features`` may hold plain names (``list[str]``)
-    or serialized entities (``list[dict]`` with ``name``/``enabled``), and
-    ``quotas`` entries may omit ``description``. The canonical persisted
-    shape is documented on ``PlanEntity``.
+    Tolera la doble forma heredada de las columnas JSONB ``features``/``quotas``
+    (F2-5 map #8): ``features`` puede contener nombres planos (``list[str]``) o
+    entidades serializadas (``list[dict]`` con ``name``/``enabled``), y las entradas
+    de ``quotas`` pueden omitir ``description``. La forma persistida canónica está
+    documentada en ``PlanEntity``.
     """
     return PlanEntity(
         id=plan_db["id"],
@@ -89,7 +89,7 @@ def build_plan(plan_db: RowMapping) -> PlanEntity:
 
 
 def _build_features(raw_features: object) -> list[FeatureEntity]:
-    """Map the JSONB ``features`` column, tolerating str or dict entries."""
+    """Mapea la columna JSONB ``features``, tolerando entradas str o dict."""
     if not raw_features:
         return []
     features: list[FeatureEntity] = []
@@ -102,7 +102,7 @@ def _build_features(raw_features: object) -> list[FeatureEntity]:
 
 
 def _build_quotas(raw_quotas: object) -> list[QuotaEntity]:
-    """Map the JSONB ``quotas`` column, tolerating a missing ``description``."""
+    """Mapea la columna JSONB ``quotas``, tolerando una ``description`` ausente."""
     if not raw_quotas:
         return []
     quotas: list[QuotaEntity] = []

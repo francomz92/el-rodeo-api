@@ -1,14 +1,15 @@
-"""MonthlyBillingCase — creates MP checkout preferences for due subscriptions.
+"""MonthlyBillingCase — crea preferencias de checkout de MP para las suscripciones por vencer.
 
-System-worker batch: iterates ALL tenants, so it sets ``bypass_filter`` on its
-unit of work — the standard cross-tenant signal for any ``TenantAwareRepository``
-the UoW builds. Note that the billing repositories scope ``tenant_id``
-explicitly per query and do not inherit ``TenantAwareRepository``, so the flag
-does not change their queries (F2-4 map #8). For every ACTIVE subscription whose
-``current_period_end`` is within the next 7 days, a PENDING payment record
-and a MercadoPago Checkout Pro preference are created for the same plan.
-Gateway-managed subscriptions are skipped (they auto-charge). Errors are
-logged per subscription without crashing the batch.
+Batch de un worker de sistema: recorre TODOS los tenants, así que activa
+``bypass_filter`` en su unidad de trabajo — la señal estándar entre tenants para
+cualquier ``TenantAwareRepository`` que construya la UoW. Notar que los
+repositories de billing acotan ``tenant_id`` de forma explícita en cada consulta
+y no heredan de ``TenantAwareRepository``, así que el flag no cambia sus
+consultas (F2-4 map #8). Para cada suscripción ACTIVE cuyo
+``current_period_end`` cae dentro de los próximos 7 días, se crea un registro de
+pago PENDING y una preferencia de Checkout Pro de MercadoPago para el mismo plan.
+Las suscripciones gestionadas por la pasarela se omiten (se cobran solas). Los
+errores se registran por suscripción sin romper el batch.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from src.common.utils import log
 
 
 class MonthlyBillingCase:
-    """Use case that bills ACTIVE subscriptions near their period end."""
+    """Use case que factura las suscripciones ACTIVE cercanas al fin de su período."""
 
     def __init__(
         self,
@@ -43,16 +44,17 @@ class MonthlyBillingCase:
         self.webhook_url = webhook_url
 
     async def execute(self) -> dict:
-        """Create checkout preferences for ACTIVE subscriptions near period end.
+        """Crea preferencias de checkout para las suscripciones ACTIVE cercanas al fin del período.
 
         Returns:
-            A summary dict with ``processed``, ``succeeded``, and ``failed``
-            counts for monitoring.
+            Un diccionario resumen con los conteos de ``processed``, ``succeeded``
+            y ``failed`` para el monitoreo.
         """
         uow = self.uow_factory()
-        # System worker iterating every tenant. No-op for the billing repos
-        # (they scope tenant_id per query — F2-4 map #8), but it is the
-        # standard signal for any TenantAwareRepository this UoW builds.
+        # Worker de sistema que recorre todos los tenants. No tiene efecto en los
+        # repositories de billing (acotan tenant_id por consulta — F2-4 map #8),
+        # pero es la señal estándar para cualquier TenantAwareRepository que
+        # construya esta UoW.
         uow.bypass_filter = True
 
         async with uow:
@@ -66,7 +68,7 @@ class MonthlyBillingCase:
                 log.info("monthly_billing — no subscriptions near period end")
                 return {"processed": 0, "succeeded": 0, "failed": 0}
 
-            # Filter out gateway-managed subscriptions — they auto-charge via gateway
+            # Descarta las suscripciones gestionadas por la pasarela — se cobran solas
             legacy_subs = [s for s in subs if s.gateway_subscription_id is None]
             skipped_mp = len(subs) - len(legacy_subs)
             if skipped_mp:
@@ -94,7 +96,7 @@ class MonthlyBillingCase:
                         failed += 1
                         continue
 
-                    # FREE / zero-price plans need no billing
+                    # Los planes FREE o de precio cero no necesitan facturación
                     if plan.price_monthly is None or plan.price_monthly.amount <= 0:
                         log.info(
                             "monthly_billing — skipping free plan",
@@ -104,7 +106,7 @@ class MonthlyBillingCase:
                         succeeded += 1
                         continue
 
-                    # Build checkout payload
+                    # Arma el payload del checkout
                     item = ItemData(
                         title=f"Plan {plan.name} - El Rodeo",
                         quantity=1,
@@ -125,7 +127,7 @@ class MonthlyBillingCase:
                         external_reference=external_ref,
                     )
 
-                    # Persist PENDING payment record
+                    # Persiste el registro de pago en estado PENDING
                     payment = PaymentEntity(
                         tenant_id=sub.tenant_id,
                         subscription_id=sub.id,

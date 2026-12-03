@@ -1,4 +1,4 @@
-"""MercadoPago payment gateway implementation."""
+"""Implementación del gateway de pagos de MercadoPago."""
 
 from src.billing.infrastructure.adapters.payment_gateway.client import MercadoPagoHttpClient
 

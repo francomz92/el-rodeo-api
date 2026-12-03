@@ -1,4 +1,4 @@
-"""Subscription routers — plan changes and MercadoPago subscription management."""
+"""Routers de subscriptions: cambios de plan y gestión de subscriptions de MercadoPago."""
 
 from uuid import UUID
 
@@ -52,7 +52,7 @@ async def change_plan(
     current_user: GetCurrentUser,
     change_plan_case: GetChangePlanCase,
 ):
-    """Change the subscription plan for the authenticated user's tenant."""
+    """Cambia el plan de la subscription del tenant del usuario autenticado."""
     assert current_user.tenant_id is not None
     subscription, checkout_url = await change_plan_case.execute(
         tenant_id=current_user.tenant_id,
@@ -64,7 +64,7 @@ async def change_plan(
     }
 
 
-# ── Subscription management endpoints ────────────────────────────────────
+# ── Endpoints de gestión de subscriptions ────────────────────────────────────
 
 
 @subscription_router.post(
@@ -81,7 +81,7 @@ async def create_subscription(
     current_user: GetCurrentUser,
     create_subscription_case: GetCreateSubscriptionCase,
 ):
-    """Activate the tenant's subscription with MP recurring billing."""
+    """Activa la subscription del tenant con el cobro recurrente de MP."""
     assert current_user.tenant_id is not None
     return await create_subscription_case.execute(
         tenant_id=current_user.tenant_id,
@@ -103,7 +103,7 @@ async def list_subscriptions(
     list_subscriptions_case: GetListSubscriptionsCase,
     status_filter: SubscriptionStatus | None = Query(default=None, alias="status"),
 ):
-    """List subscriptions for the authenticated user's tenant."""
+    """Lista las subscriptions del tenant del usuario autenticado."""
     assert current_user.tenant_id is not None
     return await list_subscriptions_case.execute(
         tenant_id=current_user.tenant_id,
@@ -123,7 +123,7 @@ async def get_subscription(
     current_user: GetCurrentUser,
     get_subscription_case: GetSubscriptionDetailCase,
 ):
-    """Get a subscription by UUID with tenant isolation."""
+    """Obtiene una subscription por UUID con aislamiento por tenant."""
     assert current_user.tenant_id is not None
     return await get_subscription_case.execute(
         subscription_id=id,
@@ -145,7 +145,7 @@ async def cancel_subscription(
     current_user: GetCurrentUser,
     cancel_subscription_case: GetCancelSubscriptionCase,
 ):
-    """Cancel a subscription by UUID."""
+    """Cancela una subscription por UUID."""
     assert current_user.tenant_id is not None
     return await cancel_subscription_case.execute(
         subscription_id=id,
@@ -168,7 +168,7 @@ async def update_payment_method(
     current_user: GetCurrentUser,
     update_payment_method_case: GetUpdatePaymentMethodCase,
 ):
-    """Update payment method for a subscription by UUID."""
+    """Actualiza el método de pago de una subscription por UUID."""
     assert current_user.tenant_id is not None
     return await update_payment_method_case.execute(
         subscription_id=id,

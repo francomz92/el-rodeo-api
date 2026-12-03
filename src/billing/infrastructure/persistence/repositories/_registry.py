@@ -23,7 +23,7 @@ repositories_list: dict[type[IRepository], type[IRepository]] = {
     ISubscriptionRepository: SubscriptionRepository,
     IPlanRepository: PlanRepository,
     ITenantPlanReader: TenantPlanReader,
-    # ``ITenantEntitlementsReader`` is a typing Protocol (not an ABC), so it is
-    # cast to the registry's ABC-typed key; lookup is by class identity.
+    # ``ITenantEntitlementsReader`` es un Protocol de typing (no un ABC), así que se
+    # castea a la clave ABC del registro; la búsqueda es por identidad de clase.
     cast(type[IRepository], ITenantEntitlementsReader): TenantEntitlementsReader,
 }

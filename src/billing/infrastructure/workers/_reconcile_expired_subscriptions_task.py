@@ -1,8 +1,8 @@
-"""Celery task for expired ACTIVE subscription reconciliation.
+"""Tarea Celery para la reconciliación de subscriptions ACTIVE vencidas.
 
-Thin wrapper: all orchestration lives in
-``ReconcileExpiredSubscriptionsBatchCase`` (application layer). The task only
-wires the worker UoW factory and returns the summary.
+Es un wrapper fino: toda la orquestación vive en
+``ReconcileExpiredSubscriptionsBatchCase`` (capa de aplicación). La tarea solo
+cablea la factory de UoW del worker y devuelve el resumen.
 """
 
 from __future__ import annotations
@@ -20,11 +20,11 @@ from src.common.utils import log
 
 @shared_task
 def reconcile_expired_subscriptions_task() -> dict:
-    """Downgrade ACTIVE subscriptions whose current period has ended.
+    """Baja de plan las subscriptions ACTIVE cuyo período actual ya terminó.
 
     Returns:
-        A summary dict with ``processed``, ``succeeded``, ``failed``, and
-        ``skipped`` counts for monitoring.
+        Un dict resumen con los conteos ``processed``, ``succeeded``, ``failed`` y
+        ``skipped`` para monitoreo.
     """
     log.info("reconcile_expired_subscriptions_task started")
 
@@ -32,7 +32,7 @@ def reconcile_expired_subscriptions_task() -> dict:
         case = ReconcileExpiredSubscriptionsBatchCase(uow_factory=UnitOfWorkFactory())
         return await case.execute()
 
-    # R1/R3-1: an unexpected failure must reach Celery as a FAILURE. Returning
-    # a zeroed summary would make a crashed run indistinguishable from a
-    # healthy empty one, so the exception is deliberately not caught here.
+    # R1/R3-1: una falla inesperada debe llegar a Celery como FAILURE. Devolver un
+    # resumen en cero haría indistinguible una corrida caída de una corrida vacía y
+    # sana, así que la excepción deliberadamente no se captura aquí.
     return asyncio.run(_run())

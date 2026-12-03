@@ -1,7 +1,7 @@
-"""MercadoPago API response mappers.
+"""Mappers de las responses de la API de MercadoPago.
 
-Extracted from _client.py to reduce file size. Pure functions that
-transform MercadoPago API responses into domain types.
+Se extrajeron de _client.py para reducir el tamaño del archivo. Son funciones
+puras que transforman las responses de la API de MercadoPago en tipos de dominio.
 """
 
 from src.billing.domain.constants.payments import PaymentStatus
@@ -12,7 +12,7 @@ __all__ = ["map_mp_status", "map_mp_subscription_status", "map_subscription_stat
 
 
 def map_mp_status(mp_status: str) -> PaymentStatus:
-    """Map MercadoPago payment status to PaymentStatus enum."""
+    """Mapea el estado de pago de MercadoPago al enum PaymentStatus."""
     mapping = {
         "pending": PaymentStatus.PENDING,
         "approved": PaymentStatus.APPROVED,
@@ -29,20 +29,20 @@ def map_mp_status(mp_status: str) -> PaymentStatus:
 
 
 def map_mp_subscription_status(mp_status: str) -> SubscriptionStatus | None:
-    """Map MercadoPago subscription status to SubscriptionStatus enum.
+    """Mapea el estado de suscripción de MercadoPago al enum SubscriptionStatus.
 
-    ``"pending"`` carries NO authority over the local status: the
-    preapproval exists but its first charge has not been collected, and
-    the local subscription may legitimately be ACTIVE (charging) or
-    TRIAL (fresh signup). Returning ``None`` keeps the local status
-    (Fase 4 #4 — mapping ``pending`` to TRIAL let a pending preapproval
-    notification downgrade an ACTIVE subscription).
+    ``"pending"`` no tiene ninguna autoridad sobre el estado local: el
+    preapproval existe pero su primer cobro todavía no se cobró, y la
+    subscription local puede legítimamente ser ACTIVE (cobrando) o TRIAL
+    (alta reciente). Devolver ``None`` conserva el estado local
+    (Fase 4 #4 — mapear ``pending`` a TRIAL permitía que una notificación de
+    preapproval pendiente degradara una subscription ACTIVE).
     """
     mapping: dict[str, SubscriptionStatus | None] = {
         "authorized": SubscriptionStatus.ACTIVE,
         "cancelled": SubscriptionStatus.CANCELED,
         "paused": SubscriptionStatus.PAUSED,
-        # MP "pending" = awaiting first charge => keep the local status.
+        # MP "pending" = espera del primer cobro => se conserva el estado local.
         "pending": None,
     }
     if mp_status not in mapping:
@@ -51,13 +51,14 @@ def map_mp_subscription_status(mp_status: str) -> SubscriptionStatus | None:
 
 
 def map_subscription_status_to_mp(status: SubscriptionStatus) -> str:
-    """Map a domain SubscriptionStatus to the MercadoPago preapproval spelling.
+    """Mapea un SubscriptionStatus de dominio a la grafía de preapproval de MercadoPago.
 
-    Reverse direction of :func:`map_mp_subscription_status` and the single
-    conversion point between the two vocabularies: the gateway spells the
-    cancel state ``"cancelled"`` (double l) while the domain enum value is
-    ``"canceled"``. Only states that are actually sent to the gateway are
-    mapped; anything else has no MercadoPago spelling and raises.
+    Es la dirección inversa de :func:`map_mp_subscription_status` y el único
+    punto de conversión entre los dos vocabularios: el gateway escribe el
+    estado de cancelación como ``"cancelled"`` (doble l) mientras que el valor
+    del enum de dominio es ``"canceled"``. Solo se mapean los estados que
+    realmente se envían al gateway; cualquier otro no tiene grafía en
+    MercadoPago y lanza una excepción.
     """
     mapping = {
         SubscriptionStatus.ACTIVE: "authorized",

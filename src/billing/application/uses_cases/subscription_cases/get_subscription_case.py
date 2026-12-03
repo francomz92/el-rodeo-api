@@ -1,4 +1,4 @@
-"""GetSubscriptionCase — fetch one subscription with tenant isolation."""
+"""GetSubscriptionCase — obtiene una suscripción con aislamiento por tenant."""
 
 from uuid import UUID
 
@@ -9,7 +9,7 @@ from src.common.domain.exceptions import NotFoundError
 
 
 class GetSubscriptionCase:
-    """Use case for fetching a single subscription of the requesting tenant."""
+    """Use case para obtener una única suscripción del tenant solicitante."""
 
     def __init__(self, uow: IUoW) -> None:
         self.uow = uow
@@ -19,7 +19,7 @@ class GetSubscriptionCase:
         subscription_id: UUID,
         tenant_id: UUID,
     ) -> SubscriptionEntity:
-        """Return the subscription or raise NotFoundError (tenant-isolated)."""
+        """Devuelve la suscripción o lanza NotFoundError (aislada por tenant)."""
         async with self.uow as uow:
             sub_repo = uow.get_repository(ISubscriptionRepository)
             subscription = await sub_repo.get_by_id(subscription_id)

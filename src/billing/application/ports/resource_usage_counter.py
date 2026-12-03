@@ -1,9 +1,9 @@
-"""Resource usage counter port — current usage per billable resource.
+"""Puerto de contador de uso de recursos — uso actual por recurso facturable.
 
-One implementation per resource (odd/tasks/pro-feature-gate.md S5). Each
-implementation counts on the table that owns the resource, with the owning
-domain's own filters, using the caller's already-open session. It must never
-open its own unit of work and never read ``subscription.metadata``.
+Una implementación por recurso (odd/tasks/pro-feature-gate.md S5). Cada
+implementación cuenta en la tabla dueña del recurso, con los filtros propios del
+dominio dueño, usando la sesión ya abierta del llamador. Nunca debe abrir su
+propia unidad de trabajo ni leer ``subscription.metadata``.
 """
 
 from __future__ import annotations
@@ -14,17 +14,17 @@ from uuid import UUID
 
 
 class IResourceUsageCounter(Protocol):
-    """Measures a tenant's current usage of one billable resource."""
+    """Mide el uso actual de un tenant sobre un recurso facturable."""
 
     @property
     def resource(self) -> str:
-        """Resource name this counter measures (e.g. ``"animals"``)."""
+        """Nombre del recurso que mide este contador (por ejemplo, ``"animals"``)."""
         ...
 
     async def count_for_tenant(self, tenant_id: UUID) -> int:
-        """Return the tenant's current usage of :attr:`resource`."""
+        """Devuelve el uso actual del tenant sobre :attr:`resource`."""
         ...
 
 
-#: Resolves a counter by resource name, or ``None`` when no counter exists.
+#: Resuelve un contador por nombre de recurso, o ``None`` cuando no existe ninguno.
 ResourceUsageCounterResolver = Callable[[str], IResourceUsageCounter | None]

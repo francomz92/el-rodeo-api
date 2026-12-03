@@ -1,11 +1,12 @@
-"""ExpireTrialsBatchCase — expires every trial subscription past its end.
+"""ExpireTrialsBatchCase — vence cada suscripción de prueba pasado su fin.
 
-System-worker batch: iterates ALL tenants, so it sets ``bypass_filter`` on its
-unit of work — the standard cross-tenant signal for any ``TenantAwareRepository``
-the UoW builds. The billing repositories scope ``tenant_id`` explicitly per
-query and do not inherit ``TenantAwareRepository``, so the flag does not change
-their queries (F2-4 map #8). Each subscription is committed individually;
-errors are logged per subscription without crashing the batch.
+Batch de un worker de sistema: recorre TODOS los tenants, así que activa
+``bypass_filter`` en su unidad de trabajo — la señal estándar entre tenants para
+cualquier ``TenantAwareRepository`` que construya la UoW. Los repositories de
+billing acotan ``tenant_id`` de forma explícita en cada consulta y no heredan de
+``TenantAwareRepository``, así que el flag no cambia sus consultas (F2-4 map #8).
+Cada suscripción se confirma de forma individual; los errores se registran por
+suscripción sin romper el batch.
 """
 
 from __future__ import annotations
@@ -20,26 +21,27 @@ from src.common.utils import log
 
 
 class ExpireTrialsBatchCase:
-    """Use case that transitions every expired TRIAL subscription to EXPIRED/FREE."""
+    """Use case que pasa cada suscripción TRIAL vencida a EXPIRED/FREE."""
 
     def __init__(self, uow_factory: IUoWFactory) -> None:
         self.uow_factory = uow_factory
 
     async def execute(self) -> dict:
-        """Expire TRIAL subscriptions whose trial period has ended.
+        """Vence las suscripciones TRIAL cuyo período de prueba ya terminó.
 
-        Finds all subscriptions with status TRIAL and a ``trial_end`` in
-        the past, sets their status to EXPIRED, and moves them to the FREE
-        plan. This ensures expired tenants have the correct plan and limits.
+        Busca todas las suscripciones con estado TRIAL y un ``trial_end`` en el
+        pasado, les pone el estado EXPIRED y las mueve al plan FREE. Así los
+        tenants vencidos quedan con el plan y los límites correctos.
 
         Returns:
-            A summary dict with ``processed``, ``succeeded``, and ``failed``
-            counts for monitoring.
+            Un diccionario resumen con los conteos de ``processed``, ``succeeded``
+            y ``failed`` para el monitoreo.
         """
         uow = self.uow_factory()
-        # System worker iterating every tenant. No-op for the billing repos
-        # (they scope tenant_id per query — F2-4 map #8), but it is the
-        # standard signal for any TenantAwareRepository this UoW builds.
+        # Worker de sistema que recorre todos los tenants. No tiene efecto en los
+        # repositories de billing (acotan tenant_id por consulta — F2-4 map #8),
+        # pero es la señal estándar para cualquier TenantAwareRepository que
+        # construya esta UoW.
         uow.bypass_filter = True
 
         async with uow:

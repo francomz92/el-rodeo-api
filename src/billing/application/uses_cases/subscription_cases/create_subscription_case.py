@@ -1,4 +1,4 @@
-"""CreateSubscriptionCase — creates an MP subscription with auto-recurring billing."""
+"""CreateSubscriptionCase — crea una suscripción de MP con cobro recurrente automático."""
 
 from dataclasses import replace
 from datetime import timedelta
@@ -22,11 +22,11 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class CreateSubscriptionCase:
-    """Use case that creates an MP subscription with auto-recurring billing.
+    """Use case que crea una suscripción de MP con cobro recurrente automático.
 
-    Validates the plan is paid, checks no active MP-managed subscription
-    exists, calls the gateway to create the subscription, and updates
-    the local subscription record.
+    Valida que el plan sea pago, verifica que no exista una suscripción activa
+    gestionada por MP, llama a la pasarela para crear la suscripción y actualiza
+    el registro local de la suscripción.
     """
 
     def __init__(
@@ -46,46 +46,46 @@ class CreateSubscriptionCase:
         card_token_id: str,
         payer_email: str,
     ) -> SubscriptionEntity:
-        """Create an MP subscription with auto-recurring billing.
+        """Crea una suscripción de MP con cobro recurrente automático.
 
         Args:
-            tenant_id: The tenant requesting the subscription.
-            plan_type: The target plan type.
-            card_token_id: Card token from MercadoPago.js CardForm.
-            payer_email: Email of the payer.
+            tenant_id: El tenant que solicita la suscripción.
+            plan_type: El tipo de plan destino.
+            card_token_id: Token de tarjeta proveniente de CardForm de MercadoPago.js.
+            payer_email: Email del pagador.
 
         Returns:
-            The updated SubscriptionEntity entity with gateway_subscription_id set.
+            La entidad SubscriptionEntity actualizada, con gateway_subscription_id definido.
 
         Raises:
-            PlanNotChangeableError: If the plan is FREE, unpriced, or not found.
-            NotFoundError: If no subscription exists for the tenant.
-            DuplicatedError: If the tenant already has an active
-                MP-managed subscription.
+            PlanNotChangeableError: Si el plan es FREE, no tiene precio o no existe.
+            NotFoundError: Si no existe una suscripción para el tenant.
+            DuplicatedError: Si el tenant ya tiene una suscripción activa
+                gestionada por MP.
         """
         async with self.uow as uow:
             plan_repo = uow.get_repository(IPlanRepository)
             subscription_repo = uow.get_repository(ISubscriptionRepository)
 
-            # Load plan
+            # Carga el plan
             plan = await plan_repo.get_by_plan_type(plan_type)
             if plan is None:
                 raise PlanNotChangeableError(f"No existe el plan: {plan_type.value}")
 
-            # GUARD: FREE plan / zero-price plans cannot have subscriptions
+            # GUARDIA: los planes FREE o de precio cero no pueden tener suscripciones
             if plan.price_monthly is None or plan.price_monthly.amount <= Decimal("0"):
                 raise PlanNotChangeableError("No se puede crear una suscripción para el plan FREE")
 
-            # Load subscription
+            # Carga la suscripción
             subscription = await subscription_repo.get_current_by_tenant(tenant_id)
             if subscription is None:
                 raise NotFoundError(f"No existe una suscripción para el tenant {tenant_id}")
 
-            # GUARD: tenant already has a gateway-managed subscription
+            # GUARDIA: el tenant ya tiene una suscripción gestionada por la pasarela
             if subscription.gateway_subscription_id is not None:
                 raise DuplicatedError(f"El tenant {tenant_id} ya tiene una suscripción activa ({subscription.gateway_subscription_id})")
 
-            # Build auto_recurring config
+            # Arma la configuración de auto_recurring
             auto_recurring = AutoRecurringData(
                 frequency=1,
                 frequency_type="months",
@@ -96,7 +96,7 @@ class CreateSubscriptionCase:
             external_reference = f"{tenant_id}:{plan_type.value}"
             back_url = self.webhook_url
 
-            # Call gateway
+            # Llama a la pasarela
             result: SubscriptionResult = await self.gateway.create_subscription(
                 reason=f"Plan {plan.name} - El Rodeo",
                 auto_recurring=auto_recurring,
@@ -106,7 +106,7 @@ class CreateSubscriptionCase:
                 back_url=back_url,
             )
 
-            # Update local subscription with gateway data
+            # Actualiza la suscripción local con los datos de la pasarela
             now = get_current_datetime()
             updated = replace(
                 subscription,

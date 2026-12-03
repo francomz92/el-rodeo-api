@@ -1,17 +1,17 @@
-"""HandleIpnCase — processes MercadoPago IPN notifications.
+"""HandleIpnCase — procesa las notificaciones IPN de MercadoPago.
 
-Validates x-signature, then dispatches the notification to the matching
-topic case. Each ``execute`` call creates its own ``UnitOfWork`` with a
-fresh DB session (via the case handlers) so it can safely run as a
-background task.
+Valida la x-signature y luego despacha la notificación al case del topic
+correspondiente. Cada llamada a ``execute`` crea su propia ``UnitOfWork`` con una
+sesión de base nueva (a través de los case handlers), así que puede ejecutarse de
+forma segura como tarea en segundo plano.
 
-Signature validation FAILS OPEN when no webhook secret is configured:
-with an empty ``webhook_secret`` both ``validate_signature`` and
-``execute`` accept the notification without checking ``x-signature``.
-This is deliberate (development and tests run without an MP secret) and
-must not be relied on in production, where ``MP_WEBHOOK_SECRET`` has to
-be set — documented per F2-5 map #19 (odd/tasks/billing-refactor.md);
-the runtime behaviour is unchanged in this phase.
+La validación de firma FALLA ABIERTA cuando no hay un secreto de webhook
+configurado: con un ``webhook_secret`` vacío, tanto ``validate_signature`` como
+``execute`` aceptan la notificación sin verificar ``x-signature``. Esto es
+deliberado (el desarrollo y las pruebas corren sin un secreto de MP) y no debe
+asumirse en producción, donde ``MP_WEBHOOK_SECRET`` tiene que estar definido —
+documentado según F2-5 map #19 (odd/tasks/billing-refactor.md); el comportamiento
+en tiempo de ejecución no cambia en esta fase.
 """
 
 from src.billing.application.ports.payment_event_bus_factory import (
@@ -34,19 +34,21 @@ from src.common.utils import log
 
 
 class HandleIpnCase:
-    """Process MercadoPago IPN webhook notifications.
+    """Procesa las notificaciones de webhook IPN de MercadoPago.
 
-    Validates x-signature, fetches payment details from MP, persists
-    the payment record with idempotency, and transitions the associated
-    subscription. On APPROVED, emits a ``PaymentReceived`` domain event.
+    Valida la x-signature, obtiene los detalles del pago desde MP, persiste el
+    registro de pago con idempotencia y transiciona la suscripción asociada. Ante
+    un APPROVED, emite un evento de dominio ``PaymentReceived``.
 
-    Each ``execute`` call creates its own ``UnitOfWork`` with a fresh
-    DB session so it can safely run as a background task.
+    Cada llamada a ``execute`` crea su propia ``UnitOfWork`` con una sesión de
+    base nueva, así que puede ejecutarse de forma segura como tarea en segundo
+    plano.
 
-    Security note (fail-open, F2-5 map #19): when ``webhook_secret`` is
-    empty the x-signature check is SKIPPED entirely — requests are
-    accepted unverified. Configuring ``MP_WEBHOOK_SECRET`` is what turns
-    validation on; the behaviour is intentionally unchanged in this phase.
+    Nota de seguridad (falla abierta, F2-5 map #19): cuando ``webhook_secret``
+    está vacío, la verificación de x-signature se OMITE por completo — los
+    requests se aceptan sin verificar. Configurar ``MP_WEBHOOK_SECRET`` es lo que
+    activa la validación; el comportamiento se mantiene igual a propósito en
+    esta fase.
     """
 
     def __init__(
@@ -84,15 +86,15 @@ class HandleIpnCase:
         x_request_id: str,
         data_id: str,
     ) -> bool:
-        """Synchronously validate a MercadoPago x-signature.
+        """Valida de forma sincrónica una x-signature de MercadoPago.
 
-        Returns ``True`` if valid, ``False`` otherwise.
-        Intended for use by the webhook router **before** spawning
-        the async background task (defence in depth).
+        Devuelve ``True`` si es válida y ``False`` en caso contrario.
+        Pensada para que la use el router del webhook **antes** de lanzar la
+        tarea asíncrona en segundo plano (defensa en profundidad).
 
-        Fail-open (F2-5 map #19): when the configured webhook secret is
-        empty this returns ``True`` without inspecting the signature at
-        all — an unset ``MP_WEBHOOK_SECRET`` disables verification.
+        Falla abierta (F2-5 map #19): cuando el secreto de webhook configurado
+        está vacío, devuelve ``True`` sin inspeccionar la firma en absoluto — un
+        ``MP_WEBHOOK_SECRET`` sin definir desactiva la verificación.
         """
         secret = self.webhook_secret
         if not secret:
@@ -111,25 +113,25 @@ class HandleIpnCase:
         x_signature: str,
         x_request_id: str,
     ) -> None:
-        """Process an IPN notification from MercadoPago.
+        """Procesa una notificación IPN de MercadoPago.
 
-        Creates its own ``UnitOfWork`` with a fresh DB session so the
-        method can safely be run as a background task (outside the
-        FastAPI request lifecycle).
+        Crea su propia ``UnitOfWork`` con una sesión de base nueva, así que el
+        método puede ejecutarse de forma segura como tarea en segundo plano
+        (fuera del ciclo de vida del request de FastAPI).
 
         Args:
-            topic: The notification topic (e.g. "payment").
-            id: The resource ID from MP.
-            x_signature: The x-signature header for validation.
-            x_request_id: The x-request-id header for validation.
+            topic: El topic de la notificación (por ejemplo, "payment").
+            id: El ID del recurso en MP.
+            x_signature: El header x-signature para la validación.
+            x_request_id: El header x-request-id para la validación.
 
         Raises:
-            PaymentGatewayError: If x-signature validation fails or the
-                tenant/subscription cannot be resolved.
+            PaymentGatewayError: Si falla la validación de x-signature o no se
+                puede resolver el tenant/suscripción.
 
-        Security note (fail-open, F2-5 map #19): the x-signature is only
-        verified when ``webhook_secret`` is non-empty; with an empty secret
-        the check is skipped and the notification is processed unverified.
+        Nota de seguridad (falla abierta, F2-5 map #19): la x-signature solo se
+        verifica cuando ``webhook_secret`` no está vacío; con un secreto vacío la
+        verificación se omite y la notificación se procesa sin verificar.
         """
         secret = self.webhook_secret
         if secret:
@@ -157,5 +159,5 @@ class HandleIpnCase:
             log.warning("Unsupported IPN topic ignored: {}", topic)
 
     def _build_event_bus(self, uow: IUoW) -> IEventBus:
-        """Build the event bus for *uow* through the configured factory."""
+        """Construye el bus de eventos para *uow* a través de la fábrica configurada."""
         return self.event_bus_factory.build(uow)

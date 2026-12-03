@@ -1,4 +1,4 @@
-"""StartTrialCase — creates a configured-duration trial for a new tenant."""
+"""StartTrialCase — crea un trial de duración configurable para un tenant nuevo."""
 
 from uuid import UUID
 
@@ -11,11 +11,12 @@ from src.common.domain.exceptions import DuplicatedError
 
 
 class StartTrialCase:
-    """Use case that creates a trial subscription for a new tenant.
+    """Use case que crea una suscripción de prueba para un tenant nuevo.
 
-    Runs inside the caller's transaction: it deliberately does NOT open its
-    own ``async with`` boundary nor commit — the caller (tenant creation,
-    via ``TrialProvisioner``) owns the transaction and the commit.
+    Se ejecuta dentro de la transacción del llamador: a propósito NO abre su
+    propio límite ``async with`` ni hace commit — el llamador (la creación del
+    tenant, a través de ``TrialProvisioner``) es dueño de la transacción y del
+    commit.
     """
 
     def __init__(
@@ -31,16 +32,16 @@ class StartTrialCase:
         tenant_id: UUID,
         plan_type: PlanTypeEntity = PlanTypeEntity.PRO,
     ) -> SubscriptionEntity:
-        """Create a trial subscription for the given tenant.
+        """Crea una suscripción de prueba para el tenant indicado.
 
-        Fetches the plan by type, creates a TRIAL status subscription
-        with trial_end = now + the configured trial duration, and persists it.
+        Busca el plan por tipo, crea una suscripción en estado TRIAL con
+        trial_end = ahora + la duración configurada del trial, y la persiste.
         """
         plan_repository = self.uow.get_repository(IPlanRepository)
         subscription_repository = self.uow.get_repository(ISubscriptionRepository)
 
-        # A.15 (L15): a tenant holds exactly one subscription — enforce it
-        # at the write path too (the DB adds the UNIQUE constraint).
+        # A.15 (L15): un tenant tiene exactamente una suscripción — se hace cumplir
+        # también en la ruta de escritura (la base agrega la restricción UNIQUE).
         existing = await subscription_repository.get_current_by_tenant(tenant_id)
         if existing is not None:
             raise DuplicatedError(f"El tenant {tenant_id} ya tiene una suscripción ({existing.status.value})")

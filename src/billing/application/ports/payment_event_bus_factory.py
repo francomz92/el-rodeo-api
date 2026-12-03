@@ -5,8 +5,8 @@ from src.common.domain.ports.event_bus import IEventBus
 
 
 class IPaymentEventBusFactory(Protocol):
-    """Build payment event buses using the caller's active unit of work."""
+    """Construye los buses de eventos de pago usando la unidad de trabajo activa del llamador."""
 
     def build(self, uow: IUoW) -> IEventBus:
-        """Build the event bus with handlers bound to ``uow``."""
+        """Construye el bus de eventos con los handlers ligados a ``uow``."""
         ...

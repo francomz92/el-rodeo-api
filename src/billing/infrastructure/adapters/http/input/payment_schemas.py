@@ -1,4 +1,4 @@
-"""Request schemas for billing / payment endpoints."""
+"""Esquemas de request para los endpoints de billing y pagos."""
 
 from pydantic import BaseModel
 
@@ -6,19 +6,19 @@ from src.billing.domain.constants.plans import PlanTypeEntity
 
 
 class PlanChangeSchema(BaseModel):
-    """Request body for PUT /billing/subscriptions/plan."""
+    """Cuerpo del request para PUT /billing/subscriptions/plan."""
 
     plan_type: PlanTypeEntity
 
 
 class CreateSubscriptionSchema(BaseModel):
-    """Request body for POST /billing/subscriptions."""
+    """Cuerpo del request para POST /billing/subscriptions."""
 
     plan_type: PlanTypeEntity
     card_token_id: str
 
 
 class UpdatePaymentMethodSchema(BaseModel):
-    """Request body for POST /billing/subscriptions/{id}/payment-method."""
+    """Cuerpo del request para POST /billing/subscriptions/{id}/payment-method."""
 
     card_token_id: str

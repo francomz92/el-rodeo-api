@@ -16,7 +16,7 @@ from src.common.infrastructure.events.handlers.outbox_scheduler import OutboxSch
 
 
 class PaymentEventBusFactory(IPaymentEventBusFactory):
-    """Build payment event buses wired to the active unit of work."""
+    """Construye event buses de pago cableados a la unidad de trabajo activa."""
 
     def __init__(self, email_notifier: IEmailNotifier) -> None:
         self._email_notifier = email_notifier

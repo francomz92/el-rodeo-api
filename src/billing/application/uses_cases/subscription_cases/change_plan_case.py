@@ -1,9 +1,9 @@
-"""ChangePlanCase — handles plan upgrade/downgrade for tenant subscriptions.
+"""ChangePlanCase — gestiona el upgrade/downgrade de plan de las suscripciones de un tenant.
 
-Provides:
-- execute: validates business rules via the domain ChangePlanService,
-  delegates upgrades to CreateCheckoutCase, applies downgrades immediately,
-  returns (subscription, checkout_url).
+Expone:
+- execute: valida las reglas de negocio mediante el ChangePlanService del
+  dominio, delega los upgrades a CreateCheckoutCase, aplica los downgrades de
+  inmediato y devuelve (subscription, checkout_url).
 """
 
 from dataclasses import replace
@@ -24,10 +24,10 @@ from src.common.domain.exceptions import NotFoundError
 
 
 class ChangePlanCase:
-    """Use case that manages subscription plan changes.
+    """Use case que gestiona los cambios de plan de una suscripción.
 
-    Encapsulates the rules for upgrading (requires payment) and downgrading
-    (immediate plan_id change) while rejecting invalid transitions.
+    Encapsula las reglas de upgrade (requiere pago) y de downgrade (cambio
+    inmediato de plan_id), rechazando las transiciones inválidas.
     """
 
     def __init__(
@@ -45,69 +45,69 @@ class ChangePlanCase:
         tenant_id: UUID,
         new_plan_type: PlanTypeEntity,
     ) -> tuple[SubscriptionEntity, str | None]:
-        """Change the subscription plan for a tenant.
+        """Cambia el plan de la suscripción de un tenant.
 
-        The behaviour depends on the new plan type and the current subscription
-        state:
+        El comportamiento depende del tipo de plan nuevo y del estado actual de
+        la suscripción:
 
-        * **FREE**: Rejected — FREE is only reachable via expiration.
-        * **TRIAL subscription**: Rejected — plan changes require activation.
-        * **Same plan**: No-op — returns ``(subscription, None)``.
-        * **Upgrade** (paid plan): Creates an MP Checkout Pro preference and
-          returns ``(subscription, init_point)`` without applying the change.
-        * **Downgrade** (price = 0): Immediately updates the subscription's
-          ``plan_id`` and returns ``(updated_sub, None)``.
+        * **FREE**: se rechaza — solo se llega a FREE por vencimiento.
+        * **Suscripción TRIAL**: se rechaza — cambiar de plan requiere activación.
+        * **Mismo plan**: sin operación — devuelve ``(subscription, None)``.
+        * **Upgrade** (plan pago): crea una preferencia de Checkout Pro de MP y
+          devuelve ``(subscription, init_point)`` sin aplicar el cambio.
+        * **Downgrade** (price = 0): actualiza de inmediato el ``plan_id`` de la
+          suscripción y devuelve ``(updated_sub, None)``.
 
         Args:
-            tenant_id: The tenant requesting the change.
-            new_plan_type: The target plan type.
+            tenant_id: El tenant que solicita el cambio.
+            new_plan_type: El tipo de plan destino.
 
         Returns:
-            A tuple of ``(SubscriptionEntity, str | None)`` where the string is the
-            MP ``init_point`` URL for upgrades, or ``None`` otherwise.
+            Una tupla ``(SubscriptionEntity, str | None)`` donde la cadena es la
+            URL ``init_point`` de MP para los upgrades, o ``None`` en otro caso.
 
         Raises:
-            PlanNotChangeableError: If the transition is not allowed, the
-                target plan does not exist, or an upgrade is attempted while
-                the payment gateway is not configured.
-            NotFoundError: If no subscription exists for the tenant, or the
-                subscription's current plan row is missing.
+            PlanNotChangeableError: Si la transición no está permitida, el plan
+                destino no existe, o se intenta un upgrade cuando la pasarela de
+                pago no está configurada.
+            NotFoundError: Si no existe una suscripción para el tenant, o falta la
+                fila del plan actual de la suscripción.
         """
         async with self.uow as uow:
             sub_repo = uow.get_repository(ISubscriptionRepository)
             plan_repo = uow.get_repository(IPlanRepository)
 
-            # --- Load current subscription ---
+            # --- Carga la suscripción actual ---
             subscription = await sub_repo.get_current_by_tenant(tenant_id)
             if subscription is None:
                 raise NotFoundError(f"No existe una suscripción para el tenant {tenant_id}")
 
-            # --- Guards: FREE not selectable, TRIAL/non-ACTIVE cannot change ---
+            # --- Guardias: FREE no es seleccionable, TRIAL/no ACTIVE no pueden cambiar ---
             self.service.assert_change_allowed(subscription, new_plan_type)
 
-            # --- Determine current plan ---
+            # --- Determina el plan actual ---
             current_plan = await plan_repo.get_by_id(subscription.plan_id)
             if current_plan is None:
                 raise NotFoundError(f"No existe el plan {subscription.plan_id}")
 
-            # --- Same plan → no-op ---
+            # --- Mismo plan → sin operación ---
             if self.service.is_same_plan(current_plan, new_plan_type):
                 return subscription, None
 
-            # --- Load target plan ---
+            # --- Carga el plan destino ---
             new_plan = await plan_repo.get_by_plan_type(new_plan_type)
             if new_plan is None:
                 raise PlanNotChangeableError(f"No existe el plan: {new_plan_type.value}")
 
-            # --- Upgrade: paid plan → create MP preference (don't apply yet) ---
+            # --- Upgrade: plan pago → crea la preferencia de MP (todavía sin aplicar) ---
             if self.service.requires_payment(new_plan):
                 if self.create_checkout_case is None:
                     raise PlanNotChangeableError("La pasarela de pago no está configurada. No se puede procesar el cambio de plan.")
-                # The checkout case commits the pending payment record itself.
+                # El case de checkout hace el commit del registro de pago pendiente por su cuenta.
                 init_point = await self.create_checkout_case.execute(tenant_id, new_plan_type)
                 return subscription, init_point
 
-            # --- Downgrade / free plan: apply immediately ---
+            # --- Downgrade / plan gratuito: se aplica de inmediato ---
             updated = replace(subscription, plan_id=new_plan.id)
             result = await sub_repo.update(updated)
             await uow.commit()

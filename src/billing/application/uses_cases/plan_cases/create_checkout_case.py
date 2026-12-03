@@ -1,8 +1,8 @@
-"""CreateCheckoutCase — orchestrates MercadoPago Checkout Pro preferences.
+"""CreateCheckoutCase — orquesta las preferencias de Checkout Pro de MercadoPago.
 
-Provides:
-- execute: validates price > 0, creates MP preference, saves payment record,
-  returns the checkout ``init_point`` URL.
+Expone:
+- execute: valida price > 0, crea la preferencia de MP, guarda el registro de
+  pago y devuelve la URL ``init_point`` del checkout.
 """
 
 from decimal import Decimal
@@ -25,10 +25,10 @@ from src.common.domain.exceptions import NotFoundError
 
 
 class CreateCheckoutCase:
-    """Use case that creates a MercadoPago Checkout Pro preference.
+    """Use case que crea una preferencia de Checkout Pro de MercadoPago.
 
-    Wraps the IPaymentGateway port with business logic (price validation,
-    payment record creation) and returns the checkout URL.
+    Envuelve el puerto IPaymentGateway con la lógica de negocio (validación de
+    precio, creación del registro de pago) y devuelve la URL de checkout.
     """
 
     def __init__(
@@ -46,43 +46,43 @@ class CreateCheckoutCase:
         tenant_id: UUID,
         plan_type: PlanTypeEntity,
     ) -> str:
-        """Create an MP Checkout Pro preference for the given tenant and plan.
+        """Crea una preferencia de Checkout Pro de MP para el tenant y el plan indicados.
 
-        Loads the plan, validates it is a paid plan (price > 0), builds the
-        preference payload, delegates to the gateway, persists a PENDING
-        PaymentEntity record, and returns the checkout ``init_point`` URL.
+        Carga el plan, valida que sea un plan pago (price > 0), arma el payload de
+        la preferencia, delega en la pasarela, persiste un registro PaymentEntity
+        en estado PENDING y devuelve la URL ``init_point`` del checkout.
 
         Args:
-            tenant_id: The tenant requesting the checkout.
-            plan_type: The target plan type.
+            tenant_id: El tenant que solicita el checkout.
+            plan_type: El tipo de plan destino.
 
         Returns:
-            The MercadoPago Checkout Pro ``init_point`` URL.
+            La URL ``init_point`` de Checkout Pro de MercadoPago.
 
         Raises:
-            PlanNotChangeableError: If the plan is FREE, unpriced, or not found.
-            NotFoundError: If no subscription exists for the tenant.
+            PlanNotChangeableError: Si el plan es FREE, no tiene precio o no existe.
+            NotFoundError: Si no existe una suscripción para el tenant.
         """
         async with self.uow as uow:
             plan_repo = uow.get_repository(IPlanRepository)
             subscription_repo = uow.get_repository(ISubscriptionRepository)
             payment_repo = uow.get_repository(IPaymentRepository)
 
-            # Load plan from the injected PlanRepository (in-memory seed data)
+            # Carga el plan desde el PlanRepository inyectado (datos semilla en memoria)
             plan = await plan_repo.get_by_plan_type(plan_type)
             if plan is None:
                 raise PlanNotChangeableError(f"No existe el plan: {plan_type.value}")
 
-            # GUARD: FREE plan / zero-price plans cannot be purchased
+            # GUARDIA: los planes FREE o de precio cero no se pueden comprar
             if plan.price_monthly is None or plan.price_monthly.amount <= Decimal("0"):
                 raise PlanNotChangeableError("El plan FREE no se puede comprar")
 
-            # Load subscription to obtain the subscription_id for the PaymentEntity record
+            # Carga la suscripción para obtener el subscription_id del registro PaymentEntity
             subscription = await subscription_repo.get_current_by_tenant(tenant_id)
             if subscription is None:
                 raise NotFoundError(f"No existe una suscripción para el tenant {tenant_id}")
 
-            # Build the checkout preference payload
+            # Arma el payload de la preferencia de checkout
             item = ItemData(
                 title=f"Plan {plan.name} - El Rodeo",
                 quantity=1,
@@ -105,7 +105,7 @@ class CreateCheckoutCase:
                 external_reference=external_reference,
             )
 
-            # Persist a PENDING payment record
+            # Persiste un registro de pago en estado PENDING
             payment = PaymentEntity(
                 tenant_id=tenant_id,
                 subscription_id=subscription.id,

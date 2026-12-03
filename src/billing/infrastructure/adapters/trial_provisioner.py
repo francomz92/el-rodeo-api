@@ -9,12 +9,12 @@ from src.common.application.ports.uow import IUoW
 
 
 class TrialProvisioner(ITrialProvisioner):
-    """Billing adapter that provisions trials in the caller's transaction.
+    """Adaptador de billing que provisiona trials en la transacción del llamador.
 
-    Ownership contract: the caller's ``uow`` always wins. If the
-    DI-provided case was built on a different uow, it is rebuilt on the
-    caller's uow (same service), so the trial joins the tenant-creation
-    transaction instead of opening its own.
+    Contrato de propiedad: el ``uow`` del llamador siempre gana. Si el caso provisto
+    por DI se construyó sobre otro uow, se reconstruye sobre el uow del llamador (con
+    el mismo servicio), de modo que el trial se suma a la transacción de creación del
+    tenant en lugar de abrir la propia.
     """
 
     def __init__(self, start_trial_case: StartTrialCase) -> None:
@@ -23,11 +23,11 @@ class TrialProvisioner(ITrialProvisioner):
     async def provision_trial(self, tenant_id: UUID, uow: IUoW) -> None:
         case = self.start_trial_case
         if case.uow is not uow:
-            # Honour the caller's transaction: the case must run on the uow
-            # that owns the surrounding flow (tenant creation).
+            # Se respeta la transacción del llamador: el caso debe correr sobre el uow
+            # que es dueño del flujo que lo rodea (la creación del tenant).
             case = StartTrialCase(uow=uow, service=case.service)
-        # I6 (L8): new-tenant trials grant the PRO plan. Entitlements are
-        # plan-read live by quota/feature checks; nothing is copied here.
+        # I6 (L8): los trials de tenants nuevos otorgan el plan PRO. Los entitlements se
+        # leen del plan en vivo en los chequeos de quota/feature; aquí no se copia nada.
         await case.execute(
             tenant_id,
             plan_type=PlanTypeEntity.PRO,

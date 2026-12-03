@@ -1,4 +1,4 @@
-"""ListPaymentsCase — cursor-paginated payment history with tenant isolation."""
+"""ListPaymentsCase — historial de pagos paginado por cursor y con aislamiento por tenant."""
 
 from uuid import UUID
 
@@ -8,10 +8,10 @@ from src.common.application.ports.uow import IUoW
 
 
 class ListPaymentsCase:
-    """Use case for listing a tenant's payment history.
+    """Use case para listar el historial de pagos de un tenant.
 
-    All queries are scoped to the requesting tenant to enforce cross-tenant
-    isolation.
+    Todas las consultas están acotadas al tenant solicitante para hacer cumplir
+    el aislamiento entre tenants.
     """
 
     def __init__(self, uow: IUoW) -> None:
@@ -25,17 +25,17 @@ class ListPaymentsCase:
         order_by: str = "id",
         cursor: str | None = None,
     ) -> tuple[list[PaymentEntity], int, bool]:
-        """Return a keyset page of payments for a tenant.
+        """Devuelve una página keyset de pagos de un tenant.
 
         Args:
-            tenant_id: The tenant whose payments to list.
-            limit: Maximum rows to return (the repo probes limit + 1).
-            offset: Skip rows before the page (ignored when cursor is set).
-            order_by: Sort column; mapped to a Payment column (id fallback).
-            cursor: Opaque continuation token from a previous page.
+            tenant_id: El tenant cuyos pagos se listan.
+            limit: Cantidad máxima de filas a devolver (el repository pide limit + 1).
+            offset: Filas a saltear antes de la página (se ignora si hay cursor).
+            order_by: Columna de orden; se mapea a una columna de Payment (fallback a id).
+            cursor: Token de continuación opaco de una página anterior.
 
         Returns:
-            A tuple of ``(payments, total_count, has_next)``.
+            Una tupla ``(payments, total_count, has_next)``.
         """
         async with self.uow as uow:
             payment_repo = uow.get_repository(IPaymentRepository)

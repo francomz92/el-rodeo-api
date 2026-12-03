@@ -1,4 +1,4 @@
-"""Dependency injection wiring for billing subscription cases."""
+"""Inyección de dependencias para los casos de subscription de billing."""
 
 from typing import Annotated
 
@@ -37,7 +37,7 @@ from src.common.infrastructure.presentation.dependencies.uow import GetUnitOfWor
 
 
 def _get_mercadopago_http_client() -> MercadoPagoHttpClient:
-    """Return the process-shared MercadoPago HTTP client (closed on shutdown)."""
+    """Devuelve el cliente HTTP de MercadoPago compartido por el proceso (cerrado al apagar)."""
     return get_shared_mercadopago_client()
 
 
@@ -52,11 +52,11 @@ def _get_change_plan_case(
     uow: GetUnitOfWork,
     create_checkout_case: Annotated[CreateCheckoutCase, Depends(_get_create_checkout_case)],
 ) -> ChangePlanCase:
-    """Build ChangePlanCase with its checkout case resolved by FastAPI.
+    """Construye ChangePlanCase con su caso de checkout resuelto por FastAPI.
 
-    The checkout case comes through ``Depends(_get_create_checkout_case)``
-    instead of a direct call so the shared gateway-client factory override
-    (used by the integration tests) keeps applying to both flows.
+    El caso de checkout llega por ``Depends(_get_create_checkout_case)`` en lugar de
+    una llamada directa, para que el override de la factory del cliente compartido
+    del gateway (usado por los tests de integración) siga aplicándose a ambos flujos.
     """
     return ChangePlanCase(
         uow=uow,

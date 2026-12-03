@@ -11,7 +11,7 @@ from src.billing.infrastructure.persistence.repositories.mappers import build_pl
 
 
 class TenantPlanReader(ITenantPlanReader):
-    """Resolve the tenant's current plan from its latest subscription row."""
+    """Resuelve el plan actual del tenant a partir de su última fila de subscription."""
 
     def __init__(self, session: AsyncSession) -> None:
         self.db = session

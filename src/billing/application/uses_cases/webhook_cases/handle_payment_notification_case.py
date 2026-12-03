@@ -1,4 +1,4 @@
-"""HandlePaymentNotificationCase — process a MercadoPago payment notification."""
+"""HandlePaymentNotificationCase — procesa una notificación de pago de MercadoPago."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -25,7 +25,7 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class HandlePaymentNotificationCase:
-    """Process a MercadoPago payment notification."""
+    """Procesa una notificación de pago de MercadoPago."""
 
     def __init__(
         self,
@@ -40,7 +40,7 @@ class HandlePaymentNotificationCase:
         self._build_event_bus = build_event_bus
 
     async def execute(self, payment_id: str) -> None:
-        """Fetch, persist, and dispatch events for a payment notification."""
+        """Obtiene, persiste y despacha los eventos de una notificación de pago."""
         async with self._uow_factory() as uow:
             payment_repo = uow.get_repository(IPaymentRepository)
             sub_repo = uow.get_repository(ISubscriptionRepository)
@@ -93,7 +93,7 @@ class HandlePaymentNotificationCase:
                 plan_type_str: str | None = None
                 if sub is not None:
                     next_billing_date = sub.current_period_end
-                    # Resolve plan_type from external_reference: "{tenant_id}:{plan_type}"
+                    # Resuelve plan_type desde external_reference: "{tenant_id}:{plan_type}"
                     resolved_plan_id = sub.plan_id
                     if external_ref and ":" in external_ref:
                         candidate = external_ref.split(":")[-1]
@@ -107,9 +107,10 @@ class HandlePaymentNotificationCase:
                             pass
 
                     now = get_current_datetime()
-                    # Correlate the last MP payment id via subscription
-                    # metadata; ``gateway_preference_id`` (column
-                    # mp_preference_id) keeps its preference-id meaning.
+                    # Correlaciona el último id de pago de MP a través de los
+                    # metadatos de la suscripción; ``gateway_preference_id``
+                    # (columna mp_preference_id) conserva su significado de
+                    # id de preferencia.
                     updated = replace(
                         sub,
                         status=SubscriptionStatus.ACTIVE,
@@ -141,8 +142,9 @@ class HandlePaymentNotificationCase:
             ):
                 sub = await sub_repo.get_by_id(subscription_id)
 
-                # For MP-managed subscriptions, don't set PAST_DUE on individual
-                # topic=payment rejections — MP manages its own retry cycle
+                # Para las suscripciones gestionadas por MP, no se pasa a PAST_DUE
+                # por rechazos individuales de topic=payment — MP maneja su
+                # propio ciclo de reintentos
                 if sub is not None and sub.gateway_subscription_id is not None:
                     log.info(
                         "payment rejection for MP-managed sub {} — deferring PAST_DUE to MP retry exhaustion",
@@ -155,7 +157,7 @@ class HandlePaymentNotificationCase:
                     )
                     await sub_repo.update(updated)
 
-                    # Emit PaymentFailed event for legacy subs
+                    # Emite el evento PaymentFailed para las suscripciones legacy
                     plan_type_str_fail: str | None = None
                     if external_ref and ":" in external_ref:
                         candidate = external_ref.split(":")[-1]

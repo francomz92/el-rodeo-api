@@ -1,8 +1,8 @@
-"""Billing presentation routers.
+"""Routers de la capa de presentación de billing.
 
-Aggregates webhook, subscription, and payment routers into a single
-``billing_routers`` that gets registered in ``configure_routers``.
-Each router carries its own ``/billing`` path prefix and tags.
+Agrupa los routers de webhooks, subscriptions y pagos en un único
+``billing_routers`` que se registra en ``configure_routers``.
+Cada router lleva su propio prefijo de ruta ``/billing`` y sus tags.
 """
 
 from fastapi import APIRouter

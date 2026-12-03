@@ -1,4 +1,4 @@
-"""CancelSubscriptionCase — cancels an MP subscription."""
+"""CancelSubscriptionCase — cancela una suscripción de MP."""
 
 from dataclasses import replace
 from uuid import UUID
@@ -15,11 +15,11 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class CancelSubscriptionCase:
-    """Use case that cancels an MP subscription.
+    """Use case que cancela una suscripción de MP.
 
-    Finds the subscription, validates it belongs to the tenant, and:
-    - If already CANCELED: no-op (idempotent)
-    - Otherwise: calls gateway.cancel_subscription() and updates local status
+    Busca la suscripción, valida que pertenezca al tenant y:
+    - Si ya está CANCELED: no hace nada (idempotente)
+    - En caso contrario: llama a gateway.cancel_subscription() y actualiza el estado local
     """
 
     def __init__(
@@ -35,18 +35,18 @@ class CancelSubscriptionCase:
         subscription_id: UUID,
         tenant_id: UUID,
     ) -> SubscriptionEntity:
-        """Cancel an MP subscription.
+        """Cancela una suscripción de MP.
 
         Args:
-            subscription_id: The local subscription UUID.
-            tenant_id: The tenant requesting cancellation.
+            subscription_id: El UUID local de la suscripción.
+            tenant_id: El tenant que solicita la cancelación.
 
         Returns:
-            The updated SubscriptionEntity entity with status=CANCELED.
+            La entidad SubscriptionEntity actualizada con status=CANCELED.
 
         Raises:
-            NotFoundError: If the subscription does not exist or belongs to
-                another tenant.
+            NotFoundError: Si la suscripción no existe o pertenece a otro
+                tenant.
         """
         async with self.uow as uow:
             subscription_repo = uow.get_repository(ISubscriptionRepository)
@@ -55,15 +55,15 @@ class CancelSubscriptionCase:
             if subscription is None or subscription.tenant_id != tenant_id:
                 raise NotFoundError(f"No existe la suscripción {subscription_id}")
 
-            # Idempotent: already cancelled
+            # Idempotente: ya está cancelada
             if subscription.status == SubscriptionStatus.CANCELED:
                 return subscription
 
-            # Cancel in gateway
+            # Cancela en la pasarela
             if subscription.gateway_subscription_id:
                 await self.gateway.cancel_subscription(subscription.gateway_subscription_id)
 
-            # Update local
+            # Actualiza el estado local
             now = get_current_datetime()
             updated = replace(
                 subscription,

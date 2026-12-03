@@ -9,69 +9,70 @@ from src.common.domain.repository import IRepository
 class ISubscriptionRepository(IRepository):
     @abstractmethod
     async def create(self, subscription: SubscriptionEntity) -> SubscriptionEntity:
-        """Persist a new subscription."""
+        """Persiste una nueva suscripción."""
         raise NotImplementedError
 
     @abstractmethod
     async def update(self, subscription: SubscriptionEntity) -> SubscriptionEntity:
-        """Update an existing subscription."""
+        """Actualiza una suscripción existente."""
         raise NotImplementedError
 
     @abstractmethod
     async def get_current_by_tenant(self, tenant_id: UUID) -> SubscriptionEntity | None:
-        """Retrieve the tenant's current subscription as a single row, or None.
+        """Recupera la suscripción vigente del tenant como una sola fila, o None.
 
-        One-row semantics: this is the counterpart of ``list_by_tenant`` (the
-        unbounded list), not a list query.
+        Semántica de una fila: es la contraparte de ``list_by_tenant`` (la lista
+        sin límite), no una consulta de listado.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def get_by_id(self, id: UUID) -> SubscriptionEntity | None:
-        """Retrieve a subscription by its UUID, or None."""
+        """Recupera una suscripción por su UUID, o None."""
         raise NotImplementedError
 
     @abstractmethod
     async def list_expired_trials(self) -> list[SubscriptionEntity]:
-        """Return all subscriptions whose trial has ended but are still active."""
+        """Devuelve todas las suscripciones cuyo trial terminó pero siguen activas."""
         raise NotImplementedError
 
     @abstractmethod
     async def list_expired_active(self) -> list[SubscriptionEntity]:
-        """Return all ACTIVE subscriptions whose current period has ended.
+        """Devuelve todas las suscripciones ACTIVE cuyo período actual ya terminó.
 
-        Eligibility is decided by state, not by the entity: the ``ACTIVE``
-        filter also makes this query idempotent, because a row already
-        reconciled to ``EXPIRED`` can never be returned again.
+        La elegibilidad la decide el estado, no la entidad: el filtro ``ACTIVE``
+        también vuelve idempotente esta consulta, porque una fila ya conciliada a
+        ``EXPIRED`` nunca puede volver a aparecer.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def expire_if_still_lapsed(self, subscription_id: UUID, free_plan_id: UUID) -> bool:
-        """Downgrade one lapsed subscription, or report that it moved on.
+        """Degrada una suscripción vencida, o informa que ya avanzó de estado.
 
-        Predicate and write are ONE statement, so a renewal between the batch
-        query and this call cannot be overwritten. Returns True when the row
-        was downgraded, False when it no longer matched.
+        El predicado y la escritura son UNA sola sentencia, así que una
+        renovación entre la consulta del batch y esta llamada no puede quedar
+        sobrescrita. Devuelve True cuando la fila se degradó y False cuando ya no
+        coincidía.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def list_active_near_period_end(self, days_ahead: int) -> list[SubscriptionEntity]:
-        """Return ACTIVE subscriptions whose current_period_end is within the
-        given number of days from now (and still in the future).
+        """Devuelve las suscripciones ACTIVE cuyo current_period_end cae dentro de
+        los días indicados a partir de ahora (y todavía en el futuro).
 
-        This is used by the Celery monthly billing task to proactively create
-        payment preferences before the current period ends.
+        La usa la tarea de facturación mensual de Celery para crear preferencias
+        de pago de forma anticipada, antes de que termine el período actual.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def get_by_gateway_subscription_id(self, gateway_subscription_id: str) -> SubscriptionEntity | None:
-        """Retrieve a subscription by its gateway subscription ID, or None.
+        """Recupera una suscripción por su ID de suscripción en la pasarela, o None.
 
-        Used by the webhook handler to resolve gateway subscription notifications
-        to local SubscriptionEntity entities.
+        Lo usa el handler de webhooks para resolver las notificaciones de
+        suscripción de la pasarela a entidades SubscriptionEntity locales.
         """
         raise NotImplementedError
 
@@ -81,13 +82,13 @@ class ISubscriptionRepository(IRepository):
         tenant_id: UUID,
         status_filter: SubscriptionStatus | None = None,
     ) -> list[SubscriptionEntity]:
-        """List subscriptions for a tenant, optionally filtered by status.
+        """Lista las suscripciones de un tenant, opcionalmente filtradas por estado.
 
         Args:
-            tenant_id: The tenant UUID.
-            status_filter: Optional subscription status to filter by.
+            tenant_id: El UUID del tenant.
+            status_filter: Estado de suscripción opcional por el que filtrar.
 
         Returns:
-            A list of SubscriptionEntity entities (may be empty).
+            Una lista de entidades SubscriptionEntity (puede estar vacía).
         """
         raise NotImplementedError

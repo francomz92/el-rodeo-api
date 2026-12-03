@@ -1,7 +1,7 @@
-"""PaymentConfirmationEmailHandler — sends payment confirmation emails.
+"""PaymentConfirmationEmailHandler — envía emails de confirmación de pago.
 
-Receives a ``PaymentReceived`` domain event for an APPROVED payment and
-sends a confirmation email to the tenant owner via ``IEmailNotifier``.
+Recibe un evento de dominio ``PaymentReceived`` de un pago APPROVED y
+envía un email de confirmación al owner del tenant a través de ``IEmailNotifier``.
 """
 
 from src.auth.domain.entities._user_role import UserRole
@@ -13,11 +13,11 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class PaymentConfirmationEmailHandler:
-    """Send a confirmation email when a payment is received and approved.
+    """Envía un email de confirmación cuando un pago se recibe y se aprueba.
 
-    Resolves the tenant owner via ``IUserRepository`` and delegates email
-    delivery to ``IEmailNotifier`` (which dispatches through Celery).
-    Exceptions are caught and logged so dispatch never crashes.
+    Resuelve el owner del tenant a través de ``IUserRepository`` y delega el envío del
+    email a ``IEmailNotifier`` (que despacha a través de Celery).
+    Las excepciones se capturan y se registran para que el dispatch nunca se caiga.
     """
 
     def __init__(
@@ -29,17 +29,17 @@ class PaymentConfirmationEmailHandler:
         self._email_notifier = email_notifier
 
     async def __call__(self, event: DomainEvent) -> None:
-        """Handle a PaymentReceived event.
+        """Atiende un evento PaymentReceived.
 
-        Resolves the tenant owner via IUserRepository and sends a
-        confirmation email.  Catches all exceptions so the event bus
-        dispatch never crashes.
+        Resuelve el owner del tenant a través de IUserRepository y envía un
+        email de confirmación. Captura todas las excepciones para que el
+        dispatch del event bus nunca se caiga.
         """
         tenant_id = getattr(event, "tenant_id", None)
         if tenant_id is None:
             return
 
-        # Resolve tenant owner via repository
+        # Resuelve el owner del tenant a través del repository
         owners, _total, _has_next = await self._user_repo.list(
             tenant_id=tenant_id,
             role=UserRole.OWNER,

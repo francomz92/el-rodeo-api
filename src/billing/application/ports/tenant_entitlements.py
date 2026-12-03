@@ -1,13 +1,13 @@
-"""Tenant entitlements port and the pure feature-gate decision.
+"""Puerto de entitlements del tenant y la decisión pura del feature gate.
 
-One read answers "may this tenant use feature X right now": the tenant's
-current plan together with the state of its current subscription
-(odd/tasks/pro-feature-gate.md S6/S9). Resolving both in a single round trip
-lets the gate read vigencia at request time, so ``expire_trials_task`` takes
-effect on the next request without propagating capabilities anywhere.
+Una sola lectura responde "puede este tenant usar la funcionalidad X ahora
+mismo": el plan vigente del tenant junto con el estado de su suscripción actual
+(odd/tasks/pro-feature-gate.md S6/S9). Resolver ambos en un único viaje permite
+que el gate lea la vigencia en tiempo de request, así ``expire_trials_task``
+toma efecto en el siguiente request sin propagar capacidades a ningún lado.
 
-The decision functions below are pure: they receive the already-resolved
-entitlements and never touch a repository, a unit of work or the event loop.
+Las funciones de decisión de abajo son puras: reciben los entitlements ya
+resueltos y nunca tocan un repository, una unidad de trabajo ni el event loop.
 """
 
 from __future__ import annotations
@@ -23,48 +23,51 @@ from src.billing.domain.exceptions import PlanRequiredError
 
 @dataclass(frozen=True)
 class TenantEntitlements:
-    """The tenant's current plan and the subscription that grants it."""
+    """El plan vigente del tenant y la suscripción que lo otorga."""
 
     plan: PlanEntity
     subscription: SubscriptionEntity
     evaluated_at: datetime
-    """Database clock captured in the same read that resolved the two above.
+    """Reloj de la base capturado en la misma lectura que resolvió los dos campos anteriores.
 
-    The nightly batch judges eligibility with the database ``now()``; the gate
-    uses this instant so both decide from one time source (R1).
+    El batch nocturno juzga la elegibilidad con el ``now()`` de la base; el gate
+    usa este instante para que ambos decidan a partir de una única fuente de
+    tiempo (R1).
     """
 
     @property
     def current_plan(self) -> str | None:
-        """The tenant's current plan type value, when known."""
+        """El valor del tipo de plan vigente del tenant, cuando se conoce."""
         return self.plan.plan_type.value
 
 
 class ITenantEntitlementsReader(Protocol):
-    """Read model for the feature gate: plan + subscription in one query."""
+    """Modelo de lectura para el feature gate: plan + suscripción en una sola consulta."""
 
     async def get_entitlements_for_tenant(self, tenant_id: UUID) -> TenantEntitlements | None:
-        """Resolve the tenant's entitlements from its latest subscription.
+        """Resuelve los entitlements del tenant a partir de su última suscripción.
 
-        Returns ``None`` when the tenant has no subscription row, or when its
-        subscription does not resolve to a plan.
+        Devuelve ``None`` cuando el tenant no tiene fila de suscripción, o cuando
+        su suscripción no resuelve a un plan.
         """
         ...
 
 
 def is_feature_entitled(entitlements: TenantEntitlements | None, feature: str) -> bool:
-    """Decide whether the tenant may use ``feature`` right now.
+    """Decide si el tenant puede usar ``feature`` ahora mismo.
 
-    Fail-closed rules (S9):
+    Reglas de fallo cerrado (S9):
 
-    - unknown entitlements (no subscription / no resolvable plan) -> deny;
-    - subscription not active -> deny (S6: read at request time);
-    - subscription past its vigencia -> deny even while its status still reads
-      active (``ACTIVE`` after ``current_period_end``, ``TRIAL`` after
-      ``trial_end``), independent of the nightly reconciliation batch;
-    - feature absent from the plan -> deny;
-    - feature present with ``enabled == False`` -> deny, identical to absent;
-    - feature present with ``enabled == True`` -> allow.
+    - entitlements desconocidos (sin suscripción / sin plan resoluble) -> se deniega;
+    - suscripción no activa -> se deniega (S6: se lee en tiempo de request);
+    - suscripción fuera de su vigencia -> se deniega incluso mientras su estado
+      todavía indica activa (``ACTIVE`` después de ``current_period_end``,
+      ``TRIAL`` después de ``trial_end``), con independencia del batch nocturno
+      de conciliación;
+    - funcionalidad ausente del plan -> se deniega;
+    - funcionalidad presente con ``enabled == False`` -> se deniega, igual que si
+      estuviera ausente;
+    - funcionalidad presente con ``enabled == True`` -> se permite.
     """
     if entitlements is None:
         return False
@@ -81,11 +84,11 @@ def ensure_feature_entitled(
     *,
     plan_name: str | None = None,
 ) -> None:
-    """Raise ``PlanRequiredError`` unless ``feature`` is entitled.
+    """Lanza ``PlanRequiredError`` salvo que ``feature`` esté habilitada.
 
-    ``plan_name`` is the human-readable plan that would grant the feature,
-    when the caller could determine it cheaply; otherwise the error omits the
-    plan details (the 403 contract tolerates it).
+    ``plan_name`` es el plan legible que otorgaría la funcionalidad, cuando el
+    llamador pudo determinarlo a bajo costo; si no, el error omite los detalles
+    del plan (el contrato de 403 lo tolera).
     """
     if is_feature_entitled(entitlements, feature):
         return

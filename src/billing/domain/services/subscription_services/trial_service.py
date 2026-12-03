@@ -1,6 +1,6 @@
-"""TrialService — pure rules for trial subscription lifecycle.
+"""TrialService — reglas puras para el ciclo de vida de una suscripción de prueba.
 
-Duration math and entity construction for trials; no I/O.
+Aritmética de duración y construcción de entidades para trials; sin I/O.
 """
 
 from datetime import timedelta
@@ -13,13 +13,13 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class TrialService:
-    """Builds trial subscriptions from the configured trial duration."""
+    """Construye suscripciones de prueba a partir de la duración configurada del trial."""
 
     def __init__(self, trial_days: int) -> None:
         self.trial_days = trial_days
 
     def build_trial_subscription(self, tenant_id: UUID, plan: PlanEntity) -> SubscriptionEntity:
-        """Create a TRIAL SubscriptionEntity with trial_end = now + trial_days."""
+        """Crea una SubscriptionEntity en estado TRIAL con trial_end = ahora + trial_days."""
         now = get_current_datetime()
         trial_end = now + timedelta(days=self.trial_days)
 

@@ -20,15 +20,15 @@ class QuotaEntity:
 
 @dataclass(frozen=True)
 class PlanEntity:
-    """Plan aggregate root.
+    """Raíz del agregado de plan.
 
-    Canonical persisted shape of the JSONB ``features``/``quotas`` columns
-    (F2-5 map #8): ``features`` is a ``list[str]`` of feature names and
-    ``quotas`` is a ``list[dict]`` whose entries carry ``name``/``limit`` and
-    an optional ``description``. ``build_plan``
-    (``infrastructure/persistence/repositories/mappers.py``) maps those rows
-    onto the ``FeatureEntity``/``QuotaEntity`` lists below and also accepts
-    the legacy variant with dict-shaped features and description-less quotas.
+    Forma canónica persistida de las columnas JSONB ``features``/``quotas``
+    (F2-5 map #8): ``features`` es un ``list[str]`` de nombres de funcionalidad y
+    ``quotas`` es un ``list[dict]`` cuyas entradas llevan ``name``/``limit`` y
+    una ``description`` opcional. ``build_plan``
+    (``infrastructure/persistence/repositories/mappers.py``) mapea esas filas
+    a las listas ``FeatureEntity``/``QuotaEntity`` de abajo y también acepta
+    la variante legacy con funcionalidades en forma de dict y quotas sin description.
     """
 
     id: UUID

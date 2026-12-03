@@ -1,4 +1,4 @@
-"""Response schemas for billing / payment endpoints."""
+"""Esquemas de response para los endpoints de billing y pagos."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class SubscriptionSchema(BaseModel):
-    """Output schema for a subscription."""
+    """Esquema de salida para una subscription."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -27,7 +27,7 @@ class SubscriptionSchema(BaseModel):
 
 
 class PaymentSchema(BaseModel):
-    """Output schema for a payment record."""
+    """Esquema de salida para un registro de pago."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -59,7 +59,7 @@ class PaymentSchema(BaseModel):
 
 
 class PlanChangeResponseSchema(BaseModel):
-    """Response envelope for the plan-change endpoint."""
+    """Envelope de response para el endpoint de cambio de plan."""
 
     model_config = ConfigDict(from_attributes=True)
 

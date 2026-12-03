@@ -1,7 +1,7 @@
-"""MercadoPago webhook signature validation.
+"""Validación de la firma de webhooks de MercadoPago.
 
-Extracted from _client.py to reduce file size. Pure function for
-HMAC-SHA256 x-signature verification.
+Se extrajo de _client.py para reducir el tamaño del archivo. Función pura para la
+verificación de la x-signature con HMAC-SHA256.
 """
 
 import hashlib
@@ -15,26 +15,26 @@ def validate_signature(
     data_id: str,
     secret: str,
 ) -> bool:
-    """Validate an IPN webhook x-signature using HMAC-SHA256.
+    """Valida la x-signature de un webhook IPN usando HMAC-SHA256.
 
-    The MP x-signature header format is: ts=<timestamp>|v1=<hmac_value>
+    El formato del header x-signature de MP es: ts=<timestamp>|v1=<hmac_value>
 
-    The data to sign is:
+    Los datos a firmar son:
         data_id + "\\n" + data_id + "|" + x_request_id + "\\n" + ts
 
     Args:
-        x_signature: The x-signature header value (ts=...|v1=...).
-        x_request_id: The x-request-id header value.
-        data_id: The data.id query parameter value.
-        secret: The webhook secret key.
+        x_signature: El valor del header x-signature (ts=...|v1=...).
+        x_request_id: El valor del header x-request-id.
+        data_id: El valor del query parameter data.id.
+        secret: La clave secreta del webhook.
 
     Returns:
-        True if the signature is valid.
+        True si la firma es válida.
     """
     if not x_signature or not secret:
         return False
 
-    # Parse ts and v1 from the x-signature header
+    # Parsea ts y v1 del header x-signature
     ts_match = re.search(r"ts=(\d+)", x_signature)
     v1_match = re.search(r"v1=([A-Fa-f0-9]+)", x_signature)
 
@@ -44,15 +44,15 @@ def validate_signature(
     ts = ts_match.group(1)
     expected_hmac = v1_match.group(1)
 
-    # Build the data string to sign
+    # Construye la cadena de datos a firmar
     data_to_sign = f"{data_id}\n{data_id}|{x_request_id}\n{ts}"
 
-    # Compute HMAC-SHA256
+    # Calcula el HMAC-SHA256
     computed = hmac.new(
         key=secret.encode("utf-8"),
         msg=data_to_sign.encode("utf-8"),
         digestmod=hashlib.sha256,
     ).hexdigest()
 
-    # Constant-time comparison to prevent timing attacks
+    # Comparación en tiempo constante para prevenir ataques de temporización
     return hmac.compare_digest(computed, expected_hmac)

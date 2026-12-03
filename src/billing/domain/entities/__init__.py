@@ -1,5 +1,5 @@
-# Re-exported from domain/constants and domain/value_objects for the stable
-# public API consumed by auth and the routers.
+# Se reexportan desde domain/constants y domain/value_objects para la API
+# pública estable que consumen auth y los routers.
 from src.billing.domain.constants.payments import PaymentStatus
 from src.billing.domain.constants.plans import PlanTypeEntity
 from src.billing.domain.constants.subscriptions import SubscriptionStatus

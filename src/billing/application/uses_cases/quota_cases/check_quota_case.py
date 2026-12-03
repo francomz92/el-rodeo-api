@@ -1,38 +1,39 @@
-"""CheckQuotaCase — checks resource quotas against plan limits.
+"""CheckQuotaCase — verifica las quotas de recursos contra los límites del plan.
 
-Provides execute to enforce plan-level limits on resource usage.
-Raises QuotaExceededException when a tenant exceeds their plan quota.
-Supports skip_check flag for admin/internal bypass and -1 (unlimited)
-quota values.
+Expone execute para hacer cumplir los límites del plan sobre el uso de recursos.
+Lanza QuotaExceededException cuando un tenant supera la quota de su plan.
+Admite el flag skip_check para el bypass de administración/interno y valores de
+quota -1 (ilimitada).
 
-Rules that shape this case:
+Reglas que dan forma a este case:
 
-* S7 of ``odd/tasks/pro-feature-gate.md`` — the case must never own the unit
-  of work. ``UnitOfWork`` is request-scoped and shared by every use case in
-  the request, and leaving an ``async with`` block disposes the session, so
-  this case operates on the injected UoW directly and the quota math lives in
-  the pure ``domain/services/quota_policy.py``.
-* S5 of the same document — current usage comes from the table that owns the
-  resource, through an ``IResourceUsageCounter`` resolver.
-  ``subscription.metadata`` is never read as a counter.
-* S5 of ``odd/tasks/quota-enforcement.md`` — an absent subscription or an
-  unresolvable plan fails closed as ``PlanRequiredError`` (HTTP 403), never as
-  a bare ``ValueError`` that would surface as a 500. A database error during
-  the check propagates: it never silently allows.
-* S6 — counting and the caller's insert are serialized per ``(tenant,
-  resource)`` through an ``IQuotaUsageLock`` taken on the request's
-  transaction. PostgreSQL releases it on commit, so this case never releases
-  it and never opens a second unit of work.
-* S7 of ``odd/tasks/quota-enforcement.md`` — ``-1`` is unlimited, and a
-  resource the plan does not limit is unrestricted, so neither spends the
-  counter query nor the mutex.
-* S2/S9 of the same document — the caller states whether the write grows,
-  keeps or reduces usage. A reduction is always allowed (otherwise a tenant
-  above the limit cannot regularise itself) and spends neither the counter
-  query nor the mutex; a neutral write is blocked only above the limit.
-* S10 — every rejection leaves one log record with ``tenant_id``,
-  ``resource``, ``limit`` and ``usage``, and the rejection itself is
-  unchanged (the same exception reaches the 409 handler).
+* S7 de ``odd/tasks/pro-feature-gate.md`` — el case nunca debe ser dueño de la
+  unidad de trabajo. ``UnitOfWork`` tiene alcance de request y la comparte cada
+  use case del request, y salir de un bloque ``async with`` descarta la sesión,
+  así que este case opera directamente sobre la UoW inyectada y la aritmética de
+  quotas vive en el módulo puro ``domain/services/quota_policy.py``.
+* S5 del mismo documento — el uso actual viene de la tabla dueña del recurso, a
+  través de un resolver ``IResourceUsageCounter``. ``subscription.metadata``
+  nunca se lee como contador.
+* S5 de ``odd/tasks/quota-enforcement.md`` — una suscripción ausente o un plan no
+  resoluble falla cerrado como ``PlanRequiredError`` (HTTP 403), nunca como un
+  ``ValueError`` desnudo que saldría como 500. Un error de base de datos durante
+  la verificación se propaga: nunca permite en silencio.
+* S6 — el conteo y el insert del llamador se serializan por ``(tenant,
+  resource)`` mediante un ``IQuotaUsageLock`` tomado sobre la transacción del
+  request. PostgreSQL lo libera al hacer commit, así que este case nunca lo
+  libera y nunca abre una segunda unidad de trabajo.
+* S7 de ``odd/tasks/quota-enforcement.md`` — ``-1`` es ilimitado, y un recurso
+  que el plan no limita no tiene restricción, así que ninguno de los dos gasta la
+  consulta del contador ni el mutex.
+* S2/S9 del mismo documento — el llamador declara si la escritura suma, mantiene
+  o reduce el uso. Una reducción siempre se permite (de lo contrario un tenant
+  por encima del límite no podría regularizarse) y no gasta ni la consulta del
+  contador ni el mutex; una escritura neutral se bloquea solo por encima del
+  límite.
+* S10 — cada rechazo deja un registro de log con ``tenant_id``, ``resource``,
+  ``limit`` y ``usage``, y el rechazo en sí queda igual (la misma excepción llega
+  al handler de 409).
 """
 
 from uuid import UUID
@@ -51,7 +52,7 @@ from src.common.utils import log
 
 
 class CheckQuotaCase:
-    """Use case that enforces resource quotas per plan."""
+    """Use case que hace cumplir las quotas de recursos por plan."""
 
     def __init__(
         self,
@@ -71,32 +72,33 @@ class CheckQuotaCase:
         skip_check: bool = False,
         operation: QuotaOperation = QuotaOperation.GROW,
     ) -> None:
-        """Check if a tenant has quota available for the given resource.
+        """Verifica si un tenant tiene quota disponible para el recurso indicado.
 
         Args:
-            tenant_id: The tenant to check quota for.
-            resource: The resource name to check (e.g. "animals", "users").
-            delta: The amount of resource a growth requests (default 1).
-            skip_check: If True, bypass enforcement entirely.
-            operation: What the write does to the counted usage (S9). A
-                ``SHRINK`` is always allowed and resolves nothing; a
-                ``NEUTRAL`` write is blocked only above the limit.
+            tenant_id: El tenant cuya quota se verifica.
+            resource: El nombre del recurso a verificar (por ejemplo, "animals", "users").
+            delta: La cantidad de recurso que solicita un crecimiento (por defecto 1).
+            skip_check: Si es True, omite la verificación por completo.
+            operation: Qué le hace la escritura al uso contado (S9). Un ``SHRINK``
+                siempre se permite y no resuelve nada; una escritura ``NEUTRAL`` se
+                bloquea solo por encima del límite.
 
         Raises:
-            PlanRequiredError: If the tenant has no subscription or its plan
-                cannot be resolved (S5).
-            QuotaExceededException: If the write does not fit the quota
-                (growth over the limit, or any non-reduction above it).
+            PlanRequiredError: Si el tenant no tiene suscripción o su plan no se
+                puede resolver (S5).
+            QuotaExceededException: Si la escritura no entra en la quota
+                (crecimiento por encima del límite, o cualquier operación que no
+                reduzca estando por encima de él).
 
         Returns:
-            None if the quota check passes.
+            None si la verificación de quota pasa.
         """
         if skip_check:
             return
 
-        # S2: a write that reduces usage is always allowed. Returning here also
-        # keeps the promise that a reduction costs nothing: no subscription
-        # lookup, no counter query and no mutex.
+        # S2: una escritura que reduce el uso siempre se permite. Salir aquí
+        # también sostiene la promesa de que una reducción no cuesta nada: sin
+        # consulta de suscripción, sin consulta del contador y sin mutex.
         if operation is QuotaOperation.SHRINK:
             return
 
@@ -111,15 +113,16 @@ class CheckQuotaCase:
         if plan is None:
             raise PlanRequiredError(resource)
 
-        # Find matching quota by resource name
+        # Busca la quota que corresponde por nombre de recurso
         quota = next((q for q in plan.quotas if q.name == resource), None)
 
-        # S7: an unlimited (-1) or absent quota never blocks, so it must not
-        # spend the usage query nor the mutex.
+        # S7: una quota ilimitada (-1) o ausente nunca bloquea, así que no debe
+        # gastar la consulta de uso ni el mutex.
         if quota is None:
-            # S7 also says an absent quota never blocks, but that is a plan
-            # misconfiguration, not an intended unlimited quota: leaving it
-            # silent would drop a billing control without any signal.
+            # S7 también dice que una quota ausente nunca bloquea, pero eso es
+            # una mala configuración del plan, no una quota ilimitada buscada a
+            # propósito: dejarlo en silencio descartaría un control de
+            # facturación sin ninguna señal.
             log.warning(
                 "Quota not configured: tenant_id={tenant_id} resource={resource} plan_id={plan_id}",
                 tenant_id=str(tenant_id),
@@ -130,13 +133,14 @@ class CheckQuotaCase:
         if quota.limit == -1:
             return
 
-        # S6: serialize the count below with the caller's insert. The lock is
-        # held by the request's transaction until it commits or rolls back.
+        # S6: serializa el conteo de abajo con el insert del llamador. El lock
+        # lo mantiene la transacción del request hasta que hace commit o
+        # rollback.
         if self._usage_lock is not None:
             await self._usage_lock.acquire(tenant_id, resource)
 
-        # S5: usage is counted on the resource's owning table. A resource with
-        # no registered counter has unknown usage, reported as 0.
+        # S5: el uso se cuenta en la tabla dueña del recurso. Un recurso sin
+        # contador registrado tiene uso desconocido, informado como 0.
         usage_counter = self._resolve_usage_counter(resource)
         current_usage = await usage_counter.count_for_tenant(tenant_id) if usage_counter is not None else 0
 
@@ -149,9 +153,9 @@ class CheckQuotaCase:
                 operation=operation,
             )
         except QuotaExceededException:
-            # S10: every rejection is observable, with the four fields an
-            # operator needs to explain it. The rejection itself is unchanged:
-            # the same exception reaches the 409 handler.
+            # S10: cada rechazo es observable, con los cuatro campos que un
+            # operador necesita para explicarlo. El rechazo en sí queda igual:
+            # la misma excepción llega al handler de 409.
             log.warning(
                 "Quota rejected: tenant_id={tenant_id} resource={resource} limit={limit} usage={usage}",
                 tenant_id=str(tenant_id),

@@ -2,7 +2,7 @@ from src.common.domain.exceptions import DomainError
 
 
 class BillingError(DomainError):
-    """Base exception for all billing domain errors."""
+    """Excepción base para todos los errores del dominio de billing."""
 
     error_code = "billing_error"
 
@@ -19,28 +19,28 @@ class QuotaExceededException(BillingError):
 
 
 class PaymentGatewayError(BillingError):
-    """Payment-gateway failure carrying two distinct status concepts.
+    """Falla de la pasarela de pago que transporta dos conceptos de estado distintos.
 
     Attributes:
-        status_code: HTTP status this error maps to in OUR API response. It is
-            read by the standard domain-error handler (``domain_errors.py``),
-            the same response-mapping role ``PlanNotChangeableError.status_code``
-            plays at class level. When it is falsy (``None`` or the
-            ``NO_RESPONSE_STATUS`` sentinel), the handler falls back to the
-            error-code mapping (``payment_gateway_error`` -> 502).
-        gateway_error: Raw error message reported by the gateway, when one was
-            extracted from a response body.
-        upstream_status: HTTP status returned by the payment-gateway upstream,
-            when an HTTP exchange happened; ``None`` for transport failures
-            (timeout/connection error) and for errors raised outside an
-            upstream exchange (e.g. webhook signature rejections).
+        status_code: Estado HTTP al que se mapea este error en la response de
+            NUESTRA API. Lo lee el handler estándar de errores de dominio
+            (``domain_errors.py``), el mismo rol de mapeo de response que
+            ``PlanNotChangeableError.status_code`` cumple a nivel de clase. Cuando
+            es falsy (``None`` o el centinela ``NO_RESPONSE_STATUS``), el handler
+            recurre al mapeo por código de error (``payment_gateway_error`` -> 502).
+        gateway_error: Mensaje de error crudo reportado por la pasarela, cuando se
+            pudo extraer de un cuerpo de response.
+        upstream_status: Estado HTTP devuelto por el upstream de la pasarela de pago,
+            cuando hubo un intercambio HTTP; ``None`` para fallas de transporte
+            (timeout o error de conexión) y para errores lanzados fuera de un
+            intercambio con el upstream (por ejemplo, rechazos de firma de webhook).
     """
 
     error_code = "payment_gateway_error"
 
-    #: Sentinel stored in ``status_code`` for transport failures where no
-    #: upstream HTTP response exists. It is falsy, so the domain-error handler
-    #: keeps falling back to the error-code mapping (502).
+    #: Centinela almacenado en ``status_code`` para las fallas de transporte en las
+    #: que no existe una response HTTP del upstream. Es falsy, así que el handler
+    #: de errores de dominio sigue recurriendo al mapeo por código de error (502).
     NO_RESPONSE_STATUS: int = 0
 
     def __init__(
@@ -56,14 +56,14 @@ class PaymentGatewayError(BillingError):
         super().__init__(message, [])
 
 
-# Backward-compat alias
+# Alias de compatibilidad hacia atrás
 MercadoPagoError = PaymentGatewayError
 
 
 class PlanNotChangeableError(BillingError):
     error_code = "plan_change_error"
-    # Preserves the pre-refactor router status (422) under the standard
-    # domain-errors envelope, which would otherwise map this code to 400.
+    # Conserva el estado del router previo al refactor (422) dentro del envelope
+    # estándar de errores de dominio, que de otro modo mapearía este código a 400.
     status_code = 422
 
     def __init__(self, message: str) -> None:
@@ -71,18 +71,18 @@ class PlanNotChangeableError(BillingError):
 
 
 class PlanRequiredError(BillingError):
-    """The tenant's plan does not entitle the requested feature.
+    """El plan del tenant no habilita la funcionalidad solicitada.
 
-    Raised by the feature-entitlement gate (see
-    ``odd/tasks/pro-feature-gate.md`` S3). The gate fails closed: a feature
-    flagged ``enabled: false`` and an absent feature are both denied, and so
-    is a tenant whose plan cannot be resolved.
+    La lanza el feature gate de funcionalidades (ver
+    ``odd/tasks/pro-feature-gate.md`` S3). El gate falla cerrado: se deniega una
+    funcionalidad marcada ``enabled: false`` y también una funcionalidad ausente,
+    igual que un tenant cuyo plan no se puede resolver.
 
     Attributes:
-        feature: The feature key that was required (e.g. ````reports.export````).
-        plan_name: Human-readable name of the plan that would grant the
-            feature, when the caller knows it.
-        current_plan: The plan the tenant is on, when known.
+        feature: La clave de funcionalidad requerida (por ejemplo, ````reports.export````).
+        plan_name: Nombre legible del plan que otorgaría la funcionalidad, cuando
+            el llamador lo conoce.
+        current_plan: El plan en el que está el tenant, cuando se conoce.
     """
 
     error_code = "plan_required_error"

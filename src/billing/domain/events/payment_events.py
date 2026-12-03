@@ -1,4 +1,4 @@
-"""Billing domain events."""
+"""Eventos del dominio de billing."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -9,7 +9,7 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class PaymentReceived(DomainEvent):
-    """Emitted when a payment is successfully received and approved."""
+    """Se emite cuando un pago se recibe y se aprueba correctamente."""
 
     def __init__(
         self,
@@ -25,7 +25,7 @@ class PaymentReceived(DomainEvent):
             event_type="payment.received",
             aggregate_id=aggregate_id,
         )
-        # Store additional payload fields via object.__setattr__ (frozen dataclass)
+        # Se almacenan campos adicionales del payload mediante object.__setattr__ (dataclass frozen)
         pa_id = payment_id if payment_id is not None else aggregate_id
         amt = amount if amount is not None else Decimal("0")
         object.__setattr__(self, "payment_id", pa_id)
@@ -37,7 +37,7 @@ class PaymentReceived(DomainEvent):
 
 
 class PaymentFailed(DomainEvent):
-    """Emitted when a payment is rejected, cancelled, refunded, or charged back."""
+    """Se emite cuando un pago se rechaza, se cancela, se reembolsa o se marca como contracargo."""
 
     def __init__(
         self,

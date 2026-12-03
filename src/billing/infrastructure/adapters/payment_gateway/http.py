@@ -1,8 +1,8 @@
-"""HTTP request execution with retry logic for the MercadoPago API.
+"""Ejecución de requests HTTP con lógica de reintentos para la API de MercadoPago.
 
-Extracted from _client.py to reduce file size. Provides the low-level
-HTTP call with exponential backoff, 4xx/5xx handling, and timeout
-retry.
+Se extrajo de _client.py para reducir el tamaño del archivo. Provee la llamada
+HTTP de bajo nivel con backoff exponencial, manejo de 4xx/5xx y reintento por
+timeout.
 """
 
 import asyncio
@@ -14,7 +14,7 @@ from src.billing.domain.exceptions import PaymentGatewayError
 
 
 def _extract_mp_error(response: httpx.Response) -> str | None:
-    """Extract the error message from a MercadoPago error response."""
+    """Extrae el mensaje de error de una response de error de MercadoPago."""
     try:
         data = response.json()
         return data.get("message") or data.get("error") or str(data)
@@ -30,21 +30,21 @@ async def request(
     idempotent: bool = False,
     max_retries: int = 3,
 ) -> dict:
-    """Execute an HTTP request with retry logic.
+    """Ejecuta un request HTTP con lógica de reintentos.
 
     Args:
-        client: The httpx AsyncClient instance.
-        method: HTTP method.
-        path: API path (relative to base URL).
-        json_body: Optional JSON body.
-        idempotent: Whether to add x-idempotency-key header.
-        max_retries: Maximum number of retries for 5xx errors.
+        client: La instancia de httpx AsyncClient.
+        method: Método HTTP.
+        path: Ruta de la API (relativa a la URL base).
+        json_body: Body JSON opcional.
+        idempotent: Si se agrega el header x-idempotency-key.
+        max_retries: Cantidad máxima de reintentos para errores 5xx.
 
     Returns:
-        Parsed JSON response as dict.
+        La response JSON parseada como dict.
 
     Raises:
-        PaymentGatewayError: On API error (4xx) or after exhausting retries.
+        PaymentGatewayError: Ante un error de la API (4xx) o al agotar los reintentos.
     """
     headers: dict[str, str] = {}
     if idempotent:
@@ -64,19 +64,19 @@ async def request(
             if response.is_success:
                 return response.json()
 
-            # 4xx — map error and raise immediately (no retry)
+            # 4xx — se mapea el error y se lanza de inmediato (sin reintento)
             if 400 <= response.status_code < 500:
                 mp_error = _extract_mp_error(response)
                 raise PaymentGatewayError(
                     message=mp_error or "Error de la API de MercadoPago",
-                    # status_code mirrors upstream_status: our response echoes
-                    # the gateway's HTTP status (pre-F2-4 contract, preserved).
+                    # status_code refleja upstream_status: nuestra response repite
+                    # el estado HTTP del gateway (contrato previo a F2-4, conservado).
                     status_code=response.status_code,
                     gateway_error=mp_error,
                     upstream_status=response.status_code,
                 )
 
-            # 5xx — retry with exponential backoff
+            # 5xx — se reintenta con backoff exponencial
             if response.status_code >= 500:
                 last_error = PaymentGatewayError(
                     message=f"Error del servidor de MercadoPago (HTTP {response.status_code})",
@@ -84,7 +84,7 @@ async def request(
                     upstream_status=response.status_code,
                 )
                 if attempt < max_retries - 1:
-                    wait = 2**attempt  # exponential: 1s, 2s, 4s
+                    wait = 2**attempt  # exponencial: 1s, 2s, 4s
                     await asyncio.sleep(wait)
                 continue
 
@@ -105,8 +105,8 @@ async def request(
                 ) from exc
             await asyncio.sleep(2**attempt)
 
-    # If we exhausted retries on 5xx
+    # Si se agotaron los reintentos en 5xx
     if last_error:
         raise last_error
 
-    return {}  # unreachable, satisfies return type
+    return {}  # inalcanzable, satisface el tipo de retorno

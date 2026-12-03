@@ -17,7 +17,7 @@ class ItemData:
 
 @dataclass(frozen=True)
 class BackUrlsData:
-    """URLs for redirect after payment."""
+    """URLs de redirección posterior al pago."""
 
     success: str
     failure: str
@@ -26,7 +26,7 @@ class BackUrlsData:
 
 @dataclass(frozen=True)
 class AutoRecurringData:
-    """Configuration for auto-recurring billing."""
+    """Configuración del cobro recurrente automático."""
 
     frequency: int
     frequency_type: str
@@ -42,7 +42,7 @@ class PreferenceResult:
 
 @dataclass(frozen=True)
 class PaymentResult:
-    """Rich result from get_payment, including gateway response details."""
+    """Resultado enriquecido de get_payment, con los detalles de la response de la pasarela."""
 
     id: str
     status: PaymentStatus
@@ -55,11 +55,11 @@ class PaymentResult:
 
 @dataclass(frozen=True)
 class SubscriptionResult:
-    """Result from gateway subscriptions API (/preapproval).
+    """Resultado de la API de suscripciones de la pasarela (/preapproval).
 
-    ``subscription_status`` is the gateway ``status`` already mapped to the
-    domain constant; it is populated by the gateway adapter so the
-    application layer never imports infrastructure mappers.
+    ``subscription_status`` es el ``status`` de la pasarela ya mapeado a la
+    constante de dominio; lo completa el adapter de la pasarela para que la
+    capa de aplicación nunca importe mappers de infraestructura.
     """
 
     id: str
@@ -73,13 +73,13 @@ class SubscriptionResult:
 
 @dataclass(frozen=True)
 class AuthorizedPaymentResult:
-    """Result from gateway authorized payments API.
+    """Resultado de la API de pagos autorizados de la pasarela.
 
-    ``payment_status`` is the gateway ``status`` already mapped to the domain
-    constant, populated by the gateway adapter so the application layer never
-    imports infrastructure mappers (same pattern as
-    ``SubscriptionResult.subscription_status``). It is ``None`` when the
-    gateway reports a status the mapper does not know.
+    ``payment_status`` es el ``status`` de la pasarela ya mapeado a la
+    constante de dominio, completado por el adapter de la pasarela para que la
+    capa de aplicación nunca importe mappers de infraestructura (mismo patrón
+    que ``SubscriptionResult.subscription_status``). Es ``None`` cuando la
+    pasarela informa un estado que el mapper no conoce.
     """
 
     id: str
@@ -100,50 +100,50 @@ class IPaymentGateway(ABC):
         notification_url: str,
         external_reference: str,
     ) -> PreferenceResult:
-        """Create a Checkout Pro preference.
+        """Crea una preferencia de Checkout Pro.
 
         Args:
-            items: List of items to include in the preference.
-            back_urls: URLs for success/failure/pending redirects.
-            notification_url: Webhook URL for IPN notifications.
-            external_reference: Tenant reference string.
+            items: Lista de elementos a incluir en la preferencia.
+            back_urls: URLs de redirección para éxito/fallo/pendiente.
+            notification_url: URL del webhook para las notificaciones IPN.
+            external_reference: Cadena de referencia del tenant.
 
         Returns:
-            PreferenceResult with the preference ID and checkout URL.
+            PreferenceResult con el ID de la preferencia y la URL de checkout.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def get_payment(self, payment_id: str) -> PaymentResult:
-        """Get the status and details of a gateway payment.
+        """Obtiene el estado y los detalles de un pago de la pasarela.
 
         Args:
-            payment_id: The gateway payment ID.
+            payment_id: El ID del pago en la pasarela.
 
         Returns:
-            PaymentResult with status, external_reference, amount, etc.
+            PaymentResult con el estado, external_reference, el monto, etc.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def refund(self, payment_id: str, amount: Decimal | None = None) -> bool:
-        """Refund a gateway payment, fully or partially.
+        """Reembolsa un pago de la pasarela, de forma total o parcial.
 
         Args:
-            payment_id: The gateway payment ID.
-            amount: Amount to refund (None for full refund).
+            payment_id: El ID del pago en la pasarela.
+            amount: Monto a reembolsar (None para el reembolso total).
 
         Returns:
-            True if the refund was successful.
+            True si el reembolso fue exitoso.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError
 
@@ -155,20 +155,20 @@ class IPaymentGateway(ABC):
         data_id: str,
         secret: str,
     ) -> bool:
-        """Validate an IPN webhook x-signature using HMAC-SHA256.
+        """Valida la x-signature de un webhook IPN mediante HMAC-SHA256.
 
         Args:
-            x_signature: The x-signature header value (ts=...|v1=...).
-            x_request_id: The x-request-id header value.
-            data_id: The data.id query parameter value.
-            secret: The webhook secret key.
+            x_signature: El valor del header x-signature (ts=...|v1=...).
+            x_request_id: El valor del header x-request-id.
+            data_id: El valor del parámetro de query data.id.
+            secret: La clave secreta del webhook.
 
         Returns:
-            True if the signature is valid.
+            True si la firma es válida.
         """
         raise NotImplementedError
 
-    # ── SubscriptionEntity methods (Phase 0b) ────────────────────────────────────
+    # ── Métodos de SubscriptionEntity (Fase 0b) ──────────────────────────────────
 
     @abstractmethod
     async def create_subscription(
@@ -180,78 +180,78 @@ class IPaymentGateway(ABC):
         external_reference: str,
         back_url: str,
     ) -> SubscriptionResult:
-        """Create a gateway subscription with auto-recurring.
+        """Crea una suscripción en la pasarela con cobro recurrente automático.
 
         Args:
-            reason: Description/label for the subscription.
-            auto_recurring: AutoRecurringData with frequency, frequency_type, transaction_amount, currency_id.
-            payer_email: Email of the payer.
-            card_token_id: Card token from gateway.js CardForm.
-            external_reference: Tenant reference string.
-            back_url: Redirect URL after subscription creation.
+            reason: Descripción/etiqueta de la suscripción.
+            auto_recurring: AutoRecurringData con frequency, frequency_type, transaction_amount, currency_id.
+            payer_email: Email del pagador.
+            card_token_id: Token de tarjeta proveniente del CardForm de gateway.js.
+            external_reference: Cadena de referencia del tenant.
+            back_url: URL de redirección posterior a la creación de la suscripción.
 
         Returns:
-            SubscriptionResult with gateway subscription details.
+            SubscriptionResult con los detalles de la suscripción en la pasarela.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def get_subscription(self, gateway_subscription_id: str) -> SubscriptionResult:
-        """Get the status and details of a gateway subscription.
+        """Obtiene el estado y los detalles de una suscripción de la pasarela.
 
         Args:
-            gateway_subscription_id: The gateway subscription ID.
+            gateway_subscription_id: El ID de la suscripción en la pasarela.
 
         Returns:
-            SubscriptionResult with current subscription state.
+            SubscriptionResult con el estado actual de la suscripción.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def cancel_subscription(self, gateway_subscription_id: str) -> None:
-        """Cancel a gateway subscription.
+        """Cancela una suscripción de la pasarela.
 
         Args:
-            gateway_subscription_id: The gateway subscription ID to cancel.
+            gateway_subscription_id: El ID de la suscripción a cancelar en la pasarela.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def update_subscription(self, gateway_subscription_id: str, data: dict) -> SubscriptionResult:
-        """Update a gateway subscription (e.g. change payment method).
+        """Actualiza una suscripción de la pasarela (por ejemplo, el método de pago).
 
         Args:
-            gateway_subscription_id: The gateway subscription ID.
-            data: Dict of fields to update (e.g. card_token_id, status).
+            gateway_subscription_id: El ID de la suscripción en la pasarela.
+            data: Diccionario de campos a actualizar (por ejemplo, card_token_id, status).
 
         Returns:
-            SubscriptionResult with updated subscription state.
+            SubscriptionResult con el estado actualizado de la suscripción.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError
 
     @abstractmethod
     async def get_authorized_payment(self, authorized_payment_id: str) -> AuthorizedPaymentResult:
-        """Get details of an authorized payment invoice for a subscription.
+        """Obtiene los detalles de una factura de pago autorizado de una suscripción.
 
         Args:
-            authorized_payment_id: The gateway authorized payment ID.
+            authorized_payment_id: El ID del pago autorizado en la pasarela.
 
         Returns:
-            AuthorizedPaymentResult with payment details.
+            AuthorizedPaymentResult con los detalles del pago.
 
         Raises:
-            PaymentGatewayError: If the gateway API returns an error.
+            PaymentGatewayError: Si la API de la pasarela devuelve un error.
         """
         raise NotImplementedError

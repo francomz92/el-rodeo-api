@@ -1,4 +1,4 @@
-"""Dependency injection wiring for billing payment cases."""
+"""Inyección de dependencias para los casos de pago de billing."""
 
 from typing import Annotated
 

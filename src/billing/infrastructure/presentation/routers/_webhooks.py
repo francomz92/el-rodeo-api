@@ -1,14 +1,14 @@
-"""Webhook router for MercadoPago IPN notifications.
+"""Router de webhooks para las notificaciones IPN de MercadoPago.
 
-This router is PUBLIC — no authentication dependency. MercadoPago
-requires a 200 OK response to accepted IPN requests; requests with an
-invalid ``x-signature`` are rejected with 401.
+Este router es PÚBLICO: no tiene dependencia de autenticación. MercadoPago exige
+una response 200 OK para los requests IPN aceptados; los requests con una
+``x-signature`` inválida se rechazan con 401.
 
-Signature validation FAILS OPEN when ``MP_WEBHOOK_SECRET`` is empty: the
-shared ``HandleIpnCase.validate_signature`` accepts any signature when no
-secret is configured, so an unconfigured deployment accepts unverified
-webhooks. Documented per F2-5 map #19 (odd/tasks/billing-refactor.md);
-the runtime behaviour is unchanged in this phase.
+La validación de la firma FALLA ABIERTA cuando ``MP_WEBHOOK_SECRET`` está vacío: el
+``HandleIpnCase.validate_signature`` compartido acepta cualquier firma cuando no hay
+secreto configurado, así que un despliegue sin configurar acepta webhooks sin
+verificar. Documentado según F2-5 map #19 (odd/tasks/billing-refactor.md); el
+comportamiento en runtime no cambia en esta fase.
 """
 
 import asyncio
@@ -44,19 +44,19 @@ async def mercadopago_webhook(
     x_signature: str = Header(..., alias="x-signature"),
     x_request_id: str = Header(..., alias="x-request-id"),
 ) -> Response:
-    """Handle MercadoPago IPN notifications.
+    """Atiende las notificaciones IPN de MercadoPago.
 
-    Validates x-signature synchronously before spawning the background
-    task so forged requests are rejected immediately (before any async
-    processing). Returns 200 OK for accepted requests (401 on an
-    invalid signature); processing is deferred to avoid blocking MP's
-    22-second timeout.
+    Valida la x-signature de forma sincrónica antes de lanzar la tarea en segundo
+    plano, para que los requests falsificados se rechacen de inmediato (antes de
+    cualquier procesamiento async). Devuelve 200 OK para los requests aceptados
+    (401 con una firma inválida); el procesamiento se difiere para no bloquear el
+    timeout de 22 segundos de MP.
 
-    Fail-open (F2-5 map #19): when ``MP_WEBHOOK_SECRET`` is empty the
-    signature check is skipped entirely and every request is accepted
-    with 200 — configure the secret to enforce validation.
+    Falla abierta (F2-5 map #19): cuando ``MP_WEBHOOK_SECRET`` está vacío, la
+    verificación de la firma se omite por completo y todo request se acepta con
+    200: hay que configurar el secreto para aplicar la validación.
     """
-    # Validate signature synchronously before background processing
+    # Se valida la firma de forma sincrónica antes del procesamiento en segundo plano
     if not handle_ipn_case.validate_signature(
         x_signature=x_signature,
         x_request_id=x_request_id,

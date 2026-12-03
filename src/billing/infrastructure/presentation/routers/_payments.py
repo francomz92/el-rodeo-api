@@ -1,4 +1,4 @@
-"""Payment router — cursor-paginated payment history."""
+"""Router de pagos: historial de pagos paginado por cursor."""
 
 from typing import Annotated
 
@@ -41,7 +41,7 @@ async def list_payments(
     list_payments_case: GetListPaymentsCase,
     filters: Annotated[StandardQueryParams, Query()],
 ):
-    """Return a cursor-paginated payments page for the current tenant."""
+    """Devuelve una página de pagos paginada por cursor para el tenant actual."""
     assert current_user.tenant_id is not None
     items, total, has_next = await list_payments_case.execute(
         tenant_id=current_user.tenant_id,
@@ -51,13 +51,13 @@ async def list_payments(
         cursor=filters.cursor,
     )
 
-    # Emit next_cursor whenever there is a next page, regardless of the
-    # incoming cursor: the first page must carry the continuation too.
+    # Se emite next_cursor siempre que haya página siguiente, sin importar el cursor
+    # entrante: la primera página también debe llevar la continuación.
     next_cursor: str | None = None
     if has_next and items:
         next_cursor = encode_cursor(str(items[-1].id))
 
-    # Return cursor-paginated response (bypasses response_model validation)
+    # Devuelve una response paginada por cursor (evita la validación de response_model)
     validated = [PaymentSchema.model_validate(p) for p in items]
     page = CursorPage[PaymentSchema](
         items=validated,

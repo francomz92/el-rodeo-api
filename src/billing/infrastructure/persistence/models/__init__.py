@@ -1,6 +1,7 @@
-"""Models for billing context.
+"""Modelos del contexto de billing.
 
-All models are imported here for Alembic autodetection and easy access.
+Todos los modelos se importan aquí para la autodetección de Alembic y para un
+acceso sencillo.
 """
 
 from src.billing.infrastructure.persistence.models._payments import Payment

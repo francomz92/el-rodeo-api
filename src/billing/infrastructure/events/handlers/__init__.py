@@ -1,1 +1,1 @@
-"""Billing application events."""
+"""Eventos de la capa de aplicación de billing."""

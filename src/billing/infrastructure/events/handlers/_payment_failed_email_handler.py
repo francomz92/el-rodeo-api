@@ -1,13 +1,13 @@
-"""PaymentFailedEmailHandler — sends dunning notification emails.
+"""PaymentFailedEmailHandler — envía emails de notificación de cobro fallido.
 
-Receives a ``PaymentFailed`` domain event for a REJECTED/CANCELLED/
-REFUNDED/CHARGED_BACK payment and sends a dunning notification email
-to all ADMIN and OWNER users of the tenant.
+Recibe un evento de dominio ``PaymentFailed`` de un pago REJECTED/CANCELLED/
+REFUNDED/CHARGED_BACK y envía un email de notificación de cobro fallido
+a todos los usuarios ADMIN y OWNER del tenant.
 
-The handler queries ADMIN and OWNER users separately (the repository
-only accepts a single role), deduplicates by user ID, and sends one
-email per unique user.  Exceptions are caught and logged so the event
-bus dispatch never crashes.
+El handler consulta los usuarios ADMIN y OWNER por separado (el repository
+solo acepta un único rol), deduplica por ID de usuario y envía un
+email por usuario único. Las excepciones se capturan y se registran para que el
+dispatch del event bus nunca se caiga.
 """
 
 from datetime import datetime
@@ -21,12 +21,12 @@ from src.common.utils.date_utils import get_current_datetime
 
 
 class PaymentFailedEmailHandler:
-    """Send a dunning notification email when a payment fails.
+    """Envía un email de notificación de cobro fallido cuando un pago falla.
 
-    Resolves ADMIN and OWNER users via ``IUserRepository`` (two calls,
-    deduped by user ID) and delegates email delivery to
-    ``IEmailNotifier`` (which dispatches through Celery with retry).
-    Exceptions are caught and logged so dispatch never crashes.
+    Resuelve los usuarios ADMIN y OWNER a través de ``IUserRepository`` (dos llamadas,
+    deduplicadas por ID de usuario) y delega el envío del email a
+    ``IEmailNotifier`` (que despacha a través de Celery con reintentos).
+    Las excepciones se capturan y se registran para que el dispatch nunca se caiga.
     """
 
     def __init__(
@@ -38,17 +38,17 @@ class PaymentFailedEmailHandler:
         self._email_notifier = email_notifier
 
     async def __call__(self, event: DomainEvent) -> None:
-        """Handle a PaymentFailed event.
+        """Atiende un evento PaymentFailed.
 
-        Queries ADMIN and OWNER users, deduplicates by ID, and sends
-        a dunning email to each unique user.  All exceptions are caught
-        and logged.
+        Consulta los usuarios ADMIN y OWNER, deduplica por ID y envía
+        un email de cobro fallido a cada usuario único. Todas las excepciones se
+        capturan y se registran.
         """
         tenant_id = getattr(event, "tenant_id", None)
         if tenant_id is None:
             return
 
-        # Collect recipients from both ADMIN and OWNER roles
+        # Recolecta los destinatarios de ambos roles, ADMIN y OWNER
         seen_user_ids: set = set()
         recipients: list = []
 

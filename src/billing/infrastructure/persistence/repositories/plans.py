@@ -11,10 +11,10 @@ from src.billing.infrastructure.persistence.repositories.mappers import build_pl
 
 
 class PlanRepository(IPlanRepository):
-    """SQLAlchemy implementation of IPlanRepository.
+    """Implementación SQLAlchemy de IPlanRepository.
 
-    Plans live in the DB (seeded out-of-band, no migration seeds them yet).
-    Note: get_by_plan_type does not filter by is_active today.
+    Los planes viven en la DB (se siembran por fuera; todavía ninguna migración los
+    siembra). Nota: hoy get_by_plan_type no filtra por is_active.
     """
 
     def __init__(self, session: AsyncSession) -> None:

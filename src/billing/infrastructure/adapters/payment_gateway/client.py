@@ -1,10 +1,10 @@
-"""MercadoPago HTTP client implementing IPaymentGateway.
+"""Cliente HTTP de MercadoPago que implementa IPaymentGateway.
 
-Uses httpx.AsyncClient with Bearer auth, 5xx retry with exponential
-backoff, and error mapping to MercadoPagoError.
+Usa httpx.AsyncClient con autenticación Bearer, reintentos 5xx con backoff
+exponencial y mapeo de errores a MercadoPagoError.
 
-Split into http.py (request/retry), signature.py (webhook validation),
-and mappers.py (status mapping) for maintainability.
+Se divide en http.py (request/reintentos), signature.py (validación de webhook)
+y mappers.py (mapeo de estados) para facilitar el mantenimiento.
 """
 
 from datetime import datetime
@@ -39,10 +39,10 @@ __all__ = ["MercadoPagoHttpClient"]
 
 
 class MercadoPagoHttpClient(IPaymentGateway):
-    """HTTP client for the MercadoPago API.
+    """Cliente HTTP de la API de MercadoPago.
 
-    Provides preference creation, payment retrieval, refunds, and
-    webhook signature validation.
+    Provee la creación de preferencias, la consulta de pagos, los reembolsos y
+    la validación de la firma de webhooks.
     """
 
     BASE_URL = "https://api.mercadopago.com"
@@ -52,8 +52,9 @@ class MercadoPagoHttpClient(IPaymentGateway):
         if not access_token:
             raise PaymentGatewayError(
                 message="MP_ACCESS_TOKEN no está configurado",
-                # Local misconfiguration: no upstream exchange happened, so
-                # there is no upstream_status — only the response sentinel.
+                # Configuración local incorrecta: no hubo intercambio con el
+                # upstream, así que no existe upstream_status: solo el centinela
+                # de response.
                 status_code=PaymentGatewayError.NO_RESPONSE_STATUS,
             )
         self._access_token = access_token
@@ -74,7 +75,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
         notification_url: str,
         external_reference: str,
     ) -> PreferenceResult:
-        """Create a MercadoPago Checkout Pro preference."""
+        """Crea una preferencia de MercadoPago Checkout Pro."""
         body: dict[str, Any] = {
             "items": [
                 {
@@ -103,7 +104,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
         return PreferenceResult(id=data["id"], init_point=data["init_point"])
 
     async def get_payment(self, payment_id: str) -> PaymentResult:
-        """Get the status and details of a MercadoPago payment."""
+        """Obtiene el estado y los detalles de un pago de MercadoPago."""
         data = await _request(
             self._client,
             method="GET",
@@ -122,7 +123,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
         )
 
     async def refund(self, payment_id: str, amount: Decimal | None = None) -> bool:
-        """Refund a MercadoPago payment, fully or partially."""
+        """Reembolsa un pago de MercadoPago, de forma total o parcial."""
         body: dict[str, Any] = {}
         if amount is not None:
             body["amount"] = float(amount)
@@ -142,10 +143,10 @@ class MercadoPagoHttpClient(IPaymentGateway):
         data_id: str,
         secret: str,
     ) -> bool:
-        """Validate an IPN webhook x-signature using HMAC-SHA256."""
+        """Valida la x-signature de un webhook IPN usando HMAC-SHA256."""
         return _validate_signature(x_signature, x_request_id, data_id, secret)
 
-    # ── SubscriptionEntity methods (Phase 0b) ────────────────────────────────────
+    # ── Métodos de SubscriptionEntity (Phase 0b) ─────────────────────────────────
 
     async def create_subscription(
         self,
@@ -156,7 +157,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
         external_reference: str,
         back_url: str,
     ) -> SubscriptionResult:
-        """Create a MercadoPago subscription with immediate first charge."""
+        """Crea una subscription de MercadoPago con primer cobro inmediato."""
         body: dict[str, Any] = {
             "reason": reason,
             "auto_recurring": {
@@ -181,7 +182,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
         return self._parse_subscription_result(data)
 
     async def get_subscription(self, gateway_subscription_id: str) -> SubscriptionResult:
-        """Get the status and details of a MercadoPago subscription."""
+        """Obtiene el estado y los detalles de una subscription de MercadoPago."""
         data = await _request(
             self._client,
             method="GET",
@@ -190,18 +191,18 @@ class MercadoPagoHttpClient(IPaymentGateway):
         return self._parse_subscription_result(data)
 
     async def cancel_subscription(self, gateway_subscription_id: str) -> None:
-        """Cancel a MercadoPago subscription."""
+        """Cancela una subscription de MercadoPago."""
         await _request(
             self._client,
             method="PUT",
             path=f"/preapproval/{gateway_subscription_id}",
-            # The gateway spelling comes from the mapper (domain "canceled" ->
-            # wire "cancelled"), so the vocabulary lives in one place.
+            # La grafía del gateway viene del mapper (dominio "canceled" ->
+            # wire "cancelled"), así que el vocabulario vive en un solo lugar.
             json_body={"status": _map_subscription_status_to_mp(SubscriptionStatus.CANCELED)},
         )
 
     async def update_subscription(self, gateway_subscription_id: str, data: dict) -> SubscriptionResult:
-        """Update a MercadoPago subscription (e.g. change payment method)."""
+        """Actualiza una subscription de MercadoPago (por ejemplo, cambia el método de pago)."""
         result = await _request(
             self._client,
             method="PUT",
@@ -211,7 +212,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
         return self._parse_subscription_result(result)
 
     async def get_authorized_payment(self, authorized_payment_id: str) -> AuthorizedPaymentResult:
-        """Get details of an authorized payment invoice for a subscription."""
+        """Obtiene los detalles de una factura de pago autorizado de una subscription."""
         data = await _request(
             self._client,
             method="GET",
@@ -222,8 +223,9 @@ class MercadoPagoHttpClient(IPaymentGateway):
         try:
             payment_status: PaymentStatus | None = _map_mp_status(raw_status)
         except PaymentGatewayError:
-            # Unmapped gateway status: keep the raw string, leave the domain
-            # status unset so the case records a non-approved payment.
+            # Estado del gateway sin mapear: se conserva el string crudo y se deja
+            # el estado de dominio sin asignar para que el caso registre un pago
+            # no aprobado.
             payment_status = None
         return AuthorizedPaymentResult(
             id=str(data["id"]),
@@ -237,7 +239,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
 
     @staticmethod
     def _parse_subscription_result(data: dict) -> SubscriptionResult:
-        """Parse MP /preapproval response into SubscriptionResult."""
+        """Convierte la response de /preapproval de MP en un SubscriptionResult."""
         raw_status = data.get("status", "")
         return SubscriptionResult(
             id=str(data["id"]),
@@ -251,7 +253,7 @@ class MercadoPagoHttpClient(IPaymentGateway):
 
     @staticmethod
     def _parse_mp_datetime(value: str | None) -> datetime | None:
-        """Parse an ISO 8601 datetime string from MP, or return None."""
+        """Parsea una cadena datetime ISO 8601 de MP o devuelve None."""
         if value is None:
             return None
         try:
@@ -264,5 +266,5 @@ class MercadoPagoHttpClient(IPaymentGateway):
             return None
 
     async def close(self) -> None:
-        """Close the underlying HTTP client."""
+        """Cierra el cliente HTTP subyacente."""
         await self._client.aclose()

@@ -1,4 +1,4 @@
-"""SQLAlchemy model for the payments table."""
+"""Modelo SQLAlchemy de la tabla payments."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -13,7 +13,7 @@ from src.common.infrastructure.persistence.models.enum_types import values_enum
 
 
 class Payment(Model):
-    """SQLAlchemy model representing a MercadoPago payment."""
+    """Modelo SQLAlchemy que representa un pago de MercadoPago."""
 
     __tablename__ = "payments"
 
